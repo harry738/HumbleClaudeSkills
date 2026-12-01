@@ -16,6 +16,31 @@ Built around practical workflows rather than one-off prompts. Start with a daily
 
 Running several AI-assisted projects introduces coordination overhead: interrupted sessions, lost decisions, competing priorities, overlapping changes and uncertainty about what agents actually delivered. HumbleClaudeSkills aims to make those recurring workflows repeatable, inspectable and portable.
 
+## Capability architecture
+
+The six capability areas define the scope of the library, including future skills.
+
+```mermaid
+flowchart TB
+    H["HumbleClaudeSkills<br/>Multi-project AI engineering toolkit"]
+    H --> A["Session management<br/>Start, resume, checkpoint, close"]
+    H --> B["Portfolio management<br/>Priorities, blockers, visibility"]
+    H --> C["Agent orchestration<br/>Parallel tasks, delegation, handovers"]
+    H --> D["Software engineering<br/>Build, test, review, release"]
+    H --> E["Governance and assurance<br/>Security, evidence, quality"]
+    H --> F["Knowledge and improvement<br/>Memory, decisions, Kaizen"]
+    classDef morning fill:#fff1d6,stroke:#d97706,color:#78350f,stroke-width:2px
+    classDef night fill:#e9e7ff,stroke:#818cf8,color:#3730a3,stroke-width:2px
+    classDef handover fill:#d9f5ef,stroke:#0d9488,color:#134e4a,stroke-width:2px
+    classDef work fill:#e7efff,stroke:#2563eb,color:#1e3a8a
+    classDef neutral fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef planned fill:#f1f5f9,stroke:#64748b,color:#334155,stroke-dasharray: 5 3
+    class H work
+    class A morning
+    class C handover
+    class B,D,E,F neutral
+```
+
 ## Quick start
 
 Requires Claude Code and Git. Review each skill before installing it. Skills are instructions, not security sandboxes.
@@ -114,21 +139,76 @@ Back up any customised installed copy first. Run `/handover` in Claude Code. Han
 
 ## Operating model
 
-The following is the intended future workflow; only GoodMorning, GoodNight and Handover are currently implemented.
+### Daily continuity loop
+
+GoodMorning reads the context that GoodNight leaves behind. Where a project maintains a worklog, it becomes the persistent bridge between sessions.
 
 ```mermaid
 flowchart TD
-    A["GoodMorning: reload context"] --> B["Portfolio and prioritise"]
-    B --> C["Parallel plan and delegate"]
-    C --> D["Isolated project or Git worktree"]
-    D --> I["Handover: send / receive"]
-    I --> D
-    D --> E["Verify and review evidence"]
-    E --> F["Human approval for consequential changes"]
-    F --> G["Checkpoint or GoodNight"]
-    G --> A
-    D --> H["Switch project"]
-    H --> A
+    A["GOODMORNING<br/>Read context and priorities"] --> B["Development session"]
+    B --> C["GOODNIGHT<br/>Verify, commit, push and record"]
+    C --> D["Persistent project worklog"]
+    D -. "Next session" .-> A
+    classDef morning fill:#fff1d6,stroke:#d97706,color:#78350f,stroke-width:2px
+    classDef night fill:#e9e7ff,stroke:#818cf8,color:#3730a3,stroke-width:2px
+    classDef handover fill:#d9f5ef,stroke:#0d9488,color:#134e4a,stroke-width:2px
+    classDef work fill:#e7efff,stroke:#2563eb,color:#1e3a8a
+    classDef neutral fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef planned fill:#f1f5f9,stroke:#64748b,color:#334155,stroke-dasharray: 5 3
+    class A morning
+    class B neutral
+    class C night
+    class D handover
+```
+
+### Two-way handover
+
+Independent sessions exchange written evidence and decisions through a shared folder. Neither session needs access to the other's live context. Notifications and approval boundaries remain governed by the project.
+
+```mermaid
+flowchart TB
+    M["GOODMORNING<br/>Check context and replies"] --> A["Claude session A<br/>Developer / agent"]
+    A <-->|"SEND / RECEIVE"| H["HANDOVER<br/>Shared files · Evidence · Decisions"]
+    H <-->|"SEND / RECEIVE"| B["Partner session B<br/>Reviewer / planner"]
+    H --> N["GOODNIGHT<br/>Record session outcomes"]
+    classDef morning fill:#fff1d6,stroke:#d97706,color:#78350f,stroke-width:2px
+    classDef night fill:#e9e7ff,stroke:#818cf8,color:#3730a3,stroke-width:2px
+    classDef handover fill:#d9f5ef,stroke:#0d9488,color:#134e4a,stroke-width:2px
+    classDef work fill:#e7efff,stroke:#2563eb,color:#1e3a8a
+    classDef neutral fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef planned fill:#f1f5f9,stroke:#64748b,color:#334155,stroke-dasharray: 5 3
+    class M morning
+    class N night
+    class H handover
+    class A,B neutral
+```
+
+### Multi-project engineering lifecycle
+
+The following is the intended future workflow; only GoodMorning, GoodNight and Handover are currently implemented. Other commands shown are roadmap proposals.
+
+```mermaid
+flowchart TD
+    A["START OF DAY<br/>/goodmorning · /portfolio"] --> B["PLAN AND PRIORITISE<br/>/prioritise · /parallel-plan"]
+    B --> C["DELEGATE AND BUILD<br/>/delegate · /worktree-manager"]
+    C <-->|"Independent collaboration"| H["HANDOVER<br/>/handover"]
+    C --> D["VERIFY AND ASSURE<br/>/verify · /agent-review"]
+    D --> E["Human approval where required"]
+    E --> F["PRESERVE CONTEXT<br/>/checkpoint · /handover · /remember"]
+    F --> G["CLOSE AND IMPROVE<br/>/goodnight · /kaizen"]
+    G -. "Next session" .-> A
+    classDef morning fill:#fff1d6,stroke:#d97706,color:#78350f,stroke-width:2px
+    classDef night fill:#e9e7ff,stroke:#818cf8,color:#3730a3,stroke-width:2px
+    classDef handover fill:#d9f5ef,stroke:#0d9488,color:#134e4a,stroke-width:2px
+    classDef work fill:#e7efff,stroke:#2563eb,color:#1e3a8a
+    classDef neutral fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef planned fill:#f1f5f9,stroke:#64748b,color:#334155,stroke-dasharray: 5 3
+    class A morning
+    class B,F planned
+    class C work
+    class D,H handover
+    class E neutral
+    class G night
 ```
 
 Keep project instructions, worklogs, decisions and credentials separate. Portfolio reporting should use an explicit registry of authorised project locations and expose only the minimum necessary status information. Parallel agents working in the same repository should use separate branches and worktrees, with a clear integration owner. Skills do not themselves provide a background scheduler, session registry or access to other Claude processes: those capabilities require explicit integrations and permissions.
