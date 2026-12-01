@@ -6,7 +6,7 @@ A community-driven collection of reusable Claude Code skills for running multipl
 
 Built around practical workflows rather than one-off prompts. Start with a daily brief, preserve context when switching projects, delegate safely, verify results and improve the way you work.
 
-![Skills](https://img.shields.io/badge/skills-2%20available-blue)
+![Skills](https://img.shields.io/badge/skills-3%20available-blue)
 ![Format](https://img.shields.io/badge/format-Agent%20Skills-blue)
 ![Platform](https://img.shields.io/badge/platform-Claude%20Code-orange)
 
@@ -89,15 +89,40 @@ Copy-Item skills/goodnight/SKILL.md (Join-Path $target 'SKILL.md')
 
 Back up an existing customised skill before copying. Run `/goodnight` in Claude Code when closing a session. Review the skill and its permissions before use; its instructions are not a technical security boundary. Together, GoodNight and GoodMorning form a daily continuity loop.
 
+### Handover
+
+A two-way written collaboration protocol for agents, reviewers, planners and teammates who do not share a live session. SEND creates a self-contained handover with evidence, specific asks and a resume path. RECEIVE checks for replies, summarises decisions and closes the loop within project permissions. The skill learns the shared folder, ownership boundaries and notification conventions from the project.
+
+[Read the skill](skills/handover/SKILL.md)
+
+Install on macOS, Linux or WSL:
+
+```sh
+mkdir -p ~/.claude/skills/handover
+cp skills/handover/SKILL.md ~/.claude/skills/handover/SKILL.md
+```
+
+Windows PowerShell:
+
+```powershell
+$target = Join-Path $HOME '.claude/skills/handover'
+New-Item -ItemType Directory -Force -Path $target | Out-Null
+Copy-Item skills/handover/SKILL.md (Join-Path $target 'SKILL.md')
+```
+
+Back up any customised installed copy first. Run `/handover` in Claude Code. Handover can write files, notify partners and act on replies within scope; review its permissions and keep secrets out of shared evidence. Approval must come directly from the user, not from a partner's reply.
+
 ## Operating model
 
-The following is the intended future workflow; only GoodMorning and GoodNight are currently implemented.
+The following is the intended future workflow; only GoodMorning, GoodNight and Handover are currently implemented.
 
 ```mermaid
 flowchart TD
     A["GoodMorning: reload context"] --> B["Portfolio and prioritise"]
     B --> C["Parallel plan and delegate"]
     C --> D["Isolated project or Git worktree"]
+    D --> I["Handover: send / receive"]
+    I --> D
     D --> E["Verify and review evidence"]
     E --> F["Human approval for consequential changes"]
     F --> G["Checkpoint or GoodNight"]
@@ -120,7 +145,7 @@ Keep project instructions, worklogs, decisions and credentials separate. Portfol
 | [GoodNight](skills/goodnight/SKILL.md) | Capture completed work, verification and next-session priorities | Available |
 | /checkpoint | Save working context before switching or compacting | P0 |
 | /resume | Recover an interrupted task from saved context | P0 |
-| /handoff | Transfer scoped work and evidence to another agent or human | P0 |
+| [Handover](skills/handover/SKILL.md) | Send and receive written handovers, decisions and evidence | Available |
 | /context-audit | Find conflicting or stale project instructions | P1 |
 
 ### Portfolio and project management
@@ -187,6 +212,8 @@ HumbleClaudeSkills/
     goodmorning/
       SKILL.md
     goodnight/
+      SKILL.md
+    handover/
       SKILL.md
 ```
 
