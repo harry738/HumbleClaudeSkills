@@ -6,7 +6,7 @@ A community-driven collection of reusable Claude Code skills for running multipl
 
 Built around practical workflows rather than one-off prompts. Start with a daily brief, preserve context when switching projects, delegate safely, verify results and improve the way you work.
 
-![Skills](https://img.shields.io/badge/skills-3%20available-blue)
+![Skills](https://img.shields.io/badge/skills-4%20available-blue)
 ![Format](https://img.shields.io/badge/format-Agent%20Skills-blue)
 ![Platform](https://img.shields.io/badge/platform-Claude%20Code-orange)
 
@@ -137,7 +137,62 @@ Copy-Item skills/handover/SKILL.md (Join-Path $target 'SKILL.md')
 
 Back up any customised installed copy first. Run `/handover` in Claude Code. Handover can write files, notify partners and act on replies within scope; review its permissions and keep secrets out of shared evidence. Approval must come directly from the user, not from a partner's reply.
 
+### Weekend Sprint
+
+A bounded autonomous development cadence for weekends and overnight sessions. It learns project hard stops, plans two to four goals, checks the baseline, builds one goal at a time on isolated branches or worktrees, verifies and reviews changes, and records a judgement log and retrospective. Default merge policy: PRs only, with the user merging. It does not override project restrictions or grant additional permissions.
+
+[Read the skill](skills/weekend-sprint/SKILL.md)
+
+macOS, Linux or WSL:
+
+```sh
+mkdir -p ~/.claude/skills/weekend-sprint
+cp skills/weekend-sprint/SKILL.md ~/.claude/skills/weekend-sprint/SKILL.md
+```
+
+Windows PowerShell:
+
+```powershell
+$target = Join-Path $HOME '.claude/skills/weekend-sprint'
+New-Item -ItemType Directory -Force -Path $target | Out-Null
+Copy-Item skills/weekend-sprint/SKILL.md (Join-Path $target 'SKILL.md')
+```
+
+Back up any customised copy before installation. Invoke `/weekend-sprint` to start the workflow. An active Claude Code execution environment, appropriate permissions and any necessary scheduling or recovery infrastructure are prerequisites for unattended runs; installing the skill alone does not create a scheduler or guarantee continuous execution.
+
 ## Operating model
+
+### Weekend Sprint — bounded autonomous build loop
+
+```mermaid
+flowchart TD
+    A["User starts sprint<br/>Learn hard stops and time window"] --> B["Plan 2–4 goals<br/>Acceptance criteria and blast radius"]
+    B --> C{"Baseline green?"}
+    C -->|Yes| D["One goal<br/>Isolated branch or worktree"]
+    D --> E["Tests first · Build · Full verification"]
+    E --> F["Adversarial review · PR"]
+    F --> G["Follow merge policy<br/>Push and log evidence"]
+    G --> H{"More goals and time<br/>within hard stops?"}
+    H -->|Yes| D
+    H -->|No| I["Close · Retrospective<br/>User actions and judgement log"]
+    C -->|No| I
+    D -. "Stop condition" .-> I
+    E -. "Stop condition" .-> I
+    F -. "Stop condition" .-> I
+    I --> J["GoodMorning<br/>Review outcomes and decisions"]
+    classDef start fill:#e7efff,stroke:#2563eb,color:#1e3a8a
+    classDef gate fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef assurance fill:#d9f5ef,stroke:#0d9488,color:#134e4a
+    classDef close fill:#e9e7ff,stroke:#818cf8,color:#3730a3
+    classDef morning fill:#fff1d6,stroke:#d97706,color:#78350f
+    class A,B,D start
+    class C,H gate
+    class E,F,G assurance
+    class I close
+    class J morning
+```
+
+The sprint plan and log default to `tasks/<date>-sprint-plan.md` and `tasks/<date>-sprint-log.md`. GoodMorning can surface their outcomes where the project documents these sources; Handover can transfer decisions and evidence to reviewers.
 
 ### Daily continuity loop
 
@@ -185,7 +240,7 @@ flowchart TB
 
 ### Multi-project engineering lifecycle
 
-The following is the intended future workflow; only GoodMorning, GoodNight and Handover are currently implemented. Other commands shown are roadmap proposals.
+The following is the intended future workflow; only GoodMorning, GoodNight, Handover and Weekend Sprint are currently implemented. Other commands shown are roadmap proposals.
 
 ```mermaid
 flowchart TD
@@ -244,6 +299,7 @@ Keep project instructions, worklogs, decisions and credentials separate. Portfol
 | Skill | Purpose | Status |
 | --- | --- | --- |
 | /delegate | Create scoped task packets for another agent | P0 |
+| [Weekend Sprint](skills/weekend-sprint/SKILL.md) | Run a bounded autonomous development sprint with plans, tests, reviews and a judgement log | Available |
 | /parallel-plan | Decompose work into independent execution streams | P0 |
 | /agent-status | Report status from accessible registered agents and jobs | P1 |
 | /worktree-manager | Manage isolated Git worktrees with explicit approval | P0 |
@@ -294,6 +350,8 @@ HumbleClaudeSkills/
     goodnight/
       SKILL.md
     handover/
+      SKILL.md
+    weekend-sprint/
       SKILL.md
 ```
 
