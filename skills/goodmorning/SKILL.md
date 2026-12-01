@@ -14,7 +14,7 @@ them is fine; just don't fold action into the brief itself.)
 
 ## 0a. Read the clock
 
-Get today's date and time from the system (\`date\`, or \`Get-Date\` on Windows)
+Get today's date and time from the system (`date`, or `Get-Date` on Windows)
 before anything else. Don't trust your own sense of the date: a resumed
 session doesn't know how long it was asleep. "Yesterday", "last session" and
 "today's window" all depend on this.
@@ -25,7 +25,7 @@ This skill is project-agnostic — it does NOT assume a fixed vault, teammate,
 or dashboard. Before gathering, spend a moment learning how *this* project
 keeps its context, so the brief pulls from real sources instead of guessing:
 
-- Read the project's instructions (\`CLAUDE.md\` / \`AGENTS.md\` / \`README\`) and
+- Read the project's instructions (`CLAUDE.md` / `AGENTS.md` / `README`) and
   any project memory for: a **daily log / journal / worklog** convention, a
   **handoff / review / inbox** convention (a planning partner, reviewer, or
   shared knowledge base the project hands work to), and how the project's
@@ -49,12 +49,12 @@ the whole brief over one source.
   replies that came back (and haven't been picked up) or new asks directed at
   you. This is a lightweight scan for the brief; if something needs real
   follow-through, that's a separate action the user can request.
-- **Git state** — \`git status --short\` (leftover uncommitted work),
-  \`git log --oneline -5\`, and (if there's a remote) \`git fetch --all --prune\` then
-  \`git log --oneline HEAD..@{u}\` — did anything land upstream since the last
+- **Git state** — `git status --short` (leftover uncommitted work),
+  `git log --oneline -5`, and (if there's a remote) `git fetch --all --prune` then
+  `git log --oneline HEAD..@{u}` — did anything land upstream since the last
   session that the worklog doesn't mention yet?
 - **Running state** — a quick, cheap check only, not an audit: hit the health
-  endpoint / run the status command / \`docker compose ps\` if the project has
+  endpoint / run the status command / `docker compose ps` if the project has
   one. If there's no running service, or you can't reach it from here, say so
   in a line and move on.
 - **Test baseline** — do NOT re-run the suite as a default step; it's redundant
