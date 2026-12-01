@@ -185,9 +185,12 @@ New-Item -ItemType Directory -Force -Path $target | Out-Null
 Copy-Item skills/security-architect-review/* $target -Recurse -Force
 ```
 
-Back up any customised copy before installing. Invoke `/security-architect-review` manually in Claude Code, or use `/security-architect-review diff against main` for change-focused review. Reports default to chat; file output requires explicit authorisation.
+Back up any customised copy before installing. **Manual trigger only:** `disable-model-invocation: true` prevents automatic model invocation. Invoke `/security-architect-review` manually in Claude Code, or use `/security-architect-review diff against main` for change-focused review. Reports default to chat; file output requires explicit authorisation.
 
 ## Operating model
+
+For the detailed security assessment architecture, NIST CSF 2.0 coverage, manual development workflow and phased HSF integration roadmap, see [Security Architecture & HSF Integration](docs/security-architecture.md).
+
 
 ### Security Architect Review — assurance lifecycle
 
@@ -395,6 +398,8 @@ Keep project instructions, worklogs, decisions and credentials separate. Portfol
 ```text
 HumbleClaudeSkills/
   README.md
+  docs/
+    security-architecture.md
   skills/
     goodmorning/
       SKILL.md
