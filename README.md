@@ -6,7 +6,7 @@ A community-driven collection of reusable Claude Code skills for running multipl
 
 Built around practical workflows rather than one-off prompts. Start with a daily brief, preserve context when switching projects, delegate safely, verify results and improve the way you work.
 
-![Skills](https://img.shields.io/badge/skills-4%20available-blue)
+![Skills](https://img.shields.io/badge/skills-5%20available-blue)
 ![Format](https://img.shields.io/badge/format-Agent%20Skills-blue)
 ![Platform](https://img.shields.io/badge/platform-Claude%20Code-orange)
 
@@ -160,7 +160,58 @@ Copy-Item skills/weekend-sprint/SKILL.md (Join-Path $target 'SKILL.md')
 
 Back up any customised copy before installation. Invoke `/weekend-sprint` to start the workflow. An active Claude Code execution environment, appropriate permissions and any necessary scheduling or recovery infrastructure are prerequisites for unattended runs; installing the skill alone does not create a scheduler or guarantee continuous execution.
 
+### Security Architect Review
+
+An evidence-led security architecture and vulnerability assessment covering the entire authorised solution: business context, application/API, identity, data, infrastructure/cloud, CI/CD and supply chain, operational resilience and Claude Code/AI agent security.
+
+Frameworks: OWASP Top 10:2025, ASVS 5.0.0, API Top 10:2023, NIST CSF 2.0, MITRE ATT&CK, with conditional AI and supply-chain overlays. Default mode is local static review; active testing, source changes and external transfers need separate permission. The skill does not certify compliance or require external scanners.
+
+[Read the skill](skills/security-architect-review/SKILL.md) · [Frameworks](skills/security-architect-review/references/frameworks.md) · [Upstream research](skills/security-architect-review/references/sources.md) · [Evaluation scenarios](skills/security-architect-review/references/evaluations.md)
+
+Install the entire directory, including references and schemas.
+
+macOS, Linux or WSL:
+
+```sh
+mkdir -p ~/.claude/skills/security-architect-review
+cp -R skills/security-architect-review/. ~/.claude/skills/security-architect-review/
+```
+
+Windows PowerShell:
+
+```powershell
+$target = Join-Path $HOME '.claude/skills/security-architect-review'
+New-Item -ItemType Directory -Force -Path $target | Out-Null
+Copy-Item skills/security-architect-review/* $target -Recurse -Force
+```
+
+Back up any customised copy before installing. Invoke `/security-architect-review` manually in Claude Code, or use `/security-architect-review diff against main` for change-focused review. Reports default to chat; file output requires explicit authorisation.
+
 ## Operating model
+
+### Security Architect Review — assurance lifecycle
+
+```mermaid
+flowchart TD
+    A["Scope · Authority · Evidence baseline"] --> B["Architecture and trust boundaries"]
+    B --> C["Threat model · STRIDE · ATT&CK"]
+    C --> D["Specialist review lanes<br/>App · IAM · Cloud · CI · AI · Resilience"]
+    D --> E["Evidence and independent challenge"]
+    E --> F{"Finding substantiated?"}
+    F -->|Yes| G["Rank risk · Map controls"]
+    F -->|No or incomplete| H["Reject or mark unverified"]
+    G --> I["Architecture report · Coverage · Roadmap"]
+    H --> I
+    I --> J["Human approval · Separate remediation"]
+    J -. "Authorised retest" .-> E
+    classDef work fill:#e7efff,stroke:#2563eb,color:#1e3a8a
+    classDef assure fill:#d9f5ef,stroke:#0d9488,color:#134e4a
+    classDef gate fill:#f1f5f9,stroke:#64748b,color:#334155
+    class A,B,C,D work
+    class E,G,I assure
+    class F,H,J gate
+```
+
 
 ### Weekend Sprint — bounded autonomous build loop
 
@@ -240,7 +291,7 @@ flowchart TB
 
 ### Multi-project engineering lifecycle
 
-The following is the intended future workflow; only GoodMorning, GoodNight, Handover and Weekend Sprint are currently implemented. Other commands shown are roadmap proposals.
+The following is the intended future workflow; only GoodMorning, GoodNight, Handover, Weekend Sprint and Security Architect Review are currently implemented. Other commands shown are roadmap proposals.
 
 ```mermaid
 flowchart TD
@@ -321,7 +372,7 @@ Keep project instructions, worklogs, decisions and credentials separate. Portfol
 
 | Skill | Purpose | Status |
 | --- | --- | --- |
-| /security-review | Review trust boundaries, vulnerabilities and controls | P1 |
+| [Security Architect Review](skills/security-architect-review/SKILL.md) | Whole-solution security architecture, vulnerability, threat and control assessment | Available |
 | /architecture-review | Assess design decisions and trade-offs | P1 |
 | /drift-check | Compare specifications with implementation | P1 |
 | /quality-gate | Assess acceptance criteria and evidence | P1 |
@@ -353,6 +404,10 @@ HumbleClaudeSkills/
       SKILL.md
     weekend-sprint/
       SKILL.md
+    security-architect-review/
+      SKILL.md
+      references/
+      schemas/
 ```
 
 Future skills may include scripts/, references/ and assets/ alongside SKILL.md. Keep each skill independently installable.
