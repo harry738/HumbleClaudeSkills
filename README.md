@@ -6,7 +6,7 @@ A community-driven collection of reusable Claude Code skills for running multipl
 
 Built around practical workflows rather than one-off prompts. Start with a daily brief, preserve context when switching projects, delegate safely, verify results and improve the way you work.
 
-![Skills](https://img.shields.io/badge/skills-1%20available-blue)
+![Skills](https://img.shields.io/badge/skills-2%20available-blue)
 ![Format](https://img.shields.io/badge/format-Agent%20Skills-blue)
 ![Platform](https://img.shields.io/badge/platform-Claude%20Code-orange)
 
@@ -56,7 +56,7 @@ Start a new session if the skill is not recognised.
 
 For project-only installation, copy the whole skill directory into the target repository's `.claude/skills/` directory instead. For future skills with supporting resources, copy the entire directory, not just SKILL.md. To update, pull changes into your clone, review the diff and repeat the copy. To uninstall, remove only the installed skill directory.
 
-## Available skill
+## Available skills
 
 ### GoodMorning
 
@@ -66,9 +66,32 @@ Note: the supplied skill runs Git fetch/prune when applicable, which updates loc
 
 [Read the skill](skills/goodmorning/SKILL.md)
 
+### GoodNight
+
+An end-of-session wind-down that inspects outstanding changes, applies safety rails, runs relevant tests, commits and pushes eligible work on the current non-protected branch, and records a worklog where supported. It stops for user input when a safety rail trips. Unlike GoodMorning, this skill can modify files and Git state.
+
+[Read the skill](skills/goodnight/SKILL.md)
+
+Install on macOS, Linux or WSL:
+
+```sh
+mkdir -p ~/.claude/skills/goodnight
+cp skills/goodnight/SKILL.md ~/.claude/skills/goodnight/SKILL.md
+```
+
+Windows PowerShell:
+
+```powershell
+$target = Join-Path $HOME '.claude/skills/goodnight'
+New-Item -ItemType Directory -Force -Path $target | Out-Null
+Copy-Item skills/goodnight/SKILL.md (Join-Path $target 'SKILL.md')
+```
+
+Back up an existing customised skill before copying. Run `/goodnight` in Claude Code when closing a session. Review the skill and its permissions before use; its instructions are not a technical security boundary. Together, GoodNight and GoodMorning form a daily continuity loop.
+
 ## Operating model
 
-The following is the intended future workflow; only GoodMorning is currently implemented.
+The following is the intended future workflow; only GoodMorning and GoodNight are currently implemented.
 
 ```mermaid
 flowchart TD
@@ -94,7 +117,7 @@ Keep project instructions, worklogs, decisions and credentials separate. Portfol
 | Skill | Purpose | Status |
 | --- | --- | --- |
 | [GoodMorning](skills/goodmorning/SKILL.md) | Reload recent work, state and priority-ranked blockers | Available |
-| /goodnight | Capture completed work, verification and next-session priorities | P0 |
+| [GoodNight](skills/goodnight/SKILL.md) | Capture completed work, verification and next-session priorities | Available |
 | /checkpoint | Save working context before switching or compacting | P0 |
 | /resume | Recover an interrupted task from saved context | P0 |
 | /handoff | Transfer scoped work and evidence to another agent or human | P0 |
@@ -162,6 +185,8 @@ HumbleClaudeSkills/
   README.md
   skills/
     goodmorning/
+      SKILL.md
+    goodnight/
       SKILL.md
 ```
 
