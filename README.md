@@ -1,2 +1,206 @@
 # HumbleClaudeSkills
-Collection of My Claude skills which help me run a multiple projects at a time.
+
+**One developer. Multiple projects. Consistent AI workflows.**
+
+A community-driven collection of reusable Claude Code skills for running multiple software projects, managing parallel AI agents and maintaining continuity across development sessions.
+
+Built around practical workflows rather than one-off prompts. Start with a daily brief, preserve context when switching projects, delegate safely, verify results and improve the way you work.
+
+![Skills](https://img.shields.io/badge/skills-1%20available-blue)
+![Format](https://img.shields.io/badge/format-Agent%20Skills-blue)
+![Platform](https://img.shields.io/badge/platform-Claude%20Code-orange)
+
+[Quick start](#quick-start) · [Skill catalogue](#skill-catalogue) · [Operating model](#operating-model) · [Contributing](#contributing)
+
+## Why this exists
+
+Running several AI-assisted projects introduces coordination overhead: interrupted sessions, lost decisions, competing priorities, overlapping changes and uncertainty about what agents actually delivered. HumbleClaudeSkills aims to make those recurring workflows repeatable, inspectable and portable.
+
+## Quick start
+
+Requires Claude Code and Git. Review each skill before installing it. Skills are instructions, not security sandboxes.
+
+Clone this repository:
+
+```sh
+git clone https://github.com/harry738/HumbleClaudeSkills.git
+cd HumbleClaudeSkills
+```
+
+### Install GoodMorning for all your projects
+
+macOS, Linux or WSL:
+
+```sh
+mkdir -p ~/.claude/skills/goodmorning
+cp skills/goodmorning/SKILL.md ~/.claude/skills/goodmorning/SKILL.md
+```
+
+Windows PowerShell:
+
+```powershell
+$target = Join-Path $HOME '.claude/skills/goodmorning'
+New-Item -ItemType Directory -Force -Path $target | Out-Null
+Copy-Item skills/goodmorning/SKILL.md (Join-Path $target 'SKILL.md')
+```
+
+These commands replace an existing GoodMorning file at the destination; back it up first if you have customised it. WSL and native Windows use separate home directories.
+
+Open Claude Code in a project and run:
+
+```text
+/goodmorning
+```
+
+Start a new session if the skill is not recognised.
+
+For project-only installation, copy the whole skill directory into the target repository's `.claude/skills/` directory instead. For future skills with supporting resources, copy the entire directory, not just SKILL.md. To update, pull changes into your clone, review the diff and repeat the copy. To uninstall, remove only the installed skill directory.
+
+## Available skill
+
+### GoodMorning
+
+A project-agnostic start-of-day briefing that reads recent worklogs, handoffs, Git state and available health checks. It ranks blockers and suggests priorities, then asks the user what to add before starting work. It does not fix, merge or deploy changes as part of the brief.
+
+Note: the supplied skill runs Git fetch/prune when applicable, which updates local remote-tracking metadata, and may run tests when unexpected changes are detected. Its read-only intent is not a technical permission boundary.
+
+[Read the skill](skills/goodmorning/SKILL.md)
+
+## Operating model
+
+The following is the intended future workflow; only GoodMorning is currently implemented.
+
+```mermaid
+flowchart TD
+    A["GoodMorning: reload context"] --> B["Portfolio and prioritise"]
+    B --> C["Parallel plan and delegate"]
+    C --> D["Isolated project or Git worktree"]
+    D --> E["Verify and review evidence"]
+    E --> F["Human approval for consequential changes"]
+    F --> G["Checkpoint or GoodNight"]
+    G --> A
+    D --> H["Switch project"]
+    H --> A
+```
+
+Keep project instructions, worklogs, decisions and credentials separate. Portfolio reporting should use an explicit registry of authorised project locations and expose only the minimum necessary status information. Parallel agents working in the same repository should use separate branches and worktrees, with a clear integration owner. Skills do not themselves provide a background scheduler, session registry or access to other Claude processes: those capabilities require explicit integrations and permissions.
+
+## Skill catalogue
+
+**Available** = implemented in this repository. **P0** = proposed core workflows; **P1** = proposed expansion; **P2** = proposed optimisation. Planned commands are not installable yet.
+
+### Session and context management
+
+| Skill | Purpose | Status |
+| --- | --- | --- |
+| [GoodMorning](skills/goodmorning/SKILL.md) | Reload recent work, state and priority-ranked blockers | Available |
+| /goodnight | Capture completed work, verification and next-session priorities | P0 |
+| /checkpoint | Save working context before switching or compacting | P0 |
+| /resume | Recover an interrupted task from saved context | P0 |
+| /handoff | Transfer scoped work and evidence to another agent or human | P0 |
+| /context-audit | Find conflicting or stale project instructions | P1 |
+
+### Portfolio and project management
+
+| Skill | Purpose | Status |
+| --- | --- | --- |
+| /portfolio | Consolidate status across explicitly registered projects | P0 |
+| /switch-project | Checkpoint the current project and prepare context for the next | P0 |
+| /prioritise | Rank tasks by urgency, value, risk and dependencies | P0 |
+| /roadmap | Compare roadmap commitments with implementation | P1 |
+| /blockers | Identify cross-project dependencies and decisions | P1 |
+| /weekly-review | Summarise progress and next-week priorities | P1 |
+
+### Parallel agents and development
+
+| Skill | Purpose | Status |
+| --- | --- | --- |
+| /delegate | Create scoped task packets for another agent | P0 |
+| /parallel-plan | Decompose work into independent execution streams | P0 |
+| /agent-status | Report status from accessible registered agents and jobs | P1 |
+| /worktree-manager | Manage isolated Git worktrees with explicit approval | P0 |
+| /integration-review | Detect conflicts between concurrent workstreams | P1 |
+| /agent-review | Assess agent output against acceptance criteria | P1 |
+
+### Software engineering and delivery
+
+| Skill | Purpose | Status |
+| --- | --- | --- |
+| /specify | Turn requirements into testable specifications | P1 |
+| /build-plan | Produce implementation steps and verification criteria | P1 |
+| /verify | Collect evidence against acceptance criteria | P0 |
+| /pr-review | Review changes for correctness and maintainability | P1 |
+| /ci-triage | Diagnose failed or queued CI jobs | P0 |
+| /release-readiness | Assess release readiness without deploying | P1 |
+
+### Governance, security and assurance
+
+| Skill | Purpose | Status |
+| --- | --- | --- |
+| /security-review | Review trust boundaries, vulnerabilities and controls | P1 |
+| /architecture-review | Assess design decisions and trade-offs | P1 |
+| /drift-check | Compare specifications with implementation | P1 |
+| /quality-gate | Assess acceptance criteria and evidence | P1 |
+| /risk-register | Maintain a prioritised risk register | P2 |
+| /cost-review | Review available AI and infrastructure usage data | P2 |
+
+### Knowledge and continuous improvement
+
+| Skill | Purpose | Status |
+| --- | --- | --- |
+| /remember | Capture durable project knowledge in its approved store | P0 |
+| /decision-log | Record decisions, rationale and consequences | P1 |
+| /kaizen | Propose measurable improvements to recurring problems | P1 |
+| /lessons-learned | Convert delivery experience into reusable practices | P1 |
+| /documentation-sync | Reconcile documentation with actual state | P1 |
+| /skill-builder | Package recurring workflows into reusable skills | P1 |
+
+## Repository structure
+
+```text
+HumbleClaudeSkills/
+  README.md
+  skills/
+    goodmorning/
+      SKILL.md
+```
+
+Future skills may include scripts/, references/ and assets/ alongside SKILL.md. Keep each skill independently installable.
+
+## Design principles
+
+- Learn each project's conventions rather than assuming a particular stack, vault or agent.
+- Prefer evidence over assumptions; explicitly report inaccessible sources.
+- Make side effects clear, minimise permissions and require approval for destructive or externally consequential actions.
+- Preserve context across sessions without mixing client or project data.
+- Design for graceful degradation, predictable output and small context footprints.
+- Use the Agent Skills format and document Claude-specific dependencies.
+
+## Contributing
+
+Contributions, bug reports and proposed skills are welcome. Open an issue to discuss a workflow or submit a pull request with a self-contained skill under skills/<skill-name>/.
+
+Each submission should include a SKILL.md with YAML frontmatter containing a lowercase hyphenated name matching its directory and a description that explains what it does and when to invoke it. Document inputs, outputs, required tools, side effects, approval boundaries and failure handling. Include examples and test evidence for normal use, missing context and unexpected inputs. Never include credentials, private logs, proprietary material or client data. Review executable resources before use.
+
+Example:
+
+```markdown
+---
+name: example-skill
+description: Describe the workflow and when to use it.
+---
+
+# Example skill
+
+Define scope, steps, expected output and failure handling.
+```
+
+See the [Agent Skills specification](https://agentskills.io/specification) and [Claude Code skills documentation](https://code.claude.com/docs/en/skills).
+
+## Licence
+
+An open-source licence has not yet been selected. The repository is publicly visible, but reuse and redistribution rights are not granted merely by public visibility. The maintainer should select a licence before accepting external contributions or encouraging redistribution.
+
+## Disclaimer
+
+An independent community project, not affiliated with Anthropic. Review skills and their permissions before running them. No guarantee of correctness or safety is implied.
