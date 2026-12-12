@@ -1,0 +1,14 @@
+{
+  "name": "HumbleClaudeSkills",
+  "owner": { "name": "Hari Singh", "url": "https://github.com/harry738" },
+  "metadata": { "description": "Skills and mods for running several Claude Code projects." },
+  "plugins": [
+    {
+      "name": "control-dash",
+      "source": "./plugins/control-dash",
+      "description": "ControlDash: usage squares, subagent counts, smart model routing, and the prompt cache card.",
+      "version": "0.1.0",
+      "license": "MIT"
+    }
+  ]
+}
