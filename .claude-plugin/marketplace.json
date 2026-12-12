@@ -1,7 +1,12 @@
 {
   "name": "HumbleClaudeSkills",
-  "owner": { "name": "Hari Singh", "url": "https://github.com/harry738" },
-  "metadata": { "description": "Skills and mods for running several Claude Code projects." },
+  "owner": {
+    "name": "Hari Singh",
+    "url": "https://github.com/harry738"
+  },
+  "metadata": {
+    "description": "Skills and mods for running several Claude Code projects."
+  },
   "plugins": [
     {
       "name": "control-dash",
@@ -9,6 +14,12 @@
       "description": "ControlDash: usage squares, subagent counts, smart model routing, and the prompt cache card.",
       "version": "0.1.0",
       "license": "MIT"
+    },
+    {
+      "name": "usage-meter",
+      "source": "./plugins/usage-meter",
+      "description": "A band above the prompt: context used, plan limits used and left, and the next reset.",
+      "version": "0.1.0"
     }
   ]
 }
