@@ -23,8 +23,8 @@ On a narrower window it drops detail to fit: `Ctx █░░░░ 20% │ 5h ░
 ## Switch it off
 
 - Hide for now: click `[-]` on the band (or ctrl+x ctrl+a in a terminal).
-- Turn off everywhere: `claude plugin disable usage-meter@hari-local` (back on: `claude plugin enable usage-meter@hari-local`).
-- Remove: `claude plugin uninstall usage-meter@hari-local`, then `claude plugin marketplace remove hari-local`, then delete this folder.
+- Turn off everywhere: `claude plugin disable usage-meter@HumbleClaudeSkills` (back on: `claude plugin enable usage-meter@HumbleClaudeSkills`).
+- Remove: `claude plugin uninstall usage-meter@HumbleClaudeSkills`, then `claude plugin marketplace remove HumbleClaudeSkills`, then delete this folder.
 
 
 Changes take effect in new sessions (or after `/reload-plugins` in a terminal session).
