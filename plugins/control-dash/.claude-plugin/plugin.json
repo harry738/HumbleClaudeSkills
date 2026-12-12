@@ -2,7 +2,7 @@
   "name": "control-dash",
   "version": "0.1.0",
   "description": "ControlDash: a band above the prompt with usage squares, live subagent counts, smart model routing (Alt+R), and the prompt cache card.",
-  "author": { "name": "Hari Singh", "url": "https://github.com/harry738" },
+  "author": { "name": "Harry Singh", "url": "https://github.com/harry738" },
   "homepage": "https://github.com/harry738/HumbleClaudeSkills",
   "repository": "https://github.com/harry738/HumbleClaudeSkills",
   "license": "MIT",
