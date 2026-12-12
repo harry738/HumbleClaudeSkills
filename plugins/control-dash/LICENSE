@@ -1,6 +1,11 @@
 MIT License
 
-Copyright (c) 2026 Jay E | RoboNuggets (robonuggets.com)
+Copyright (c) 2026 Hari Singh (github.com/harry738)
+
+Portions (hooks/cache-art.ts, the prompt-cache card and robot drawings) are adapted from
+ribbon, Copyright (c) 2026 Jay E | RoboNuggets (robonuggets.com), MIT licensed:
+https://github.com/robonuggets/ribbon
+
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
