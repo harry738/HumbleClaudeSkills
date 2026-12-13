@@ -29,6 +29,7 @@ const saved = atom({ plugin: 'control-dash', key: 'saved' } as const, 0)
 
 // Estimate only: each routed subagent is assumed to read this many input tokens,
 // priced against Sonnet, the model an unnamed subagent is taken to get without routing.
+// ponytail: flat guess per routed subagent; real token counts need the engine to report them
 const ASSUMED_TOKENS = 20_000
 const BASELINE_INPUT = 2
 
@@ -123,14 +124,15 @@ export const register: Register = on => {
       ? explain(`${e.description}\n${e.prompt}`)
       : undefined
     const r = await next(pick ? { ...e, model: pick.tier } : e)
-    if (pick) {
-      const price = MODELS.find(m => m.id === pick.tier)?.input ?? BASELINE_INPUT
-      await update($, last, () => ({ tier: pick.tier, reason: pick.reason }))
-      await update($, saved, s => s + ((BASELINE_INPUT - price) * ASSUMED_TOKENS) / 1e6)
-    }
     if (r.agentId) {
       const id = r.agentId
       await update($, subs, s => ({ ...s, [id]: letterOf(r.model) }))
+      // only a spawn that started counts as a routed decision
+      if (pick) {
+        const price = MODELS.find(m => m.id === pick.tier)?.input ?? BASELINE_INPUT
+        await update($, last, () => ({ tier: pick.tier, reason: pick.reason }))
+        await update($, saved, s => s + ((BASELINE_INPUT - price) * ASSUMED_TOKENS) / 1e6)
+      }
     }
     return r
   })

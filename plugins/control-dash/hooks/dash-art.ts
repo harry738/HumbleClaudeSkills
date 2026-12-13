@@ -125,7 +125,7 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
     const lastLine = f.last ? `Last route: ${f.last.tier.toUpperCase()} · ${f.last.reason}` : 'Last route: none yet'
     body += text(x3, top + 144, lastLine, 12, MUTED)
     const savedLine = f.routing
-      ? `Est. ${f.saved >= 0 ? 'saving' : 'extra cost'} vs Sonnet: ${usd(Math.abs(f.saved))} (assumes 20k tokens each)`
+      ? `Est. ${f.saved >= 0 ? 'saving' : 'extra cost'} vs Sonnet: ${usd(Math.abs(f.saved))}`
       : 'Routing off'
     body += text(x3, top + 162, savedLine, 12, MUTED)
   }
