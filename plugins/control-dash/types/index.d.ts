@@ -11,8 +11,11 @@ export type CacheFacts = { lastAt: number; tokens: number; window: number; model
 /** Whether the cache card is open, remembered only for the state it was set in. */
 export type Fold = { mode: 'warm' | 'cold'; open: boolean }
 
+/** Live subagents by agent id, each with its tier letter: O, S or H. */
+export type LiveSubagents = Record<string, 'O' | 'S' | 'H'>
+
 declare module 'claude-code' {
   interface PluginState {
-    'control-dash': { windows: Window[]; cache: CacheFacts | null; fold: Fold | null }
+    'control-dash': { windows: Window[]; cache: CacheFacts | null; fold: Fold | null; subs: LiveSubagents }
   }
 }

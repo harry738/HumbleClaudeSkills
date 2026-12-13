@@ -1,30 +1,33 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { CacheFacts, Fold, Window } from '../types'
+import type { CacheFacts, Fold, LiveSubagents, Window } from '../types'
 import {
   BG, EMPTY, HUE, INK, MUTED, TEXT, TTL_MIN, TTL_MS, WORD,
   bandPx, cardSvg, chipSvg, costOf, familyOf, fmtIdle, kindOf, mineModel, roboSvg, usd,
 } from './cache-art'
 import type { CacheView } from './cache-art'
+import { classify, letterOf } from './route'
 
-// ControlDash: one band above the prompt.
-//   ROUTE   smart subagent routing on/off (click, or Alt+R); saved in ~/.claude/control-dash.json
-//   USAGE   7D and 5H as squares of USED percent: green under 50, amber to 80, red above
+// ControlDash: one band above the prompt, all inside the mod (no shell hooks).
+//   ROUTE   smart subagent routing on/off (click, or the `r` hotkey after ctrl+x tab, or /route);
+//           saved in ~/.claude/control-dash.json
+//   USAGE   7D and 5H as squares of USED percent: green under 50, amber to 79, red from 80
 //   SUBS    live subagents per tier, e.g. SUBS 3 [1O·1S·1H]
 //   CACHE   WARM or COLD, minutes left or idle time, next-message cost; Show / Hide folds the card
-// Zero model cost: it reads the engine's figures and the small JSON files the hooks write.
+// Routing: an agent.spawn hook sets the subagent's model when the call names none.
+// Zero model cost: it reads the engine's figures and draws.
 
 const SQUARES = 10
 const TICK_MS = 5_000
 const GREEN = '#22C55E'
 const AMBER = '#F59E0B'
 const RED = '#EF4444'
-const SLATE = '#64748B'
 
 const windows = atom({ plugin: 'control-dash', key: 'windows' } as const, [] as Window[])
 const cache = atom({ plugin: 'control-dash', key: 'cache' } as const, null as CacheFacts | null)
 const fold = atom({ plugin: 'control-dash', key: 'fold' } as const, null as Fold | null)
+const subs = atom({ plugin: 'control-dash', key: 'subs' } as const, {} as LiveSubagents)
 
 const NAMES: Record<string, string> = { seven_day: '7D', five_hour: '5H', spend_limit: 'SPEND' }
 const ORDER: Record<string, number> = { seven_day: 0, five_hour: 1 }
@@ -69,29 +72,24 @@ export const viewOf = (c: CacheFacts | null, now: number): CacheView | null => {
   }
 }
 
-const homeOf = async ($: EngineInterface): Promise<string> =>
-  ((await $.env.get('USERPROFILE')) ?? (await $.env.get('HOME')) ?? '').replace(/\\/g, '/')
-
-type Json = Record<string, unknown>
-const readJsonFile = async ($: EngineInterface, path: string): Promise<Json> => {
-  try {
-    return JSON.parse(await $.fs.read(path)) as Json
-  } catch {
-    return {}
-  }
+// The config file is shared with nothing else; a missing or bad file means routing ON.
+const CONFIG_NAME = '.claude/control-dash.json'
+const configPath = async ($: EngineInterface): Promise<string> => {
+  const home = ((await $.env.get('USERPROFILE')) ?? (await $.env.get('HOME')) ?? '').replace(/\\/g, '/')
+  return `${home}/${CONFIG_NAME}`
 }
 
 const routingOf = async ($: EngineInterface): Promise<boolean> => {
-  const c = await readJsonFile($, `${await homeOf($)}/.claude/control-dash.json`)
-  return c.smartRoutingEnabled !== false
+  try {
+    const c = JSON.parse(await $.fs.read(await configPath($))) as { smartRoutingEnabled?: unknown }
+    return c.smartRoutingEnabled !== false
+  } catch {
+    return true
+  }
 }
 
-const subsOf = async ($: EngineInterface): Promise<{ O: number; S: number; H: number; total: number }> => {
-  const s = await readJsonFile($, `${await homeOf($)}/.claude/control-dash-subagents.json`)
-  const active = (s.active ?? {}) as Record<string, string>
-  const tiers = Object.values(active)
-  const count = (t: string) => tiers.filter(x => x === t).length
-  return { O: count('O'), S: count('S'), H: count('H'), total: tiers.length }
+const setRouting = async ($: EngineInterface, on: boolean): Promise<void> => {
+  await $.fs.write(await configPath($), JSON.stringify({ smartRoutingEnabled: on }, null, 2))
 }
 
 const pull = async ($: EngineInterface): Promise<void> => {
@@ -111,23 +109,42 @@ const measure = async ($: EngineInterface, lastAt: number | null, model: string 
   }))
 }
 
-const toggleRouting = async ($: EngineInterface): Promise<void> => {
-  const on = await routingOf($)
-  await $.fs.write(`${await homeOf($)}/.claude/control-dash.json`, JSON.stringify({ smartRoutingEnabled: !on }, null, 2))
-  $.ui.invalidate('ui.render')
-}
-
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await pull($)
     $.clock.every(TICK_MS, () => $.ui.invalidate('ui.render'))
-    await $.command.register({ name: 'route', description: 'Toggle smart subagent model routing' })
+    await $.command.register({ name: 'route', description: 'Toggle smart subagent model routing (ControlDash)' })
     return next(e)
   })
 
-  on('command.run', { command: 'route' }, async $ => {
-    await toggleRouting($)
-    return { text: `Smart routing is ${(await routingOf($)) ? 'ON' : 'OFF'}.` }
+  on('command.run', { command: 'route' }, async ($, e, next) => {
+    const now = !(await routingOf($))
+    await setRouting($, now)
+    $.ui.invalidate('ui.render')
+    return { text: `Smart subagent routing is ${now ? 'ON' : 'OFF'}.` }
+  })
+
+  // Routing: when the call names no model and routing is on, the prompt picks one.
+  // Forks inherit their model, so they are left alone. The count follows the spawn.
+  on('agent.spawn', async ($, e, next) => {
+    const pick = !e.model && e.subagentType !== 'fork' && (await routingOf($))
+      ? classify(`${e.description}\n${e.prompt}`)
+      : undefined
+    const r = await next(pick ? { ...e, model: pick } : e)
+    if (r.agentId) {
+      const id = r.agentId
+      await update($, subs, s => ({ ...s, [id]: letterOf(r.model) }))
+    }
+    return r
+  })
+
+  on('agent.report', async ($, e, next) => {
+    await update($, subs, s => {
+      const rest = { ...s }
+      delete rest[e.agentId]
+      return rest
+    })
+    return next(e)
   })
 
   on('session.measure', async ($, e, next) => {
@@ -187,12 +204,20 @@ export const register: Register = on => {
     const now = await $.clock.now()
     const view = viewOf(await read($, cache), now)
     const routing = await routingOf($)
-    const subs = await subsOf($)
+    const live = Object.values(await read($, subs))
+    const count = (t: 'O' | 'S' | 'H') => live.filter(x => x === t).length
 
-    const routeLabel = routing ? '[▱■] ROUTE: ON' : '[■▱] ROUTE: OFF'
     const route = (
       <Box key="route" flexShrink={0} marginRight={3}>
-        <Button key="route-btn" label={routeLabel} hotkey="alt+r" onPress={() => toggleRouting($)} />
+        <Button
+          key="route-btn"
+          label={routing ? '[▱■] ROUTE: ON' : '[■▱] ROUTE: OFF'}
+          hotkey="r"
+          onPress={async () => {
+            await setRouting($, !routing)
+            $.ui.invalidate('ui.render')
+          }}
+        />
       </Box>
     )
 
@@ -213,7 +238,7 @@ export const register: Register = on => {
 
     const subsBox = (
       <Box key="subs" flexShrink={0} marginRight={3}>
-        <Text color={MUTED} bold>{`SUBS ${subs.total} [${subs.O}O·${subs.S}S·${subs.H}H]`}</Text>
+        <Text color={MUTED} bold>{`SUBS ${live.length} [${count('O')}O·${count('S')}S·${count('H')}H]`}</Text>
       </Box>
     )
 
@@ -290,7 +315,7 @@ export const register: Register = on => {
           {usage}
           {subsBox}
           {grow}
-          {kind === 'tight' ? null : <Box key="cachechip" flexShrink={0} marginRight={2}>{cacheRow}</Box>}
+          {kind === 'tight' ? null : cacheRow}
         </Box>
         {kind === 'tight' ? cacheRow : null}
         {card}
