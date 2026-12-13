@@ -5,7 +5,7 @@ description: Use when launching subagents or parallel/Ultra Code workflows in a 
 
 # Model router (ControlDash)
 
-You are the Opus orchestrator. Before each `Agent` or `Task` launch, grade the task and set `model` explicitly. The ControlDash `route-guard` hook keeps your choice when you set it; when you leave it out and smart routing is ON, the hook grades the prompt itself.
+You are the Opus orchestrator. Before each `Agent` or `Task` launch, grade the task and set `model` explicitly. The ControlDash `agent.spawn` hook in the mod keeps your choice when you set it; when you leave it out and smart routing is ON, the mod grades the prompt itself.
 
 ## Tiers
 
@@ -30,4 +30,4 @@ Grade by the hardest part of the task, not the average. If one step is high and 
 
 ## When routing is OFF
 
-ControlDash is off when `~/.claude/control-dash.json` has `"smartRoutingEnabled": false`. Then the hook passes calls through. You still set `model` yourself using the table above.
+ControlDash is off when `~/.claude/control-dash.json` has `"smartRoutingEnabled": false`. Then the mod leaves calls alone. You still set `model` yourself using the table above.
