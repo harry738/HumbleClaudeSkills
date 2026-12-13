@@ -14,6 +14,8 @@ export type DashFacts = {
   view: CacheView | null
   model: string | null
   expanded: boolean
+  last: { tier: string; reason: string } | null
+  saved: number
 }
 
 const VERSION = '1.0.0'
@@ -118,7 +120,14 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
       body += text(px + pw / 2, top + 88, label, 11, color, 700, 'middle')
       px += pw + 8
     }
-    body += text(x3, top + 126, `Triage: ${f.subs.O} High • ${f.subs.S} Mid • ${f.subs.H} Low | Auto-escalation ${f.routing ? 'enabled' : 'off'}`, 12, MUTED)
+    body += text(x3, top + 126, `Triage: ${f.subs.O} High • ${f.subs.S} Mid • ${f.subs.H} Low`, 12, MUTED)
+    // the last routing decision, and what routing has saved this session (an estimate)
+    const lastLine = f.last ? `Last route: ${f.last.tier.toUpperCase()} · ${f.last.reason}` : 'Last route: none yet'
+    body += text(x3, top + 144, lastLine, 12, MUTED)
+    const savedLine = f.routing
+      ? `Est. ${f.saved >= 0 ? 'saving' : 'extra cost'} vs Sonnet: ${usd(Math.abs(f.saved))} (assumes 20k tokens each)`
+      : 'Routing off'
+    body += text(x3, top + 162, savedLine, 12, MUTED)
   }
 
   // footer: only when expanded, so the folded header is never drawn over
