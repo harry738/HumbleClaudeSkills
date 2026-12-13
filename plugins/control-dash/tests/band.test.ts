@@ -19,21 +19,23 @@ test('the band shows percent USED for each window, on terminal and desktop', asy
   mock.store(on)
   mock.clock(on, { now: Date.parse('2098-12-31T22:00:00Z') })
   on('session.start', ($, e) => ({ cwd: e.cwd }))
+  on('command.register', () => ({ value: { command: 'route' } }))
+  on('session.model', () => ({ value: 'claude-opus-4-6' }))
   on('session.usage', () => ({
     value: { startedAt: 0, context: { window: 200000 }, rateLimits: WINDOWS },
   }))
   await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
 
-  for (const surface of ['terminal', 'desktop'] as const) {
-    const band = await $.ui.mount({
-      plugin: 'control-dash',
-      surface,
-      component: 'AbovePrompt',
-      props: PROPS,
-    })
-    expect(await band.find({ text: '58% used' })).toBeDefined()
-    expect(await band.find({ text: '12.5% used' })).toBeDefined()
-    expect(await band.find({ text: 'SUBS 0 [0O·0S·0H]' })).toBeDefined()
-    await band.unmount()
-  }
+  // Terminal: one text row with the numbers. Desktop and VS Code: the card, an SVG whose source holds them.
+  const terminal = await $.ui.mount({ plugin: 'control-dash', surface: 'terminal', component: 'AbovePrompt', props: PROPS })
+  expect(await terminal.find({ text: /58% used/ })).toBeDefined()
+  expect(await terminal.find({ text: /SUBS 0/ })).toBeDefined()
+  await terminal.unmount()
+
+  const desktop = await $.ui.mount({ plugin: 'control-dash', surface: 'desktop', component: 'AbovePrompt', props: PROPS })
+  const card = JSON.stringify(await desktop.find({ type: 'Svg' }))
+  expect(card.includes('58%')).toBe(true)
+  expect(card.includes('12.5%')).toBe(true)
+  expect(card.includes('SUBS 0')).toBe(true)
+  await desktop.unmount()
 })

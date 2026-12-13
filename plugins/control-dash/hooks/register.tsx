@@ -1,50 +1,34 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { CacheFacts, Fold, LiveSubagents, Window } from '../types'
-import {
-  BG, EMPTY, HUE, INK, MUTED, TEXT, TTL_MIN, TTL_MS, WORD,
-  bandPx, cardSvg, chipSvg, costOf, familyOf, fmtIdle, kindOf, mineModel, roboSvg, usd,
-} from './cache-art'
+import type { CacheFacts, LiveSubagents, Window } from '../types'
+import { BG, HUE, MUTED, TEXT, TTL_MIN, TTL_MS, WORD, bandPx, familyOf, fmtIdle } from './cache-art'
 import type { CacheView } from './cache-art'
+import { dashSvg } from './dash-art'
 import { classify, letterOf } from './route'
 
 // ControlDash: one band above the prompt, all inside the mod (no shell hooks).
-//   ROUTE   smart subagent routing on/off (click, or the `r` hotkey after ctrl+x tab, or /route);
-//           saved in ~/.claude/control-dash.json
-//   USAGE   7D and 5H as squares of USED percent: green under 50, amber to 79, red from 80
-//   SUBS    live subagents per tier, e.g. SUBS 3 [1O·1S·1H]
-//   CACHE   WARM or COLD, minutes left or idle time, next-message cost; Show / Hide folds the card
+//   Desktop, VS Code, mobile: a card (usage, prompt cache, live subagents, footer) drawn as SVG.
+//   Terminal: one text row with the same facts.
+//   ROUTE   smart subagent routing on/off: click, the `r` hotkey after ctrl+x tab, or /route.
+//           Saved in ~/.claude/control-dash.json.
+//   Hide / Show folds the card to its header.
 // Routing: an agent.spawn hook sets the subagent's model when the call names none.
 // Zero model cost: it reads the engine's figures and draws.
 
-const SQUARES = 10
 const TICK_MS = 5_000
-const GREEN = '#22C55E'
-const AMBER = '#F59E0B'
-const RED = '#EF4444'
+const NAMES: Record<string, string> = { seven_day: '7D', five_hour: '5H', spend_limit: 'SPEND' }
+const ORDER: Record<string, number> = { seven_day: 0, five_hour: 1 }
 
 const windows = atom({ plugin: 'control-dash', key: 'windows' } as const, [] as Window[])
 const cache = atom({ plugin: 'control-dash', key: 'cache' } as const, null as CacheFacts | null)
-const fold = atom({ plugin: 'control-dash', key: 'fold' } as const, null as Fold | null)
+const expanded = atom({ plugin: 'control-dash', key: 'expanded' } as const, true)
 const subs = atom({ plugin: 'control-dash', key: 'subs' } as const, {} as LiveSubagents)
-
-const NAMES: Record<string, string> = { seven_day: '7D', five_hour: '5H', spend_limit: 'SPEND' }
-const ORDER: Record<string, number> = { seven_day: 0, five_hour: 1 }
 
 const clean = (list: readonly Window[]): Window[] =>
   list
     .map(w => ({ kind: w.kind, percentUsed: w.percentUsed, resetsAt: w.resetsAt }))
     .sort((a, b) => (ORDER[a.kind] ?? 9) - (ORDER[b.kind] ?? 9))
-
-/** Green under 50% used, amber from 50 to 79, red from 80. */
-export const tone = (used: number): string => (used >= 80 ? RED : used >= 50 ? AMBER : GREEN)
-
-/** Squares: filled for used, empty for what is left. */
-export const squares = (used: number, cells = SQUARES): { on: string; off: string } => {
-  const n = Math.max(0, Math.min(cells, Math.round((used / 100) * cells)))
-  return { on: '■'.repeat(n), off: '□'.repeat(cells - n) }
-}
 
 const fmtReset = (iso: string | undefined, now: number): string => {
   if (!iso) return ''
@@ -58,7 +42,7 @@ const fmtReset = (iso: string | undefined, now: number): string => {
   return `${Math.floor(hours / 24)}d ${hours % 24}h`
 }
 
-/** What the cache drawings read, or null until a request and its context size are known. */
+/** What the cache panel reads, or null until a request and its context size are known. */
 export const viewOf = (c: CacheFacts | null, now: number): CacheView | null => {
   if (!c || c.lastAt <= 0 || c.tokens <= 0) return null
   const idleMs = Math.max(0, now - c.lastAt)
@@ -71,6 +55,7 @@ export const viewOf = (c: CacheFacts | null, now: number): CacheView | null => {
     mine: familyOf(c.model),
   }
 }
+
 
 // The config file is shared with nothing else; a missing or bad file means routing ON.
 const CONFIG_NAME = '.claude/control-dash.json'
@@ -117,7 +102,7 @@ export const register: Register = on => {
     return next(e)
   })
 
-  on('command.run', { command: 'route' }, async ($, e, next) => {
+  on('command.run', { command: 'route' }, async ($) => {
     const now = !(await routingOf($))
     await setRouting($, now)
     $.ui.invalidate('ui.render')
@@ -163,7 +148,6 @@ export const register: Register = on => {
     const r = await next(e)
     if (e.source === 'clear' || e.source === 'compact') {
       await update($, cache, () => null)
-      await update($, fold, () => null)
     } else if ((e.source === 'resume' || e.source === 'fork') && typeof e.seconds_since_last_response === 'number') {
       const now = await $.clock.now()
       const lastAt = now - e.seconds_since_last_response * 1000
@@ -206,119 +190,78 @@ export const register: Register = on => {
     const routing = await routingOf($)
     const live = Object.values(await read($, subs))
     const count = (t: 'O' | 'S' | 'H') => live.filter(x => x === t).length
+    const open = await read($, expanded)
+    const columns = e.props.bodyColumns ?? e.viewport?.columns ?? 100
 
     const route = (
-      <Box key="route" flexShrink={0} marginRight={3}>
-        <Button
-          key="route-btn"
-          label={routing ? '[▱■] ROUTE: ON' : '[■▱] ROUTE: OFF'}
-          hotkey="r"
-          onPress={async () => {
-            await setRouting($, !routing)
-            $.ui.invalidate('ui.render')
-          }}
-        />
-      </Box>
+      <Button
+        key="route-btn"
+        label={routing ? '[▱■] ROUTE: ON' : '[■▱] ROUTE: OFF'}
+        hotkey="r"
+        onPress={async () => {
+          await setRouting($, !routing)
+          $.ui.invalidate('ui.render')
+        }}
+      />
     )
 
+    if (Svg) {
+      const model = await $.session.model()
+      const dash = dashSvg({
+        width: bandPx(columns),
+        windows: list.map(w => ({
+          name: NAMES[w.kind] ?? w.kind.toUpperCase(),
+          used: Math.round(w.percentUsed * 10) / 10,
+          reset: fmtReset(w.resetsAt, now),
+        })),
+        routing,
+        subs: { O: count('O'), S: count('S'), H: count('H') },
+        view,
+        model,
+        expanded: open,
+      })
+      return (
+        <Box flexDirection="column" backgroundColor={BG}>
+          <Box flexDirection="row" paddingX={1} alignItems="center">
+            <Box key="route" marginRight={2}>{route}</Box>
+            <Box key="grow" flexGrow={1} />
+            <Button
+              key="fold-btn"
+              label={open ? 'Hide' : 'Show'}
+              onPress={async () => {
+                await update($, expanded, v => !v)
+                $.ui.invalidate('ui.render')
+              }}
+            />
+          </Box>
+          <Box key="card" flexDirection="row" paddingX={1}>
+            <Svg source={dash.source} alt={dash.alt} width={dash.w} height={dash.h} />
+          </Box>
+        </Box>
+      )
+    }
+
+    // Terminal: one text row with the same facts.
     const usage = list.map((w, i) => {
       const used = Math.round(w.percentUsed * 10) / 10
-      const d = squares(used)
       const reset = fmtReset(w.resetsAt, now)
       return (
-        <Box key={`w-${i}`} flexDirection="row" flexShrink={0} marginRight={3}>
-          <Text color={TEXT} bold>{(NAMES[w.kind] ?? w.kind.toUpperCase()) + ' '}</Text>
-          <Text color={tone(used)}>{d.on}</Text>
-          <Text color={EMPTY}>{d.off}</Text>
-          <Text color={tone(used)} bold>{` ${used}% used`}</Text>
-          {reset ? <Text color={MUTED}> · {reset}</Text> : null}
-        </Box>
+        <Text key={`w-${i}`} color={TEXT} bold>
+          {`${NAMES[w.kind] ?? w.kind.toUpperCase()} ${used}% used${reset ? ` · ${reset}` : ''}   `}
+        </Text>
       )
     })
-
-    const subsBox = (
-      <Box key="subs" flexShrink={0} marginRight={3}>
-        <Text color={MUTED} bold>{`SUBS ${live.length} [${count('O')}O·${count('S')}S·${count('H')}H]`}</Text>
-      </Box>
-    )
-
-    if (!view) {
-      return (
-        <Box flexDirection="row" backgroundColor={BG} paddingX={1} alignItems="center">
-          {route}
-          {usage.length > 0 ? usage : <Text color={MUTED}>USAGE · waiting for the first reply</Text>}
-          {subsBox}
-        </Box>
-      )
-    }
-
-    const mode = view.mode
-    const cold = mode === 'cold'
-    const hue = HUE[mode]
-    const mine = mineModel(view)
-    const stored = await read($, fold)
-    const columns = e.props.bodyColumns ?? e.viewport?.columns ?? 100
-    const kind = kindOf(columns)
-    const open = Svg !== null && (stored && stored.mode === mode ? stored.open : cold)
-    const toggle = () =>
-      update($, fold, f => ({ mode, open: !(f && f.mode === mode ? f.open : mode === 'cold') }))
-
-    const badge = Svg
-      ? [
-          <Svg key="robo" source={roboSvg(mode)} alt={cold ? 'Robo, frozen' : 'Robo, bobbing'} width={26} height={26} isInteractive />,
-          <Text key="gap"> </Text>,
-          (() => {
-            const c = chipSvg(mode)
-            return <Svg key="chip" source={c.source} alt={WORD[mode]} width={c.w} height={c.h} />
-          })(),
-        ]
-      : [<Text key="chip" backgroundColor={hue} color={INK} bold>{` ${WORD[mode]} `}</Text>]
-
-    const summary = cold
-      ? [
-          <Text key="idle" color={hue} bold>{` ${view.idle}`}</Text>,
-          mine ? <Text key="dot" color={MUTED}> · </Text> : null,
-          mine ? <Text key="cost" color={TEXT} bold>{usd(costOf(mine, mode, view.tokens))}</Text> : null,
-        ]
-      : [<Text key="left" color={hue} bold>{` ${Math.max(0, TTL_MIN - view.idleMin)}m left`}</Text>]
-
-    const button = Svg ? (
-      <Box key="fold" flexShrink={0} alignItems="flex-start">
-        <Button key="cache-fold" label={open ? 'Hide' : 'Show'} onPress={toggle} />
-      </Box>
-    ) : null
-    const grow = <Box key="grow" flexGrow={1} />
-
-    const cacheRow = (
-      <Box key="cache" flexDirection="row" paddingX={1} alignItems="center">
-        {badge}
-        {summary}
-        {grow}
-        {button}
-      </Box>
-    )
-
-    let card = null
-    if (open && Svg) {
-      const c = cardSvg(view, kind, bandPx(columns))
-      card = (
-        <Box key="card" flexDirection="row">
-          <Svg source={c.source} alt={c.alt} width={c.w} height={c.h} isInteractive={kind !== 'tight'} />
-        </Box>
-      )
-    }
-
+    const cacheText = view
+      ? view.mode === 'warm'
+        ? `${WORD.warm} ${Math.max(0, TTL_MIN - view.idleMin)}m left`
+        : `${WORD.cold} ${view.idle} idle`
+      : 'CACHE · waiting'
     return (
-      <Box flexDirection="column" backgroundColor={BG}>
-        <Box flexDirection="row" paddingX={1} alignItems="center">
-          {route}
-          {usage}
-          {subsBox}
-          {grow}
-          {kind === 'tight' ? null : cacheRow}
-        </Box>
-        {kind === 'tight' ? cacheRow : null}
-        {card}
+      <Box flexDirection="row" backgroundColor={BG} paddingX={1} alignItems="center">
+        <Box key="route" marginRight={3}>{route}</Box>
+        {usage.length > 0 ? usage : <Text color={MUTED}>USAGE · waiting for the first reply   </Text>}
+        <Text key="subs" color={MUTED} bold>{`SUBS ${live.length} [${count('O')}O·${count('S')}S·${count('H')}H]   `}</Text>
+        <Text key="cache" color={view ? HUE[view.mode] : MUTED} bold>{cacheText}</Text>
       </Box>
     )
   })
