@@ -16,6 +16,7 @@ export type DashFacts = {
   expanded: boolean
 }
 
+const VERSION = '0.3.1'
 const PANEL = '#161a23'
 const LINE = '#263041'
 const EMPTY = '#2a3140'
@@ -58,14 +59,14 @@ const usageBlock = (x: number, y: number, w: DashWindow): string => {
 
 export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; alt: string } => {
   const W = Math.max(640, f.width)
-  const H = f.expanded ? 290 : 58
+  const H = f.expanded ? 290 : 64
   let body = rect(1, 1, W - 2, H - 2, 12, BG, LINE)
 
   // header
   body += rect(16, 14, 34, 34, 8, PANEL, LINE)
   body += text(33, 37, '>_', 13, TEXT, 700, 'middle')
   body += text(62, 30, 'ControlDash', 17, TEXT, 700)
-  body += text(62, 47, 'v0.2.0 · HumbleClaudeSkills', 11, MUTED)
+  body += text(62, 47, `v${VERSION} · HumbleClaudeSkills`, 11, MUTED)
   const badge = f.model ? `ACTIVE · ${modelName(f.model)}` : 'ACTIVE'
   body += rect(W - 16 - 190, 18, 190, 26, 13, PANEL, LINE)
   body += text(W - 16 - 95, 36, badge, 11, MUTED, 700, 'middle')
@@ -116,12 +117,14 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
     body += text(x3, top + 126, `Triage: ${f.subs.O} High · ${f.subs.S} Mid · ${f.subs.H} Low`, 12, MUTED)
   }
 
-  // footer
+  // footer: only when expanded, so the folded header is never drawn over
+  if (f.expanded) {
   const fy = H - 34
   body += `<line x1="0" y1="${fy - 8}" x2="${W}" y2="${fy - 8}" stroke="${LINE}"/>`
   body += `<circle cx="22" cy="${fy + 8}" r="4" fill="${f.routing ? GREEN : SLATE}"/>`
   body += text(34, fy + 12, `Smart Routing: ${f.routing ? 'ON' : 'OFF'} (Complexity-Based Model Triage)`, 11, MUTED)
   body += text(W - 16, fy + 12, 'HumbleClaudeSkills', 11, MUTED, 500, 'end')
+  }
 
   return { source: svgDoc(W, H, body, true), w: W, h: H, alt: 'ControlDash' }
 }
