@@ -12,7 +12,7 @@
       "name": "control-dash",
       "source": "./plugins/control-dash",
       "description": "ControlDash: usage squares, subagent counts, smart model routing, and the prompt cache card.",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "license": "MIT"
     },
     {

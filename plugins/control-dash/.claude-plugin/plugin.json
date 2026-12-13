@@ -1,11 +1,21 @@
 {
   "name": "control-dash",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "ControlDash: a band above the prompt with usage squares, live subagent counts, smart model routing (ROUTE toggle or /route), and the prompt cache card.",
-  "author": { "name": "Harry Singh", "url": "https://github.com/harry738" },
+  "author": {
+    "name": "Harry Singh",
+    "url": "https://github.com/harry738"
+  },
   "homepage": "https://github.com/harry738/HumbleClaudeSkills",
   "repository": "https://github.com/harry738/HumbleClaudeSkills",
   "license": "MIT",
-  "keywords": ["usage", "prompt-cache", "subagents", "model-routing", "mod", "claude-code"],
+  "keywords": [
+    "usage",
+    "prompt-cache",
+    "subagents",
+    "model-routing",
+    "mod",
+    "claude-code"
+  ],
   "types": "./types/index.d.ts"
 }
