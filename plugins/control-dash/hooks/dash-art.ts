@@ -16,7 +16,7 @@ export type DashFacts = {
   expanded: boolean
 }
 
-const VERSION = '0.3.1'
+const VERSION = '1.0.0'
 const PANEL = '#161a23'
 const LINE = '#263041'
 const EMPTY = '#2a3140'
@@ -27,7 +27,8 @@ const PURPLE = '#a855f7'
 const ORANGE = '#f97316'
 const TEAL = '#2dd4bf'
 const SLATE = '#64748B'
-const HUE: Record<Mode, string> = { warm: '#cc6363', cold: '#6aaabd' }
+// The mockup's WARM is green; COLD stays blue.
+const HUE: Record<Mode, string> = { warm: GREEN, cold: '#6aaabd' }
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const tone = (pct: number): string => (pct >= 80 ? RED : pct >= 50 ? AMBER : GREEN)
@@ -66,10 +67,10 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
   body += rect(16, 14, 34, 34, 8, PANEL, LINE)
   body += text(33, 37, '>_', 13, TEXT, 700, 'middle')
   body += text(62, 30, 'ControlDash', 17, TEXT, 700)
-  body += text(62, 47, `v${VERSION} · HumbleClaudeSkills`, 11, MUTED)
-  const badge = f.model ? `ACTIVE · ${modelName(f.model)}` : 'ACTIVE'
-  body += rect(W - 16 - 190, 18, 190, 26, 13, PANEL, LINE)
-  body += text(W - 16 - 95, 36, badge, 11, MUTED, 700, 'middle')
+  body += text(62, 47, `v${VERSION} · HumbleClaudeSkills • GitHub`, 11, MUTED)
+  const badge = f.model ? `ACTIVE • ${modelName(f.model)} ORCHESTRATOR` : 'ACTIVE'
+  body += rect(W - 16 - 250, 18, 250, 26, 13, PANEL, LINE)
+  body += text(W - 16 - 125, 36, badge, 11, MUTED, 700, 'middle')
 
   if (f.expanded) {
     const top = 66
@@ -104,6 +105,9 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
     const total = f.subs.O + f.subs.S + f.subs.H
     body += text(x3, top + 14, 'LIVE SUBAGENTS', 11, MUTED, 700)
     body += text(x3, top + 56, `SUBS ${total}`, 26, TEXT, 700)
+    // pulse line beside the count, as in the mockup
+    const px0 = x3 + 118, py0 = top + 46
+    body += `<path d="M${px0} ${py0}h10l5 -12l8 24l5 -12h12" fill="none" stroke="${MUTED}" stroke-width="2" stroke-linejoin="round"/>`
     let px = x3
     const pills: Array<[string, number, string]> = [['OPUS', f.subs.O, PURPLE], ['SONNET', f.subs.S, ORANGE], ['HAIKU', f.subs.H, TEAL]]
     for (const [name, count, color] of pills) {
@@ -114,7 +118,7 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
       body += text(px + pw / 2, top + 88, label, 11, color, 700, 'middle')
       px += pw + 8
     }
-    body += text(x3, top + 126, `Triage: ${f.subs.O} High · ${f.subs.S} Mid · ${f.subs.H} Low`, 12, MUTED)
+    body += text(x3, top + 126, `Triage: ${f.subs.O} High • ${f.subs.S} Mid • ${f.subs.H} Low | Auto-escalation ${f.routing ? 'enabled' : 'off'}`, 12, MUTED)
   }
 
   // footer: only when expanded, so the folded header is never drawn over
@@ -122,8 +126,8 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
   const fy = H - 34
   body += `<line x1="0" y1="${fy - 8}" x2="${W}" y2="${fy - 8}" stroke="${LINE}"/>`
   body += `<circle cx="22" cy="${fy + 8}" r="4" fill="${f.routing ? GREEN : SLATE}"/>`
-  body += text(34, fy + 12, `Smart Routing: ${f.routing ? 'ON' : 'OFF'} (Complexity-Based Model Triage)`, 11, MUTED)
-  body += text(W - 16, fy + 12, 'HumbleClaudeSkills', 11, MUTED, 500, 'end')
+  const orch = f.model ? modelName(f.model) : 'Model'
+  body += text(34, fy + 12, `Orchestrator: ${orch.charAt(0)}${orch.slice(1).toLowerCase()} (Lock) • Smart Routing: ${f.routing ? 'ON' : 'OFF'} (Complexity-Based Model Triage) • HumbleClaudeSkills`, 11, MUTED)
   }
 
   return { source: svgDoc(W, H, body, true), w: W, h: H, alt: 'ControlDash' }

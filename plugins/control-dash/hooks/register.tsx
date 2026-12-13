@@ -196,7 +196,7 @@ export const register: Register = on => {
     const route = (
       <Button
         key="route-btn"
-        label={routing ? '[▱■] ROUTE: ON' : '[■▱] ROUTE: OFF'}
+        label={routing ? 'ROUTE: ON · SMART MODEL ROUTING' : 'ROUTE: OFF · SMART MODEL ROUTING'}
         hotkey="r"
         onPress={async () => {
           await setRouting($, !routing)
@@ -225,6 +225,7 @@ export const register: Register = on => {
           <Box flexDirection="row" paddingX={1} alignItems="center">
             <Box key="route" marginRight={2}>{route}</Box>
             <Box key="grow" flexGrow={1} />
+            {open ? <Text key="exp" color={MUTED}>Expanded   </Text> : null}
             <Button
               key="fold-btn"
               label={open ? 'Hide' : 'Show'}
