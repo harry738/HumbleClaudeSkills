@@ -19,7 +19,7 @@ export type DashFacts = {
   assumedTokens: number
 }
 
-const VERSION = '1.0.0'
+const VERSION = '1.0.1'
 const PANEL = '#161a23'
 const LINE = '#263041'
 const EMPTY = '#2a3140'
@@ -94,7 +94,13 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
 
     // usage
     body += text(x1, top + 14, 'USAGE', 11, MUTED, 700)
-    f.windows.forEach((w, i) => { body += usageBlock(x1, top + 42 + i * 84, w) })
+    if (f.windows.length === 0) {
+      body += text(x1, top + 42, 'waiting for usage data', 13, MUTED)
+    }
+    f.windows.forEach((w, i) => {
+      if (i > 0) body += `<line x1="${x1}" y1="${top + 42 + i * 84 - 14}" x2="${x2 - 24}" y2="${top + 42 + i * 84 - 14}" stroke="${LINE}"/>`
+      body += usageBlock(x1, top + 42 + i * 84, w)
+    })
 
     // cache
     body += text(x2, top + 14, 'PROMPT CACHE', 11, MUTED, 700)
