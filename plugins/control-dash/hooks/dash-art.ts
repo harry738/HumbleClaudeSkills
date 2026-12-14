@@ -19,7 +19,7 @@ export type DashFacts = {
   assumedTokens: number
 }
 
-const VERSION = '1.0.2'
+const VERSION = '1.0.3'
 const PANEL = '#161a23'
 const LINE = '#263041'
 const EMPTY = '#2a3140'
