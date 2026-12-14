@@ -235,6 +235,7 @@ export const register: Register = on => {
         expanded: open,
         last: await read($, last),
         saved: await read($, saved),
+        assumedTokens: ASSUMED_TOKENS,
       })
       return (
         <Box flexDirection="column" backgroundColor={BG}>

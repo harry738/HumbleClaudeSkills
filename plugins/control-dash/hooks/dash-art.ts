@@ -16,6 +16,7 @@ export type DashFacts = {
   expanded: boolean
   last: { tier: string; reason: string } | null
   saved: number
+  assumedTokens: number
 }
 
 const VERSION = '1.0.0'
@@ -62,7 +63,7 @@ const usageBlock = (x: number, y: number, w: DashWindow): string => {
 
 export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; alt: string } => {
   const W = Math.max(640, f.width)
-  const H = f.expanded ? 290 : 64
+  const H = f.expanded ? 296 : 84
   let body = rect(1, 1, W - 2, H - 2, 12, BG, LINE)
 
   // header
@@ -73,6 +74,16 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
   const badge = f.model ? `ACTIVE • ${modelName(f.model)} ORCHESTRATOR` : 'ACTIVE'
   body += rect(W - 16 - 250, 18, 250, 26, 13, PANEL, LINE)
   body += text(W - 16 - 125, 36, badge, 11, MUTED, 700, 'middle')
+
+  // folded: one summary line, so the minimised card says something
+  if (!f.expanded) {
+    const usage = f.windows.map(w => `${w.name} ${Math.round(w.used)}%`).join(' · ')
+    const cache = f.view
+      ? f.view.mode === 'warm' ? `Cache WARM ${Math.max(0, TTL_MIN - f.view.idleMin)}m` : 'Cache COLD'
+      : null
+    const subs = `Subs ${f.subs.O + f.subs.S + f.subs.H}`
+    body += text(16, 76, [usage, cache, subs].filter(Boolean).join(' · '), 12, MUTED)
+  }
 
   if (f.expanded) {
     const top = 66
@@ -94,11 +105,10 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
       body += text(x2 + 37, top + 42, mode === 'warm' ? 'WARM' : 'COLD', 12, hue, 700, 'middle')
       const left = Math.max(0, TTL_MIN - f.view.idleMin)
       body += text(x2, top + 92, mode === 'warm' ? `${left}m left` : `${f.view.idle} idle`, 26, hue, 700)
-      body += text(x2 + 160, top + 92, `${Math.round(f.view.tokens / 1000)}k tokens`, 13, MUTED)
+      body += text(x2, top + 114, `${Math.round(f.view.tokens / 1000)}k tokens`, 12, MUTED)
       const mine = mineModel(f.view)
       const cost = mine ? usd(costOf(mine, mode, f.view.tokens)) : 'n/a'
-      const label = mine ? `${mine.NAME.charAt(0)}${mine.NAME.slice(1).toLowerCase()}` : 'this model'
-      body += text(x2, top + 126, `Next message: ~${cost} (${label} · ${mode === 'warm' ? 'cached' : 're-caches'})`, 12, MUTED)
+      body += text(x2, top + 134, `Next: ~${cost} ${mode === 'warm' ? 'cached' : 're-caches'}`, 12, MUTED)
     } else {
       body += text(x2, top + 60, 'waiting for the first reply', 13, MUTED)
     }
@@ -115,19 +125,19 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
     for (const [name, count, color] of pills) {
       if (count === 0) continue
       const label = `${count} ${name}`
-      const pw = 14 + label.length * 8
+      const pw = 14 + label.length * 7
       body += rect(px, top + 72, pw, 24, 12, PANEL, color)
       body += text(px + pw / 2, top + 88, label, 11, color, 700, 'middle')
       px += pw + 8
     }
-    body += text(x3, top + 126, `Triage: ${f.subs.O} High • ${f.subs.S} Mid • ${f.subs.H} Low`, 12, MUTED)
+    body += text(x3, top + 126, `Triage: ${f.subs.O} High • ${f.subs.S} Mid • ${f.subs.H} Low`, 11, MUTED)
     // the last routing decision, and what routing has saved this session (an estimate)
-    const lastLine = f.last ? `Last route: ${f.last.tier.toUpperCase()} · ${f.last.reason}` : 'Last route: none yet'
-    body += text(x3, top + 144, lastLine, 12, MUTED)
+    body += text(x3, top + 144, f.last ? `Last route: ${f.last.tier.toUpperCase()}` : 'Last route: none yet', 12, MUTED)
+    if (f.last) body += text(x3, top + 162, f.last.reason, 12, MUTED)
     const savedLine = f.routing
       ? `Est. ${f.saved >= 0 ? 'saving' : 'extra cost'} vs Sonnet: ${usd(Math.abs(f.saved))}`
       : 'Routing off'
-    body += text(x3, top + 162, savedLine, 12, MUTED)
+    body += text(x3, top + 180, savedLine, 12, MUTED)
   }
 
   // footer: only when expanded, so the folded header is never drawn over
@@ -136,7 +146,7 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
   body += `<line x1="0" y1="${fy - 8}" x2="${W}" y2="${fy - 8}" stroke="${LINE}"/>`
   body += `<circle cx="22" cy="${fy + 8}" r="4" fill="${f.routing ? GREEN : SLATE}"/>`
   const orch = f.model ? modelName(f.model) : 'Model'
-  body += text(34, fy + 12, `Orchestrator: ${orch.charAt(0)}${orch.slice(1).toLowerCase()} (Lock) • Smart Routing: ${f.routing ? 'ON' : 'OFF'} (Complexity-Based Model Triage) • HumbleClaudeSkills`, 11, MUTED)
+  body += text(34, fy + 12, `Orchestrator: ${orch.charAt(0)}${orch.slice(1).toLowerCase()} (Lock) • Smart Routing: ${f.routing ? 'ON' : 'OFF'} • saving est. at ${Math.round(f.assumedTokens / 1000)}k tokens per agent`, 11, MUTED)
   }
 
   return { source: svgDoc(W, H, body, true), w: W, h: H, alt: 'ControlDash' }
