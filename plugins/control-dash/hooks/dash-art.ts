@@ -19,7 +19,7 @@ export type DashFacts = {
   assumedTokens: number
 }
 
-const VERSION = '1.0.0'
+const VERSION = '1.0.1'
 const PANEL = '#161a23'
 const LINE = '#263041'
 const EMPTY = '#2a3140'
@@ -75,14 +75,18 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
   body += rect(W - 16 - 250, 18, 250, 26, 13, PANEL, LINE)
   body += text(W - 16 - 125, 36, badge, 11, MUTED, 700, 'middle')
 
-  // folded: one summary line, so the minimised card says something
+  // folded: usage only, one row of compact bars under the header
   if (!f.expanded) {
-    const usage = f.windows.map(w => `${w.name} ${Math.round(w.used)}%`).join(' · ')
-    const cache = f.view
-      ? f.view.mode === 'warm' ? `Cache WARM ${Math.max(0, TTL_MIN - f.view.idleMin)}m` : 'Cache COLD'
-      : null
-    const subs = `Subs ${f.subs.O + f.subs.S + f.subs.H}`
-    body += text(16, 76, [usage, cache, subs].filter(Boolean).join(' · '), 12, MUTED)
+    if (f.windows.length === 0) body += text(16, 72, 'waiting for usage data', 12, MUTED)
+    f.windows.forEach((w, i) => {
+      const x0 = 16 + i * 320
+      const n = Math.max(0, Math.min(10, Math.round(w.used / 10)))
+      body += text(x0, 72, w.name, 12, MUTED, 700)
+      body += text(x0 + 30, 72, `${Math.round(w.used)}%`, 14, TEXT, 700)
+      for (let k = 0; k < 10; k++) {
+        body += rect(x0 + 80 + k * 11, 58, 8, 16, 2, k < n ? tone((k + 1) * 10) : EMPTY)
+      }
+    })
   }
 
   if (f.expanded) {
@@ -94,7 +98,13 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
 
     // usage
     body += text(x1, top + 14, 'USAGE', 11, MUTED, 700)
-    f.windows.forEach((w, i) => { body += usageBlock(x1, top + 42 + i * 84, w) })
+    if (f.windows.length === 0) {
+      body += text(x1, top + 42, 'waiting for usage data', 13, MUTED)
+    }
+    f.windows.forEach((w, i) => {
+      if (i > 0) body += `<line x1="${x1}" y1="${top + 42 + i * 84 - 14}" x2="${x2 - 24}" y2="${top + 42 + i * 84 - 14}" stroke="${LINE}"/>`
+      body += usageBlock(x1, top + 42 + i * 84, w)
+    })
 
     // cache
     body += text(x2, top + 14, 'PROMPT CACHE', 11, MUTED, 700)
