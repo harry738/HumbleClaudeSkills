@@ -75,14 +75,18 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
   body += rect(W - 16 - 250, 18, 250, 26, 13, PANEL, LINE)
   body += text(W - 16 - 125, 36, badge, 11, MUTED, 700, 'middle')
 
-  // folded: one summary line, so the minimised card says something
+  // folded: usage only, one row of compact bars under the header
   if (!f.expanded) {
-    const usage = f.windows.map(w => `${w.name} ${Math.round(w.used)}%`).join(' · ')
-    const cache = f.view
-      ? f.view.mode === 'warm' ? `Cache WARM ${Math.max(0, TTL_MIN - f.view.idleMin)}m` : 'Cache COLD'
-      : null
-    const subs = `Subs ${f.subs.O + f.subs.S + f.subs.H}`
-    body += text(16, 76, [usage, cache, subs].filter(Boolean).join(' · '), 12, MUTED)
+    if (f.windows.length === 0) body += text(16, 72, 'waiting for usage data', 12, MUTED)
+    f.windows.forEach((w, i) => {
+      const x0 = 16 + i * 320
+      const n = Math.max(0, Math.min(10, Math.round(w.used / 10)))
+      body += text(x0, 72, w.name, 12, MUTED, 700)
+      body += text(x0 + 30, 72, `${Math.round(w.used)}%`, 14, TEXT, 700)
+      for (let k = 0; k < 10; k++) {
+        body += rect(x0 + 80 + k * 11, 58, 8, 16, 2, k < n ? tone((k + 1) * 10) : EMPTY)
+      }
+    })
   }
 
   if (f.expanded) {
