@@ -20,21 +20,20 @@ export type DashFacts = {
 }
 
 const VERSION = '1.0.2'
-const PANEL = '#161a23'
-const LINE = '#263041'
-const EMPTY = '#2a3140'
-const GREEN = '#22C55E'
-const AMBER = '#F59E0B'
-const RED = '#EF4444'
+const PANEL = '#1c1a16'
+const LINE = '#36332b'
+const EMPTY = '#4a463b'
+const ORANGE = '#ff6b1a'
+const YELLOW = '#f5a623'
+const WARM_RED = '#cc6363'
 const PURPLE = '#a855f7'
-const ORANGE = '#f97316'
 const TEAL = '#2dd4bf'
 const SLATE = '#64748B'
 // The mockup's WARM is green; COLD stays blue.
-const HUE: Record<Mode, string> = { warm: GREEN, cold: '#6aaabd' }
+const HUE: Record<Mode, string> = { warm: WARM_RED, cold: '#6aaabd' }
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-const tone = (pct: number): string => (pct >= 80 ? RED : pct >= 50 ? AMBER : GREEN)
+const tone = (pct: number): string => (pct >= 80 ? WARM_RED : pct >= 50 ? YELLOW : ORANGE)
 
 const rect = (x: number, y: number, w: number, h: number, rx: number, fill: string, stroke = ''): string =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}"${stroke ? ` stroke="${stroke}"` : ''}/>`
@@ -84,7 +83,7 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
       const x0 = 96 + i * 196
       const left = Math.max(0, 100 - w.used)
       const n = Math.round(left / 10)
-      const color = left >= 50 ? GREEN : left >= 20 ? AMBER : RED
+      const color = left >= 50 ? ORANGE : left >= 20 ? YELLOW : WARM_RED
       body += text(x0, cy + 4, w.name, 12, MUTED, 700)
       for (let k = 0; k < 10; k++) {
         body += `<circle cx="${x0 + 26 + k * 9}" cy="${cy}" r="3" fill="${k < n ? color : EMPTY}"/>`
@@ -166,7 +165,7 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
   if (f.expanded) {
   const fy = H - 34
   body += `<line x1="0" y1="${fy - 8}" x2="${W}" y2="${fy - 8}" stroke="${LINE}"/>`
-  body += `<circle cx="22" cy="${fy + 8}" r="4" fill="${f.routing ? GREEN : SLATE}"/>`
+  body += `<circle cx="22" cy="${fy + 8}" r="4" fill="${f.routing ? ORANGE : SLATE}"/>`
   const orch = f.model ? modelName(f.model) : 'Model'
   body += text(34, fy + 12, `Orchestrator: ${orch.charAt(0)}${orch.slice(1).toLowerCase()} (Lock) • Smart Routing: ${f.routing ? 'ON' : 'OFF'} • saving est. at ${Math.round(f.assumedTokens / 1000)}k tokens per agent`, 11, MUTED)
   }
