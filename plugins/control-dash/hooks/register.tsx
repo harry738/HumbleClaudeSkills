@@ -239,7 +239,11 @@ export const register: Register = on => {
       })
       return (
         <Box flexDirection="column" backgroundColor={BG}>
-          <Box flexDirection="row" paddingX={1} alignItems="center">
+          <Box key="card" flexDirection="row">
+            <Svg source={dash.source} alt={dash.alt} width={dash.w} height={dash.h} />
+          </Box>
+          <Box key="card-foot" flexDirection="row" alignItems="center">
+            <Box key="route" marginRight={2}>{route}</Box>
             <Box key="grow" flexGrow={1} />
             {open ? <Text key="exp" color={MUTED}>Expanded   </Text> : null}
             <Button
@@ -250,12 +254,6 @@ export const register: Register = on => {
                 $.ui.invalidate('ui.render')
               }}
             />
-          </Box>
-          <Box key="card" flexDirection="row" paddingX={1}>
-            <Svg source={dash.source} alt={dash.alt} width={dash.w} height={dash.h} />
-          </Box>
-          <Box key="card-foot" flexDirection="row" paddingX={1} alignItems="center">
-            <Box key="route">{route}</Box>
           </Box>
         </Box>
       )
