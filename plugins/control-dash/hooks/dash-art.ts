@@ -47,23 +47,9 @@ const modelName = (model: string | null): string => {
   return id ? id.NAME : 'Model'
 }
 
-/** One usage window: the label, the percent used, 10 squares, and the reset time. */
-const usageBlock = (x: number, y: number, w: DashWindow): string => {
-  const n = Math.max(0, Math.min(10, Math.round(w.used / 10)))
-  let out = text(x, y, w.name, 13, MUTED, 700)
-  out += text(x + 44, y, `${Math.round(w.used * 10) / 10}%`, 22, TEXT, 700)
-  for (let i = 0; i < 10; i++) {
-    const cx = x + i * 19
-    const pct = (i + 1) * 10
-    out += rect(cx, y + 14, 14, 26, 2, i < n ? tone(pct) : EMPTY)
-  }
-  out += text(x, y + 58, w.reset ? `resets in ${w.reset}` : 'reset time unknown', 12, MUTED)
-  return out
-}
-
 export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; alt: string } => {
   const W = Math.max(640, f.width)
-  const H = f.expanded ? 296 : 48
+  const H = f.expanded ? 224 : 48
   let body = rect(1, 1, W - 2, H - 2, 12, BG, LINE)
 
   if (f.expanded) {
@@ -102,45 +88,49 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
   }
 
   if (f.expanded) {
-    const top = 66
+    const top = 60
     const colW = Math.floor((W - 32) / 3)
     const x1 = 16, x2 = 16 + colW, x3 = 16 + 2 * colW
-    body += `<line x1="${x2 - 8}" y1="${top}" x2="${x2 - 8}" y2="${H - 50}" stroke="${LINE}"/>`
-    body += `<line x1="${x3 - 8}" y1="${top}" x2="${x3 - 8}" y2="${H - 50}" stroke="${LINE}"/>`
+    const fy = H - 34
+    body += `<line x1="0" y1="${top}" x2="${W}" y2="${top}" stroke="${LINE}"/>`
+    body += `<line x1="${x2 - 8}" y1="${top}" x2="${x2 - 8}" y2="${fy - 8}" stroke="${LINE}"/>`
+    body += `<line x1="${x3 - 8}" y1="${top}" x2="${x3 - 8}" y2="${fy - 8}" stroke="${LINE}"/>`
 
-    // usage
-    body += text(x1, top + 14, 'USAGE', 11, MUTED, 700)
-    if (f.windows.length === 0) {
-      body += text(x1, top + 42, 'waiting for usage data', 13, MUTED)
-    }
+    // usage: one row per window, name, percent, squares, reset
+    body += text(x1, 76, 'USAGE', 11, MUTED, 700)
+    if (f.windows.length === 0) body += text(x1, 100, 'waiting for usage data', 12, MUTED)
     f.windows.forEach((w, i) => {
-      if (i > 0) body += `<line x1="${x1}" y1="${top + 42 + i * 84 - 14}" x2="${x2 - 24}" y2="${top + 42 + i * 84 - 14}" stroke="${LINE}"/>`
-      body += usageBlock(x1, top + 42 + i * 84, w)
+      const y0 = 88 + i * 44
+      const n = Math.max(0, Math.min(10, Math.round(w.used / 10)))
+      body += text(x1, y0, w.name, 13, MUTED, 700)
+      body += text(x1 + 26, y0, `${Math.round(w.used * 10) / 10}%`, 16, TEXT, 700)
+      for (let k = 0; k < 10; k++) {
+        body += rect(x1 + 80 + k * 11, y0 - 12, 8, 12, 2, k < n ? tone((k + 1) * 10) : EMPTY)
+      }
+      body += text(x1, y0 + 14, w.reset ? `resets in ${w.reset}` : 'reset time unknown', 11, MUTED)
     })
 
-    // cache
-    body += text(x2, top + 14, 'PROMPT CACHE', 11, MUTED, 700)
+    // cache: state pill, time left, tokens and next-message cost
+    body += text(x2, 76, 'PROMPT CACHE', 11, MUTED, 700)
     if (f.view) {
       const mode = f.view.mode
       const hue = HUE[mode]
-      body += rect(x2, top + 26, 74, 24, 12, PANEL, hue)
-      body += text(x2 + 37, top + 42, mode === 'warm' ? 'WARM' : 'COLD', 12, hue, 700, 'middle')
+      body += rect(x2, 84, 74, 24, 12, PANEL, hue)
+      body += text(x2 + 37, 100, mode === 'warm' ? 'WARM' : 'COLD', 12, hue, 700, 'middle')
       const left = Math.max(0, TTL_MIN - f.view.idleMin)
-      body += text(x2, top + 92, mode === 'warm' ? `${left}m left` : `${f.view.idle} idle`, 26, hue, 700)
-      body += text(x2, top + 114, `${Math.round(f.view.tokens / 1000)}k tokens`, 12, MUTED)
+      body += text(x2, 140, mode === 'warm' ? `${left}m left` : `${f.view.idle} idle`, 26, hue, 700)
       const mine = mineModel(f.view)
       const cost = mine ? usd(costOf(mine, mode, f.view.tokens)) : 'n/a'
-      body += text(x2, top + 134, `Next: ~${cost} ${mode === 'warm' ? 'cached' : 're-caches'}`, 12, MUTED)
+      body += text(x2, 158, `${Math.round(f.view.tokens / 1000)}k tokens · next ~${cost}`, 12, MUTED)
     } else {
-      body += text(x2, top + 60, 'waiting for the first reply', 13, MUTED)
+      body += text(x2, 100, 'waiting for the first reply', 13, MUTED)
     }
 
-    // subagents
+    // subagents: count, pulse, pills, triage, last route
     const total = f.subs.O + f.subs.S + f.subs.H
-    body += text(x3, top + 14, 'LIVE SUBAGENTS', 11, MUTED, 700)
-    body += text(x3, top + 56, `SUBS ${total}`, 26, TEXT, 700)
-    // pulse line beside the count, as in the mockup
-    const px0 = x3 + 118, py0 = top + 46
+    body += text(x3, 76, 'LIVE SUBAGENTS', 11, MUTED, 700)
+    body += text(x3, 110, `SUBS ${total}`, 26, TEXT, 700)
+    const px0 = x3 + 118, py0 = 98
     body += `<path d="M${px0} ${py0}h10l5 -12l8 24l5 -12h12" fill="none" stroke="${MUTED}" stroke-width="2" stroke-linejoin="round"/>`
     let px = x3
     const pills: Array<[string, number, string]> = [['OPUS', f.subs.O, PURPLE], ['SONNET', f.subs.S, ORANGE], ['HAIKU', f.subs.H, TEAL]]
@@ -148,27 +138,22 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
       if (count === 0) continue
       const label = `${count} ${name}`
       const pw = 14 + label.length * 7
-      body += rect(px, top + 72, pw, 24, 12, PANEL, color)
-      body += text(px + pw / 2, top + 88, label, 11, color, 700, 'middle')
+      body += rect(px, 118, pw, 20, 10, PANEL, color)
+      body += text(px + pw / 2, 132, label, 11, color, 700, 'middle')
       px += pw + 8
     }
-    body += text(x3, top + 126, `Triage: ${f.subs.O} High • ${f.subs.S} Mid • ${f.subs.H} Low`, 11, MUTED)
-    // the last routing decision, and what routing has saved this session (an estimate)
-    body += text(x3, top + 144, f.last ? `Last route: ${f.last.tier.toUpperCase()}` : 'Last route: none yet', 12, MUTED)
-    if (f.last) body += text(x3, top + 162, f.last.reason, 12, MUTED)
-    const savedLine = f.routing
-      ? `Est. ${f.saved >= 0 ? 'saving' : 'extra cost'} vs Sonnet: ${usd(Math.abs(f.saved))}`
-      : 'Routing off'
-    body += text(x3, top + 180, savedLine, 12, MUTED)
-  }
+    body += text(x3, 156, `Triage: ${f.subs.O} High • ${f.subs.S} Mid • ${f.subs.H} Low`, 11, MUTED)
+    body += text(x3, 172, f.last ? `Last: ${f.last.tier.toUpperCase()}` : 'Last: none yet', 11, MUTED)
 
-  // footer: only when expanded, so the folded header is never drawn over
-  if (f.expanded) {
-  const fy = H - 34
-  body += `<line x1="0" y1="${fy - 8}" x2="${W}" y2="${fy - 8}" stroke="${LINE}"/>`
-  body += `<circle cx="22" cy="${fy + 8}" r="4" fill="${f.routing ? GREEN : SLATE}"/>`
-  const orch = f.model ? modelName(f.model) : 'Model'
-  body += text(34, fy + 12, `Orchestrator: ${orch.charAt(0)}${orch.slice(1).toLowerCase()} (Lock) • Smart Routing: ${f.routing ? 'ON' : 'OFF'} • saving est. at ${Math.round(f.assumedTokens / 1000)}k tokens per agent`, 11, MUTED)
+    // footer: orchestrator, routing state, and the saving estimate with its assumption
+    body += `<line x1="0" y1="${fy - 8}" x2="${W}" y2="${fy - 8}" stroke="${LINE}"/>`
+    body += `<circle cx="22" cy="${fy + 8}" r="4" fill="${f.routing ? GREEN : SLATE}"/>`
+    const orch = f.model ? modelName(f.model) : 'Model'
+    const orchName = `${orch.charAt(0)}${orch.slice(1).toLowerCase()}`
+    const saving = f.routing
+      ? ` • est. ${f.saved >= 0 ? 'saving' : 'extra cost'} ${usd(Math.abs(f.saved))} vs Sonnet (${Math.round(f.assumedTokens / 1000)}k tokens each)`
+      : ''
+    body += text(34, fy + 12, `Orchestrator: ${orchName} (Lock) • Routing ${f.routing ? 'ON' : 'OFF'}${saving}`, 11, MUTED)
   }
 
   return { source: svgDoc(W, H, body, true), w: W, h: H, alt: 'ControlDash' }
