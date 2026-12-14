@@ -19,7 +19,7 @@ export type DashFacts = {
   assumedTokens: number
 }
 
-const VERSION = '1.0.1'
+const VERSION = '1.0.2'
 const PANEL = '#161a23'
 const LINE = '#263041'
 const EMPTY = '#2a3140'
@@ -63,30 +63,42 @@ const usageBlock = (x: number, y: number, w: DashWindow): string => {
 
 export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; alt: string } => {
   const W = Math.max(640, f.width)
-  const H = f.expanded ? 296 : 84
+  const H = f.expanded ? 296 : 48
   let body = rect(1, 1, W - 2, H - 2, 12, BG, LINE)
 
-  // header
-  body += rect(16, 14, 34, 34, 8, PANEL, LINE)
-  body += text(33, 37, '>_', 13, TEXT, 700, 'middle')
-  body += text(62, 30, 'ControlDash', 17, TEXT, 700)
-  body += text(62, 47, `v${VERSION} · HumbleClaudeSkills • GitHub`, 11, MUTED)
-  const badge = f.model ? `ACTIVE • ${modelName(f.model)} ORCHESTRATOR` : 'ACTIVE'
-  body += rect(W - 16 - 250, 18, 250, 26, 13, PANEL, LINE)
-  body += text(W - 16 - 125, 36, badge, 11, MUTED, 700, 'middle')
-
-  // folded: usage only, one row of compact bars under the header
-  if (!f.expanded) {
-    if (f.windows.length === 0) body += text(16, 72, 'waiting for usage data', 12, MUTED)
+  if (f.expanded) {
+    // header
+    body += rect(16, 14, 34, 34, 8, PANEL, LINE)
+    body += text(33, 37, '>_', 13, TEXT, 700, 'middle')
+    body += text(62, 30, 'ControlDash', 17, TEXT, 700)
+    body += text(62, 47, `v${VERSION} · HumbleClaudeSkills • GitHub`, 11, MUTED)
+    const badge = f.model ? `ACTIVE • ${modelName(f.model)} ORCHESTRATOR` : 'ACTIVE'
+    body += rect(W - 16 - 250, 18, 250, 26, 13, PANEL, LINE)
+    body += text(W - 16 - 125, 36, badge, 11, MUTED, 700, 'middle')
+  } else {
+    // folded: one strip, like the reference — usage left per window, then the cache state
+    const cy = 24
+    body += text(16, cy + 4, 'USAGE', 11, MUTED, 700)
+    if (f.windows.length === 0) body += text(96, cy + 4, 'waiting for usage data', 12, MUTED)
     f.windows.forEach((w, i) => {
-      const x0 = 16 + i * 320
-      const n = Math.max(0, Math.min(10, Math.round(w.used / 10)))
-      body += text(x0, 72, w.name, 12, MUTED, 700)
-      body += text(x0 + 30, 72, `${Math.round(w.used)}%`, 14, TEXT, 700)
+      const x0 = 96 + i * 196
+      const left = Math.max(0, 100 - w.used)
+      const n = Math.round(left / 10)
+      const color = left >= 50 ? GREEN : left >= 20 ? AMBER : RED
+      body += text(x0, cy + 4, w.name, 12, MUTED, 700)
       for (let k = 0; k < 10; k++) {
-        body += rect(x0 + 80 + k * 11, 58, 8, 16, 2, k < n ? tone((k + 1) * 10) : EMPTY)
+        body += `<circle cx="${x0 + 26 + k * 9}" cy="${cy}" r="3" fill="${k < n ? color : EMPTY}"/>`
       }
+      body += text(x0 + 122, cy + 4, `${Math.round(left)}% left`, 12, TEXT, 700)
     })
+    if (f.view) {
+      const cx0 = 96 + f.windows.length * 196 + 8
+      const warm = f.view.mode === 'warm'
+      const hue = HUE[f.view.mode]
+      body += `<circle cx="${cx0 + 6}" cy="${cy}" r="4" fill="${hue}"/>`
+      body += text(cx0 + 18, cy + 4, warm ? 'WARM' : 'COLD', 12, hue, 700)
+      if (warm) body += text(cx0 + 66, cy + 4, `${Math.max(0, TTL_MIN - f.view.idleMin)}m left`, 12, MUTED)
+    }
   }
 
   if (f.expanded) {
