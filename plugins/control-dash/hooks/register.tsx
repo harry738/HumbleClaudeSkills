@@ -2,10 +2,10 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { CacheFacts, LiveSubagents, Window } from '../types'
-import { BG, HUE, MUTED, TEXT, TTL_MIN, TTL_MS, WORD, bandPx, familyOf, fmtIdle } from './cache-art'
+import { BG, HUE, MODELS, MUTED, TEXT, TTL_MIN, TTL_MS, WORD, bandPx, familyOf, fmtIdle } from './cache-art'
 import type { CacheView } from './cache-art'
 import { dashSvg } from './dash-art'
-import { classify, letterOf } from './route'
+import { explain, letterOf } from './route'
 
 // ControlDash: one band above the prompt, all inside the mod (no shell hooks).
 //   Desktop, VS Code, mobile: a card (usage, prompt cache, live subagents, footer) drawn as SVG.
@@ -24,6 +24,14 @@ const windows = atom({ plugin: 'control-dash', key: 'windows' } as const, [] as 
 const cache = atom({ plugin: 'control-dash', key: 'cache' } as const, null as CacheFacts | null)
 const expanded = atom({ plugin: 'control-dash', key: 'expanded' } as const, true)
 const subs = atom({ plugin: 'control-dash', key: 'subs' } as const, {} as LiveSubagents)
+const last = atom({ plugin: 'control-dash', key: 'last' } as const, null as { tier: string; reason: string } | null)
+const saved = atom({ plugin: 'control-dash', key: 'saved' } as const, 0)
+
+// Estimate only: each routed subagent is assumed to read this many input tokens,
+// priced against Sonnet, the model an unnamed subagent is taken to get without routing.
+// ponytail: flat guess per routed subagent; real token counts need the engine to report them
+const ASSUMED_TOKENS = 20_000
+const BASELINE_INPUT = 2
 
 const clean = (list: readonly Window[]): Window[] =>
   list
@@ -113,12 +121,18 @@ export const register: Register = on => {
   // Forks inherit their model, so they are left alone. The count follows the spawn.
   on('agent.spawn', async ($, e, next) => {
     const pick = !e.model && e.subagentType !== 'fork' && (await routingOf($))
-      ? classify(`${e.description}\n${e.prompt}`)
+      ? explain(`${e.description}\n${e.prompt}`)
       : undefined
-    const r = await next(pick ? { ...e, model: pick } : e)
+    const r = await next(pick ? { ...e, model: pick.tier } : e)
     if (r.agentId) {
       const id = r.agentId
       await update($, subs, s => ({ ...s, [id]: letterOf(r.model) }))
+      // only a spawn that started counts as a routed decision
+      if (pick) {
+        const price = MODELS.find(m => m.id === pick.tier)?.input ?? BASELINE_INPUT
+        await update($, last, () => ({ tier: pick.tier, reason: pick.reason }))
+        await update($, saved, s => s + ((BASELINE_INPUT - price) * ASSUMED_TOKENS) / 1e6)
+      }
     }
     return r
   })
@@ -196,7 +210,7 @@ export const register: Register = on => {
     const route = (
       <Button
         key="route-btn"
-        label={routing ? '[▱■] ROUTE: ON' : '[■▱] ROUTE: OFF'}
+        label={routing ? 'ROUTE: ON · SMART MODEL ROUTING' : 'ROUTE: OFF · SMART MODEL ROUTING'}
         hotkey="r"
         onPress={async () => {
           await setRouting($, !routing)
@@ -219,12 +233,16 @@ export const register: Register = on => {
         view,
         model,
         expanded: open,
+        last: await read($, last),
+        saved: await read($, saved),
+        assumedTokens: ASSUMED_TOKENS,
       })
       return (
         <Box flexDirection="column" backgroundColor={BG}>
           <Box flexDirection="row" paddingX={1} alignItems="center">
             <Box key="route" marginRight={2}>{route}</Box>
             <Box key="grow" flexGrow={1} />
+            {open ? <Text key="exp" color={MUTED}>Expanded   </Text> : null}
             <Button
               key="fold-btn"
               label={open ? 'Hide' : 'Show'}

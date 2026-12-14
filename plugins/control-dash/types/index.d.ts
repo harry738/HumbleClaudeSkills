@@ -13,6 +13,13 @@ export type LiveSubagents = Record<string, 'O' | 'S' | 'H'>
 
 declare module 'claude-code' {
   interface PluginState {
-    'control-dash': { windows: Window[]; cache: CacheFacts | null; expanded: boolean; subs: LiveSubagents }
+    'control-dash': {
+      windows: Window[]
+      cache: CacheFacts | null
+      expanded: boolean
+      subs: LiveSubagents
+      last: { tier: string; reason: string } | null
+      saved: number
+    }
   }
 }
