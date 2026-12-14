@@ -19,7 +19,7 @@ export type DashFacts = {
   assumedTokens: number
 }
 
-const VERSION = '1.0.2'
+const VERSION = '1.0.3'
 const PANEL = '#161a23'
 const LINE = '#263041'
 const EMPTY = '#2a3140'
@@ -97,13 +97,13 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
     body += `<line x1="${x3 - 8}" y1="${top}" x2="${x3 - 8}" y2="${fy - 8}" stroke="${LINE}"/>`
 
     // usage: one row per window, name, percent, squares, reset
-    body += text(x1, 76, 'USAGE', 11, MUTED, 700)
+    body += text(x1, 74, 'USAGE', 11, MUTED, 700)
     if (f.windows.length === 0) body += text(x1, 100, 'waiting for usage data', 12, MUTED)
     f.windows.forEach((w, i) => {
-      const y0 = 88 + i * 44
+      const y0 = 100 + i * 50
       const n = Math.max(0, Math.min(10, Math.round(w.used / 10)))
       body += text(x1, y0, w.name, 13, MUTED, 700)
-      body += text(x1 + 26, y0, `${Math.round(w.used * 10) / 10}%`, 16, TEXT, 700)
+      body += text(x1 + 26, y0, `${Math.round(w.used * 10) / 10}%`, 18, TEXT, 700)
       for (let k = 0; k < 10; k++) {
         body += rect(x1 + 80 + k * 11, y0 - 12, 8, 12, 2, k < n ? tone((k + 1) * 10) : EMPTY)
       }
@@ -111,26 +111,26 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
     })
 
     // cache: state pill, time left, tokens and next-message cost
-    body += text(x2, 76, 'PROMPT CACHE', 11, MUTED, 700)
+    body += text(x2, 74, 'PROMPT CACHE', 11, MUTED, 700)
     if (f.view) {
       const mode = f.view.mode
       const hue = HUE[mode]
       body += rect(x2, 84, 74, 24, 12, PANEL, hue)
       body += text(x2 + 37, 100, mode === 'warm' ? 'WARM' : 'COLD', 12, hue, 700, 'middle')
       const left = Math.max(0, TTL_MIN - f.view.idleMin)
-      body += text(x2, 140, mode === 'warm' ? `${left}m left` : `${f.view.idle} idle`, 26, hue, 700)
+      body += text(x2, 146, mode === 'warm' ? `${left}m left` : `${f.view.idle} idle`, 30, hue, 700)
       const mine = mineModel(f.view)
       const cost = mine ? usd(costOf(mine, mode, f.view.tokens)) : 'n/a'
-      body += text(x2, 158, `${Math.round(f.view.tokens / 1000)}k tokens · next ~${cost}`, 12, MUTED)
+      body += text(x2, 170, `${Math.round(f.view.tokens / 1000)}k tokens · next ~${cost}`, 12, MUTED)
     } else {
       body += text(x2, 100, 'waiting for the first reply', 13, MUTED)
     }
 
     // subagents: count, pulse, pills, triage, last route
     const total = f.subs.O + f.subs.S + f.subs.H
-    body += text(x3, 76, 'LIVE SUBAGENTS', 11, MUTED, 700)
-    body += text(x3, 110, `SUBS ${total}`, 26, TEXT, 700)
-    const px0 = x3 + 118, py0 = 98
+    body += text(x3, 74, 'LIVE SUBAGENTS', 11, MUTED, 700)
+    body += text(x3, 114, `SUBS ${total}`, 30, TEXT, 700)
+    const px0 = x3 + 124, py0 = 102
     body += `<path d="M${px0} ${py0}h10l5 -12l8 24l5 -12h12" fill="none" stroke="${MUTED}" stroke-width="2" stroke-linejoin="round"/>`
     let px = x3
     const pills: Array<[string, number, string]> = [['OPUS', f.subs.O, PURPLE], ['SONNET', f.subs.S, ORANGE], ['HAIKU', f.subs.H, TEAL]]
@@ -138,12 +138,12 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
       if (count === 0) continue
       const label = `${count} ${name}`
       const pw = 14 + label.length * 7
-      body += rect(px, 118, pw, 20, 10, PANEL, color)
-      body += text(px + pw / 2, 132, label, 11, color, 700, 'middle')
+      body += rect(px, 122, pw, 20, 10, PANEL, color)
+      body += text(px + pw / 2, 136, label, 11, color, 700, 'middle')
       px += pw + 8
     }
-    body += text(x3, 156, `Triage: ${f.subs.O} High • ${f.subs.S} Mid • ${f.subs.H} Low`, 11, MUTED)
-    body += text(x3, 172, f.last ? `Last: ${f.last.tier.toUpperCase()}` : 'Last: none yet', 11, MUTED)
+    body += text(x3, 160, `Triage: ${f.subs.O} High • ${f.subs.S} Mid • ${f.subs.H} Low`, 11, MUTED)
+    body += text(x3, 178, f.last ? `Last: ${f.last.tier.toUpperCase()}` : 'Last: none yet', 11, MUTED)
 
     // footer: orchestrator, routing state, and the saving estimate with its assumption
     body += `<line x1="0" y1="${fy - 8}" x2="${W}" y2="${fy - 8}" stroke="${LINE}"/>`
