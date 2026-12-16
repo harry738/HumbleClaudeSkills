@@ -22,11 +22,11 @@ const has = (svg: string, s: string): boolean => svg.includes(s)
 test('the expanded card draws every label of the mockup', () => {
   const { source } = dashSvg({ ...facts, expanded: true } as any)
   for (const s of [
-    'ControlDash', 'v1.0.8 · HumbleClaudeSkills', 'ROUTE: ON', 'ACTIVE • OPUS ORCHESTRATOR',
+    'ControlDash', '&gt;_ ControlDash · v1.0.9', 'ROUTE: ON', 'ACTIVE • OPUS ORCHESTRATOR',
     'USAGE', '7D', '20%', 'resets in 5d 18h', '5H', '28%', 'resets in 2h 14m',
     'PROMPT CACHE', 'WARM', '48m left', '245k tokens', 'next ~', 'cached',
     'LIVE SUBAGENTS', 'SUBS 2', '1 OPUS', '1 SONNET', 'Triage: 1 High • 1 Mid • 0 Low',
-    'Orchestrator: Opus (Lock)', 'Smart Routing: ON', 'est. saving $0.42 vs Sonnet (20k tokens each)',
+    'Orchestrator: Opus (Lock)', 'Smart Routing: ON', 'saves ~$0.42 vs Sonnet',
   ]) {
     expect(has(source, s)).toBe(true)
   }
