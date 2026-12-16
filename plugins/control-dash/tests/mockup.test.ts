@@ -22,7 +22,7 @@ const has = (svg: string, s: string): boolean => svg.includes(s)
 test('the expanded card draws every label of the mockup', () => {
   const { source } = dashSvg({ ...facts, expanded: true } as any)
   for (const s of [
-    'ControlDash', 'v1.0.5 · HumbleClaudeSkills', 'ROUTE: ON', 'ACTIVE • OPUS ORCHESTRATOR',
+    'ControlDash', 'v1.0.6 · HumbleClaudeSkills', 'ROUTE: ON', 'ACTIVE • OPUS ORCHESTRATOR',
     'USAGE', '7D', '20%', 'resets in 5d 18h', '5H', '28%', 'resets in 2h 14m',
     'PROMPT CACHE', 'WARM', '48m left', '245k tokens', 'next ~', 'cached',
     'LIVE SUBAGENTS', 'SUBS 2', '1 OPUS', '1 SONNET', 'Triage: 1 High • 1 Mid • 0 Low',
@@ -49,5 +49,5 @@ test('every label is at least the minimum font size, and both windows always sho
 
 test('the card is never drawn wider than the cap, so the host does not shrink it', () => {
   const { w } = dashSvg({ ...facts, width: 1260, expanded: true } as any)
-  expect(w).toBeLessThanOrEqual(760)
+  expect(w).toBeLessThanOrEqual(640)
 })
