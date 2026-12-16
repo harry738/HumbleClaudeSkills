@@ -10,7 +10,7 @@ Built around practical workflows rather than one-off prompts. Start with a daily
 ![Format](https://img.shields.io/badge/format-Agent%20Skills-blue)
 ![Platform](https://img.shields.io/badge/platform-Claude%20Code-orange)
 
-[Quick start](#quick-start) · [Skill catalogue](#skill-catalogue) · [Operating model](#operating-model) · [Contributing](#contributing)
+[Quick start](#quick-start) · [Plugins](#plugins) · [Skill catalogue](#skill-catalogue) · [Operating model](#operating-model) · [Contributing](#contributing)
 
 ## Why this exists
 
@@ -80,6 +80,33 @@ Open Claude Code in a project and run:
 Start a new session if the skill is not recognised.
 
 For project-only installation, copy the whole skill directory into the target repository's `.claude/skills/` directory instead. For future skills with supporting resources, copy the entire directory, not just SKILL.md. To update, pull changes into your clone, review the diff and repeat the copy. To uninstall, remove only the installed skill directory.
+
+## Plugins
+
+Plugins install through this repo's marketplace, not by copying files.
+
+| Plugin | Version | What it does |
+| --- | --- | --- |
+| [ControlDash](plugins/control-dash/README.md) | 2.0.1 | Band above the prompt: 7D and 5H usage gauges, live subagent counts, smart model routing, prompt cache state. |
+| [usage-meter](plugins/usage-meter/README.md) | 0.1.0 | One-line band: context used, plan limits used and left, next reset. |
+
+### Install ControlDash
+
+```sh
+claude plugin marketplace add harry738/HumbleClaudeSkills
+claude plugin install control-dash@HumbleClaudeSkills --scope user
+```
+
+Restart Claude Code to load it.
+
+### Update ControlDash
+
+```sh
+claude plugin marketplace update HumbleClaudeSkills
+claude plugin update control-dash@HumbleClaudeSkills
+```
+
+Restart Claude Code to load the new version. Full details and changelog: [plugins/control-dash/README.md](plugins/control-dash/README.md).
 
 ## Available skills
 
@@ -400,6 +427,11 @@ HumbleClaudeSkills/
   README.md
   docs/
     security-architecture.md
+  .claude-plugin/
+    marketplace.json
+  plugins/
+    control-dash/
+    usage-meter/
   skills/
     goodmorning/
       SKILL.md
