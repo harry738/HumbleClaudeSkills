@@ -240,6 +240,7 @@ export const register: Register = on => {
       return (
         <Box flexDirection="column" backgroundColor={BG}>
           <Box key="card-head" flexDirection="row" justifyContent="flex-end" alignItems="center">
+            <Box key="route" marginRight={2}>{route}</Box>
             {open ? <Text key="exp" color={MUTED}>Expanded   </Text> : null}
             <Button
               key="fold-btn"
