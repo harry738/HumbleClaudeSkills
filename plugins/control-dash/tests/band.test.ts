@@ -36,6 +36,6 @@ test('the band shows percent USED for each window, on terminal and desktop', asy
   const card = JSON.stringify(await desktop.find({ type: 'Svg' }))
   expect(card.includes('58%')).toBe(true)
   expect(card.includes('12.5%')).toBe(true)
-  expect(card.includes('SUBS 0')).toBe(true)
+  expect(card.includes('running')).toBe(true)
   await desktop.unmount()
 })

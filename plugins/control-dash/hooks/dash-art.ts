@@ -1,9 +1,8 @@
-// The ControlDash card as one SVG: header, usage, prompt cache, live subagents, footer.
-// Pure: takes plain facts, returns markup. Drawn at the width the host gives it, so the host
-// at native size (no shrink); every label is at least 12px. Folded: one strip.
-import { BG, MUTED, TEXT, TTL_MIN, costOf, mineModel, svgDoc, usd } from './cache-art'
-import type { CacheView, Mode } from './cache-art'
-import { MODELS } from './cache-art'
+// The ControlDash card as one SVG, terminal style: usage, prompt cache, live subagents, footer.
+// Pure: takes plain facts, returns markup. Drawn at the width the host gives it;
+// every label is at least 12px. Folded: one strip.
+import { BG, HUE, MODELS, TTL_MIN, costOf, mineModel, svgDoc, tok, usd } from './cache-art'
+import type { CacheView } from './cache-art'
 
 export type DashWindow = { name: string; used: number; reset: string }
 export type DashFacts = {
@@ -20,20 +19,19 @@ export type DashFacts = {
 }
 
 export const MIN_FONT = 12
-const VERSION = '1.0.9'
-const PANEL = '#161a23'
-const LINE = '#263041'
-const EMPTY = '#2a3140'
-const GREEN = '#22C55E'
-const AMBER = '#F59E0B'
-const RED = '#EF4444'
-const PURPLE = '#a855f7'
-const ORANGE = '#f97316'
+const VERSION = '2.0'
+const LINE = '#2c4a31'
+const EMPTY = '#1d2b1d'
+const TEXT = '#d7e4d7'
+const MUTED = '#93a593'
+const GREEN = '#4ade80'
+const AMBER = '#fbbf24'
+const RED = '#f87171'
+const YELLOW = '#f5a623'
+const PURPLE = '#c084fc'
+const ORANGE = '#fb923c'
 const TEAL = '#2dd4bf'
-const SLATE = '#64748B'
-// The mockup's WARM is green; COLD stays blue.
-const HUE: Record<Mode, string> = { warm: GREEN, cold: '#6aaabd' }
-const CHAR = 8 // 13px monospace: about 8px a character
+const CH = 0.6 // monospace advance, in em
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const tone = (pct: number): string => (pct >= 80 ? RED : pct >= 50 ? AMBER : GREEN)
@@ -44,9 +42,31 @@ const rect = (x: number, y: number, w: number, h: number, rx: number, fill: stri
 const text = (x: number, y: number, s: string, size: number, fill: string, weight = 500, anchor = 'start'): string =>
   `<text x="${x}" y="${y}" font-size="${Math.max(MIN_FONT, size)}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}">${esc(s)}</text>`
 
+const mix = (a: string, b: string, t: number): string =>
+  '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, '0')).join('')
+/** Cold to hot across 0..1: teal, yellow, orange. */
+const heat = (t: number): string => (t < 0.5 ? mix(HUE.cold, YELLOW, t * 2) : mix(YELLOW, HUE.warm, t * 2 - 1))
+
+/** A block gauge: `share` of its segments lit. */
+const gauge = (x: number, y: number, w: number, h: number, share: number, color: (t: number) => string, seg = 9): string => {
+  const n = Math.max(1, Math.floor((w + 3) / (seg + 3)))
+  const lit = Math.round(Math.max(0, Math.min(1, share)) * n)
+  let g = ''
+  for (let k = 0; k < n; k++) g += rect(x + k * (seg + 3), y, seg, h, 0, k < lit ? color(n > 1 ? k / (n - 1) : 1) : EMPTY)
+  return g
+}
+
+const px = (x: number, y: number, fill: string, d: string): string =>
+  `<path transform="translate(${x} ${y}) scale(3)" shape-rendering="crispEdges" fill="${fill}" d="${d}"/>`
+const flame = (x: number, y: number): string =>
+  px(x, y, HUE.warm, 'M4 0h1v1h-1zM4 1h2v1h-2zM3 2h3v1h-3zM2 3h4v1h-4zM7 3h1v2h-1zM1 4h5v1h-5zM1 5h7v1h-7zM0 6h9v4h-9zM1 10h7v1h-7z') +
+  px(x, y, YELLOW, 'M4 6h1v1h-1zM3 7h3v1h-3zM2 8h5v2h-5zM3 10h3v1h-3z')
+const ice = (x: number, y: number): string =>
+  px(x, y, HUE.cold, 'M4 1h1v9h-1zM0 5h9v1h-9zM1 2h1v1h-1zM2 3h1v1h-1zM3 4h1v1h-1zM5 6h1v1h-1zM6 7h1v1h-1zM7 8h1v1h-1zM7 2h1v1h-1zM6 3h1v1h-1zM5 4h1v1h-1zM3 6h1v1h-1zM2 7h1v1h-1zM1 8h1v1h-1z')
+
 const modelName = (model: string | null): string => {
-  const id = MODELS.find(m => (model ?? '').toLowerCase().includes(m.id))
-  return id ? id.NAME : 'Model'
+  const m = MODELS.find(m => (model ?? '').toLowerCase().includes(m.id))
+  return m ? m.id : 'model'
 }
 
 // The two windows the card always shows, 7D then 5H; a window that has not reported yet says so.
@@ -54,112 +74,94 @@ const rowsFor = (list: DashWindow[]): DashWindow[] => {
   const byName = (n: string): DashWindow => list.find(w => w.name === n) ?? { name: n, used: NaN, reset: '' }
   return [byName('7D'), byName('5H')]
 }
+const pct = (w: DashWindow): string => (Number.isNaN(w.used) ? '--' : `${Math.round(w.used * 10) / 10}%`)
 
 export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; alt: string } => {
   const W = Math.max(640, f.width)
-  const H = f.expanded ? 244 : 52
-  let body = rect(1, 1, W - 2, H - 2, 12, BG, LINE)
+  const H = f.expanded ? 216 : 48
+  let body = rect(1, 1, W - 2, H - 2, 6, BG, LINE)
+  const total = f.subs.O + f.subs.S + f.subs.H
+  const v = f.view
+  const warm = v?.mode === 'warm'
+  const left = v ? Math.max(0, TTL_MIN - v.idleMin) : 0
 
   if (f.expanded) {
-    // top row: route state and active badge
-    body += rect(W - 16 - 380, 8, 150, 26, 13, PANEL, LINE)
-    body += rect(W - 16 - 370, 15, 10, 10, 5, f.routing ? GREEN : SLATE)
-    body += text(W - 16 - 352, 26, f.routing ? 'ROUTE: ON' : 'ROUTE: OFF', 12, TEXT, 700)
-    const badge = f.model ? `ACTIVE • ${modelName(f.model)} ORCHESTRATOR` : 'ACTIVE'
-    body += rect(W - 16 - 220, 8, 220, 26, 13, PANEL, LINE)
-    body += text(W - 16 - 110, 26, badge, 12, MUTED, 700, 'middle')
-    body += `<line x1="0" y1="42" x2="${W}" y2="42" stroke="${LINE}"/>`
+    const colW = Math.floor((W - 40) / 3)
+    const inner = colW - 28
+    const xs = [10, 20 + colW, 30 + 2 * colW]
+    for (const x of xs) body += rect(x, 10, colW, 162, 4, 'none', LINE)
+    const [a, b, c] = xs.map(x => x + 14) as [number, number, number]
 
-    const colW = Math.floor((W - 32) / 3)
-    const x1 = 16, x2 = 16 + colW, x3 = 16 + 2 * colW
-    body += `<line x1="${x2 - 8}" y1="52" x2="${x2 - 8}" y2="200" stroke="${LINE}"/>`
-    body += `<line x1="${x3 - 8}" y1="52" x2="${x3 - 8}" y2="200" stroke="${LINE}"/>`
-
-    // usage: 7D and 5H, each with its name, percent, ten squares and reset time
-    body += text(x1, 70, 'USAGE', 12, MUTED, 700)
+    body += text(a, 36, 'USAGE', 12, MUTED)
     rowsFor(f.windows).forEach((w, i) => {
-      const y0 = 92 + i * 56
+      const y = 74 + i * 58
       const known = !Number.isNaN(w.used)
-      const n = known ? Math.max(0, Math.min(10, Math.round(w.used / 10))) : 0
-      body += text(x1, y0, w.name, 13, MUTED, 700)
-      body += text(x1 + 36, y0, known ? `${Math.round(w.used * 10) / 10}%` : 'no data yet', known ? 20 : 12, TEXT, 700)
-      for (let k = 0; k < 10; k++) {
-        body += rect(x1 + k * 16, y0 + 8, 12, 14, 2, k < n ? tone((k + 1) * 10) : EMPTY)
-      }
-      body += text(x1, y0 + 36, known && w.reset ? `resets in ${w.reset}` : 'waiting for usage', 12, MUTED)
+      body += text(a, y, w.name, 12, MUTED)
+      body += text(a + 22, y, pct(w), 17, known ? tone(w.used) : MUTED, 700)
+      const note = !known ? 'no data yet' : w.reset ? `resets ${w.reset}` : ''
+      if (note) body += text(a + inner, y, note, 12, MUTED, 500, 'end')
+      body += gauge(a, y + 8, inner, 16, known ? w.used / 100 : 0, () => tone(known ? w.used : 0))
     })
 
-    // cache: state pill, time left, tokens, and the next message's cost
-    body += text(x2, 70, 'PROMPT CACHE', 12, MUTED, 700)
-    if (f.view) {
-      const mode = f.view.mode
-      const hue = HUE[mode]
-      body += rect(x2, 78, 84, 24, 12, PANEL, hue)
-      body += text(x2 + 42, 95, mode === 'warm' ? 'WARM' : 'COLD', 12, hue, 700, 'middle')
-      const left = Math.max(0, TTL_MIN - f.view.idleMin)
-      body += text(x2, 138, mode === 'warm' ? `${left}m left` : `${f.view.idle} idle`, 28, hue, 700)
-      const mine = mineModel(f.view)
-      const cost = mine ? usd(costOf(mine, mode, f.view.tokens)) : 'n/a'
-      body += text(x2, 160, `${Math.round(f.view.tokens / 1000)}k tokens`, 13, MUTED)
-      body += text(x2, 180, `next ~${cost} ${mode === 'warm' ? 'cached' : 're-caches'}`, 13, MUTED)
+    body += text(b, 36, 'PROMPT CACHE', 12, MUTED)
+    if (v) {
+      const hue = HUE[v.mode]
+      body += text(b + inner, 36, `[${v.mode}]`, 13, hue, 700, 'end')
+      body += (warm ? flame : ice)(b, 58)
+      const big = warm ? `${left}m` : v.idle
+      const size = big.length > 4 ? 26 : 38
+      body += text(b + 39, 90, big, size, hue, 700)
+      body += text(b + 45 + big.length * size * CH, 90, warm ? 'left' : 'idle', 12, MUTED)
+      body += gauge(b, 108, inner, 16, warm ? left / TTL_MIN : 0, heat)
+      const mine = mineModel(v)
+      body += text(b, 152, `${tok(v.tokens)} tokens`, 12, MUTED)
+      if (mine) body += text(b + inner, 152, `next ~${usd(costOf(mine, v.mode, v.tokens))}`, 12, MUTED, 500, 'end')
     } else {
-      body += text(x2, 110, 'waiting for the first reply', 13, MUTED)
+      body += text(b, 90, 'waiting for reply', 12, MUTED)
     }
 
-    // subagents: count and pulse, model pills, triage
-    const total = f.subs.O + f.subs.S + f.subs.H
-    body += text(x3, 70, 'LIVE SUBAGENTS', 12, MUTED, 700)
-    body += text(x3, 108, `SUBS ${total}`, 28, TEXT, 700)
-    const px0 = x3 + colW - 60, py0 = 94
-    body += `<path d="M${px0 - 40} ${py0}h8l4 -10l7 20l4 -10h8" fill="none" stroke="${MUTED}" stroke-width="2" stroke-linejoin="round"/>`
-    let px = x3
-    const pills: Array<[string, number, string]> = [['OPUS', f.subs.O, PURPLE], ['SONNET', f.subs.S, ORANGE], ['HAIKU', f.subs.H, TEAL]]
-    for (const [name, count, color] of pills) {
-      if (count === 0) continue
-      const label = `${count} ${name}`
-      const pw = 20 + label.length * 8
-      body += rect(px, 120, pw, 24, 12, PANEL, color)
-      body += text(px + pw / 2, 136, label, 12, color, 700, 'middle')
-      px += pw + 8
+    body += text(c, 36, 'LIVE SUBAGENTS', 12, MUTED)
+    body += text(c, 90, String(total), 38, TEXT, 700)
+    body += text(c + 6 + String(total).length * 38 * CH, 90, 'running', 12, MUTED)
+    const tiers: Array<[string, number, string]> = [['opus', f.subs.O, PURPLE], ['sonnet', f.subs.S, ORANGE], ['haiku', f.subs.H, TEAL]]
+    const live = tiers.filter(t => t[1] > 0)
+    if (live.length === 0) body += rect(c, 108, inner, 16, 0, EMPTY)
+    let x = c
+    for (const [, n, color] of live) {
+      const w = ((inner - 3 * (live.length - 1)) * n) / total
+      body += rect(Math.round(x), 108, Math.round(w), 16, 0, color)
+      x += w + 3
     }
-    body += text(x3, 168, `Triage: ${f.subs.O} High • ${f.subs.S} Mid • ${f.subs.H} Low`, 12, MUTED)
+    tiers.forEach(([name, n, color], i) => {
+      const anchor = ['start', 'middle', 'end'][i]
+      body += text(c + (inner * i) / 2, 152, `${n} ${name}`, 12, color, 500, anchor)
+    })
 
-    // footer: routing line, then the brand at the bottom, small
-    body += `<line x1="0" y1="208" x2="${W}" y2="208" stroke="${LINE}"/>`
-    body += `<circle cx="24" cy="226" r="4" fill="${f.routing ? ORANGE : SLATE}"/>`
-    const orch = f.model ? modelName(f.model) : 'Model'
-    const orchName = `${orch.charAt(0)}${orch.slice(1).toLowerCase()}`
-    const saving = f.routing
-      ? ` • ${f.saved >= 0 ? 'saves' : 'costs'} ~${usd(Math.abs(f.saved))} vs Sonnet`
-      : ''
-    body += text(36, 230, `Orchestrator: ${orchName} (Lock) • Smart Routing: ${f.routing ? 'ON' : 'OFF'}${saving}`, 12, MUTED)
-    body += text(W - 16, 230, `>_ ControlDash · v${VERSION}`, 12, MUTED, 700, 'end')
+    body += `<line x1="1" y1="182" x2="${W - 1}" y2="182" stroke="${LINE}"/>`
+    const tag = f.routing ? '[on]' : '[off]'
+    body += text(16, 204, tag, 12, f.routing ? GREEN : MUTED, 700)
+    const saving = f.routing ? ` · ${f.saved >= 0 ? 'saved' : 'cost'} ~${usd(Math.abs(f.saved))}` : ''
+    body += text(16 + (tag.length + 1) * 12 * CH, 204, `smart routing · ${modelName(f.model)} orchestrating${saving}`, 12, MUTED)
+    body += text(W - 16, 204, `>_ controldash v${VERSION}`, 12, GREEN, 700, 'end')
   } else {
-    // folded: one strip, usage left per window (with its reset), then the cache state
-    const cy = 28
-    body += text(16, cy + 5, 'USAGE', 13, MUTED, 700)
-    let x0 = 92
+    const y = 29
+    body += text(16, y, '>_', 13, GREEN, 700)
+    let x = 46
     for (const w of rowsFor(f.windows)) {
       const known = !Number.isNaN(w.used)
-      const left = known ? Math.max(0, 100 - w.used) : 0
-      const n = Math.round(left / 10)
-      const color = !known ? SLATE : left >= 50 ? GREEN : left >= 20 ? AMBER : RED
-      const label = known ? `${Math.round(left)}% left${w.reset ? ` · ${w.reset}` : ''}` : 'no data yet'
-      body += text(x0, cy + 5, w.name, 13, MUTED, 700)
-      for (let k = 0; k < 10; k++) {
-        body += `<circle cx="${x0 + 26 + k * 9}" cy="${cy}" r="3.5" fill="${k < n ? color : EMPTY}"/>`
-      }
-      body += text(x0 + 124, cy + 5, label, 13, TEXT, 700)
-      x0 += 124 + label.length * CHAR + 18
+      body += text(x, y, w.name, 13, MUTED)
+      body += gauge(x + 23, 17, 60, 14, known ? w.used / 100 : 0, () => tone(known ? w.used : 0), 6)
+      body += text(x + 89, y, pct(w), 13, known ? tone(w.used) : MUTED, 700)
+      x += 89 + pct(w).length * 13 * CH + 16
     }
-    // the cache follows the last window, so nothing overlaps
-    if (f.view) {
-      const warm = f.view.mode === 'warm'
-      const hue = HUE[f.view.mode]
-      body += `<circle cx="${x0 + 6}" cy="${cy}" r="5" fill="${hue}"/>`
-      body += text(x0 + 18, cy + 5, warm ? 'WARM' : 'COLD', 13, hue, 700)
-      if (warm) body += text(x0 + 76, cy + 5, `${Math.max(0, TTL_MIN - f.view.idleMin)}m left`, 13, MUTED)
-    }
+    body += text(x, y, 'cache', 13, MUTED)
+    const state = !v ? '--' : warm ? `warm ${left}m` : `cold ${v.idle}`
+    body += text(x + 6 * 13 * CH, y, state, 13, v ? HUE[v.mode] : MUTED, 700)
+    x += (6 + state.length) * 13 * CH + 16
+    body += text(x, y, `subs ${total}`, 13, TEXT, 700)
+    x += (5 + String(total).length) * 13 * CH + 16
+    const route = f.routing ? '[route on]' : '[route off]'
+    if (x + route.length * 13 * CH <= W - 12) body += text(W - 16, y, route, 13, f.routing ? GREEN : MUTED, 500, 'end')
   }
 
   return { source: svgDoc(W, H, body, true), w: W, h: H, alt: 'ControlDash' }
