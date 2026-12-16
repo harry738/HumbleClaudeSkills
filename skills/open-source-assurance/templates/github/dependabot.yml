@@ -1,0 +1,19 @@
+# Weekly update PRs. Keep only the ecosystems the project uses.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: {{pip | npm | cargo | gomod | maven | nuget}}
+    directory: /{{path}}
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: docker
+    directory: /{{path to Dockerfile directory}}
+    schedule:
+      interval: weekly
