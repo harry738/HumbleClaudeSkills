@@ -6,7 +6,7 @@ export type Mode = 'warm' | 'cold'
 export type Kind = 'wide' | 'stacked' | 'tight'
 
 // The band's own colours, measured from the app.
-export const BG = '#24221c'
+export const BG = '#0a100a'
 export const TEXT = '#e8e2d2'
 export const MUTED = '#8d8775'
 export const EMPTY = '#4a463b'
@@ -16,7 +16,7 @@ export const YELLOW = '#f5a623'
 
 // The cache's two states in a muted shade: desaturated so they sit
 // beside the band's own orange and yellow.
-export const HUE: Record<Mode, string> = { warm: '#cc6363', cold: '#6aaabd' }
+export const HUE: Record<Mode, string> = { warm: '#ff6b1a', cold: '#2dd4bf' }
 /** Text on a filled chip. */
 export const INK = '#1c1a16'
 export const WORD: Record<Mode, string> = { warm: 'WARM', cold: 'COLD' }
