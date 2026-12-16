@@ -5,6 +5,9 @@ import type { CacheFacts, LiveSubagents, Window } from '../types'
 import { BG, HUE, MODELS, MUTED, TEXT, TTL_MIN, TTL_MS, WORD, bandPx, familyOf, fmtIdle } from './cache-art'
 import type { CacheView } from './cache-art'
 import { dashSvg } from './dash-art'
+
+// The card is drawn at full size and shown at this share of it, so it takes less screen.
+const CARD_SCALE = 0.7
 import { explain, letterOf } from './route'
 
 // ControlDash: one band above the prompt, all inside the mod (no shell hooks).
@@ -240,7 +243,6 @@ export const register: Register = on => {
       return (
         <Box flexDirection="column" backgroundColor={BG}>
           <Box key="card-head" flexDirection="row" justifyContent="flex-end" alignItems="center">
-            <Box key="route" marginRight={2}>{route}</Box>
             {open ? <Text key="exp" color={MUTED}>Expanded   </Text> : null}
             <Button
               key="fold-btn"
@@ -252,7 +254,7 @@ export const register: Register = on => {
             />
           </Box>
           <Box key="card" flexDirection="row">
-            <Svg source={dash.source} alt={dash.alt} width={dash.w} height={dash.h} />
+            <Svg source={dash.source} alt={dash.alt} width={Math.round(dash.w * CARD_SCALE)} height={Math.round(dash.h * CARD_SCALE)} />
           </Box>
         </Box>
       )
