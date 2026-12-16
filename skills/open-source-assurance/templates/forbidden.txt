@@ -1,0 +1,9 @@
+# One case-insensitive regex per line. The snapshot builder refuses to commit if any match.
+# Generic defaults are built into the script; add project-specific ones here.
+# Examples (replace with real values, then delete these comments):
+# your\.personal@example\.com
+# Your Real Name
+# EmployerName
+# ClientName
+# internal\.example\.com
+# jira\.example\.com/browse/

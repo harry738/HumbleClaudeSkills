@@ -1,0 +1,6 @@
+# Save as .github/ISSUE_TEMPLATE/config.yml
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/{{owner}}/{{repo}}/security/advisories/new
+    about: Please report security issues privately, not in a public issue.
