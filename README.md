@@ -10,7 +10,7 @@ Built around practical workflows rather than one-off prompts. Start with a daily
 ![Format](https://img.shields.io/badge/format-Agent%20Skills-blue)
 ![Platform](https://img.shields.io/badge/platform-Claude%20Code-orange)
 
-[Quick start](#quick-start) · [Skill catalogue](#skill-catalogue) · [Operating model](#operating-model) · [Contributing](#contributing)
+[Illustrated skills guide](docs/skills/README.md) · [Quick start](#quick-start) · [Skill catalogue](#skill-catalogue) · [Operating model](#operating-model) · [Contributing](#contributing)
 
 ## Why this exists
 
@@ -82,6 +82,10 @@ Start a new session if the skill is not recognised.
 For project-only installation, copy the whole skill directory into the target repository's `.claude/skills/` directory instead. For future skills with supporting resources, copy the entire directory, not just SKILL.md. To update, pull changes into your clone, review the diff and repeat the copy. To uninstall, remove only the installed skill directory.
 
 ## Available skills
+
+![The six skills](docs/images/skills-gallery.svg)
+
+Each skill has an illustrated guide with diagrams and example output: [GoodMorning](docs/skills/goodmorning.md) · [GoodNight](docs/skills/goodnight.md) · [Handover](docs/skills/handover.md) · [Weekend Sprint](docs/skills/weekend-sprint.md) · [Security Architect Review](docs/skills/security-architect-review.md) · [Model Router](docs/skills/model-router.md). Start at the [skills guide](docs/skills/README.md).
 
 ### GoodMorning
 
@@ -400,6 +404,8 @@ HumbleClaudeSkills/
   README.md
   docs/
     security-architecture.md
+    skills/            illustrated guide, one page per skill
+    images/            SVG illustrations (built by images/src/build.py)
   skills/
     goodmorning/
       SKILL.md

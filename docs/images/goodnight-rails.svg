@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="360" viewBox="0 0 1100 360" role="img" aria-label="GoodNight safety rails">
+<title>GoodNight safety rails</title>
+<rect x="0" y="0" width="1100" height="360" rx="20" fill="#ffffff" stroke="#e2e8f0" stroke-width="2" />
+<text x="40" y="56" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" font-weight="800" fill="#0f172a" text-anchor="start" >GoodNight safety rails</text>
+<text x="40" y="84" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start" >All four must pass before anything is committed. Any trip = stop and ask you.</text>
+<rect x="40" y="115" width="240" height="200" rx="16" fill="#e9e7ff" stroke="#6366f1" stroke-width="2" />
+<path d="M160 135 L186 145 V167 C186 183 174 193 160 199 C146 193 134 183 134 167 V145 Z" fill="#6366f1"/>
+<text x="160" y="173" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="800" fill="#fff" text-anchor="middle" >1</text>
+<text x="160" y="236" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="800" fill="#3730a3" text-anchor="middle" >Branch</text>
+<text x="160" y="262" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#3730a3" text-anchor="middle" >Not main or a protected branch</text>
+<rect x="60" y="276" width="200" height="26" rx="13" fill="#fff" stroke="#6366f1" stroke-width="1" />
+<text x="160" y="294" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#3730a3" text-anchor="middle" >Trip: Offer a new branch</text>
+<rect x="300" y="115" width="240" height="200" rx="16" fill="#e9e7ff" stroke="#6366f1" stroke-width="2" />
+<path d="M420 135 L446 145 V167 C446 183 434 193 420 199 C406 193 394 183 394 167 V145 Z" fill="#6366f1"/>
+<text x="420" y="173" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="800" fill="#fff" text-anchor="middle" >2</text>
+<text x="420" y="236" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="800" fill="#3730a3" text-anchor="middle" >Secrets</text>
+<text x="420" y="262" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#3730a3" text-anchor="middle" >No keys, tokens or tracked .env</text>
+<rect x="320" y="276" width="200" height="26" rx="13" fill="#fff" stroke="#6366f1" stroke-width="1" />
+<text x="420" y="294" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#3730a3" text-anchor="middle" >Trip: Unstage and warn</text>
+<rect x="560" y="115" width="240" height="200" rx="16" fill="#e9e7ff" stroke="#6366f1" stroke-width="2" />
+<path d="M680 135 L706 145 V167 C706 183 694 193 680 199 C666 193 654 183 654 167 V145 Z" fill="#6366f1"/>
+<text x="680" y="173" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="800" fill="#fff" text-anchor="middle" >3</text>
+<text x="680" y="236" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="800" fill="#3730a3" text-anchor="middle" >Forbidden</text>
+<text x="680" y="262" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#3730a3" text-anchor="middle" >No project-named live flags</text>
+<rect x="580" y="276" width="200" height="26" rx="13" fill="#fff" stroke="#6366f1" stroke-width="1" />
+<text x="680" y="294" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#3730a3" text-anchor="middle" >Trip: Stop and ask</text>
+<rect x="820" y="115" width="240" height="200" rx="16" fill="#e9e7ff" stroke="#6366f1" stroke-width="2" />
+<path d="M940 135 L966 145 V167 C966 183 954 193 940 199 C926 193 914 183 914 167 V145 Z" fill="#6366f1"/>
+<text x="940" y="173" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="800" fill="#fff" text-anchor="middle" >4</text>
+<text x="940" y="236" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="800" fill="#3730a3" text-anchor="middle" >Look first</text>
+<text x="940" y="262" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#3730a3" text-anchor="middle" >Explicit paths, no git add -A</text>
+<rect x="840" y="276" width="200" height="26" rx="13" fill="#fff" stroke="#6366f1" stroke-width="1" />
+<text x="940" y="294" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#3730a3" text-anchor="middle" >Trip: Surface odd changes</text>
+</svg>
