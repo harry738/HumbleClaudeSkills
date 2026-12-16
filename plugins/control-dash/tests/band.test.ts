@@ -37,5 +37,8 @@ test('the band shows percent USED for each window, on terminal and desktop', asy
   expect(card.includes('58%')).toBe(true)
   expect(card.includes('12.5%')).toBe(true)
   expect(card.includes('running')).toBe(true)
+  // no fixed width or height: the host scales the card to the full slot
+  expect(card.includes('"width":')).toBe(false)
+  expect(card.includes('"height":')).toBe(false)
   await desktop.unmount()
 })
