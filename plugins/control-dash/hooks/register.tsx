@@ -6,8 +6,10 @@ import { BG, HUE, MODELS, MUTED, TEXT, TTL_MIN, TTL_MS, WORD, bandPx, familyOf, 
 import type { CacheView } from './cache-art'
 import { dashSvg } from './dash-art'
 
-// The card is drawn at full size and shown at this share of it, so it takes less screen.
-const CARD_SCALE = 0.7
+// The card is drawn at this many px per column, wider than the band really is, and the Svg
+// gets no width: the host shrinks it to the slot, so it always fills the display.
+// ponytail: the host reports columns, not pixels; raise this if a gap shows on the right.
+const DRAW_PX_PER_COLUMN = 10
 import { explain, letterOf } from './route'
 
 // ControlDash: one band above the prompt, all inside the mod (no shell hooks).
@@ -225,7 +227,7 @@ export const register: Register = on => {
     if (Svg) {
       const model = await $.session.model()
       const dash = dashSvg({
-        width: Math.max(640, (columns + 5) * 8),
+        width: Math.max(640, (columns + 5) * DRAW_PX_PER_COLUMN),
         windows: list.map(w => ({
           name: NAMES[w.kind] ?? w.kind.toUpperCase(),
           used: Math.round(w.percentUsed * 10) / 10,
@@ -254,7 +256,7 @@ export const register: Register = on => {
             />
           </Box>
           <Box key="card" flexDirection="row">
-            <Svg source={dash.source} alt={dash.alt} width={Math.round(dash.w * CARD_SCALE)} height={Math.round(dash.h * CARD_SCALE)} />
+            <Svg source={dash.source} alt={dash.alt} />
           </Box>
         </Box>
       )
