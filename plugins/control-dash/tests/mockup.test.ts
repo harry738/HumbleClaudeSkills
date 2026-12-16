@@ -22,11 +22,10 @@ const has = (svg: string, s: string): boolean => svg.includes(s)
 test('the expanded card draws every label of the mockup', () => {
   const { source } = dashSvg({ ...facts, expanded: true } as any)
   for (const s of [
-    'ControlDash', '&gt;_ ControlDash · v1.0.9', 'ROUTE: ON', 'ACTIVE • OPUS ORCHESTRATOR',
-    'USAGE', '7D', '20%', 'resets in 5d 18h', '5H', '28%', 'resets in 2h 14m',
-    'PROMPT CACHE', 'WARM', '48m left', '245k tokens', 'next ~', 'cached',
-    'LIVE SUBAGENTS', 'SUBS 2', '1 OPUS', '1 SONNET', 'Triage: 1 High • 1 Mid • 0 Low',
-    'Orchestrator: Opus (Lock)', 'Smart Routing: ON', 'saves ~$0.42 vs Sonnet',
+    '&gt;_ controldash v2.0', '[on]', 'smart routing · opus orchestrating · saved ~$0.42',
+    'USAGE', '7D', '20%', 'resets 5d 18h', '5H', '28%', 'resets 2h 14m',
+    'PROMPT CACHE', '[warm]', '48m', 'left', '245k tokens',
+    'LIVE SUBAGENTS', 'running', '1 opus', '1 sonnet', '0 haiku', '#ff6b1a',
   ]) {
     expect(has(source, s)).toBe(true)
   }
@@ -34,7 +33,7 @@ test('the expanded card draws every label of the mockup', () => {
 
 test('the folded strip draws the mockup line: usage with reset, then the cache state', () => {
   const { source } = dashSvg({ ...facts, expanded: false } as any)
-  for (const s of ['USAGE', '7D', '80% left · 5d 18h', '5H', '72% left · 2h 14m', 'WARM', '48m left']) {
+  for (const s of ['7D', '20%', '5H', '28%', 'warm 48m', 'subs 2', '[route on]']) {
     expect(has(source, s)).toBe(true)
   }
 })
@@ -50,4 +49,11 @@ test('every label is at least the minimum font size, and both windows always sho
 test('the card takes the width it is given, so it fills the display', () => {
   const { w } = dashSvg({ ...facts, width: 900, expanded: true } as any)
   expect(w).toBe(900)
+})
+
+test('a cold cache is teal, says how long it has idled, and lights no heat blocks', () => {
+  const view = { ...facts.view, mode: 'cold', idleMin: 200, idle: '3h 20m' }
+  const { source } = dashSvg({ ...facts, view, expanded: true } as any)
+  for (const s of ['[cold]', '3h 20m', 'idle', '#2dd4bf']) expect(has(source, s)).toBe(true)
+  expect(has(source, '#ff6b1a')).toBe(false)
 })
