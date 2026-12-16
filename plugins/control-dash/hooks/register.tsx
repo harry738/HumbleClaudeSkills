@@ -222,7 +222,7 @@ export const register: Register = on => {
     if (Svg) {
       const model = await $.session.model()
       const dash = dashSvg({
-        width: bandPx(columns),
+        width: Math.max(640, (columns + 5) * 8),
         windows: list.map(w => ({
           name: NAMES[w.kind] ?? w.kind.toUpperCase(),
           used: Math.round(w.percentUsed * 10) / 10,
@@ -239,12 +239,8 @@ export const register: Register = on => {
       })
       return (
         <Box flexDirection="column" backgroundColor={BG}>
-          <Box key="card" flexDirection="row">
-            <Svg source={dash.source} alt={dash.alt} width={dash.w} height={dash.h} />
-          </Box>
-          <Box key="card-foot" flexDirection="row" alignItems="center">
+          <Box key="card-head" flexDirection="row" justifyContent="flex-end" alignItems="center">
             <Box key="route" marginRight={2}>{route}</Box>
-            <Box key="grow" flexGrow={1} />
             {open ? <Text key="exp" color={MUTED}>Expanded   </Text> : null}
             <Button
               key="fold-btn"
@@ -254,6 +250,9 @@ export const register: Register = on => {
                 $.ui.invalidate('ui.render')
               }}
             />
+          </Box>
+          <Box key="card" flexDirection="row">
+            <Svg source={dash.source} alt={dash.alt} width={dash.w} height={dash.h} />
           </Box>
         </Box>
       )

@@ -1,5 +1,5 @@
 // The ControlDash card as one SVG: header, usage, prompt cache, live subagents, footer.
-// Pure: takes plain facts, returns markup. Drawn at most MAX_W wide so the host shows it
+// Pure: takes plain facts, returns markup. Drawn at the width the host gives it, so the host
 // at native size (no shrink); every label is at least 12px. Folded: one strip.
 import { BG, MUTED, TEXT, TTL_MIN, costOf, mineModel, svgDoc, usd } from './cache-art'
 import type { CacheView, Mode } from './cache-art'
@@ -19,9 +19,8 @@ export type DashFacts = {
   assumedTokens: number
 }
 
-export const MAX_W = 640
 export const MIN_FONT = 12
-const VERSION = '1.0.6'
+const VERSION = '1.0.8'
 const PANEL = '#161a23'
 const LINE = '#263041'
 const EMPTY = '#2a3140'
@@ -57,7 +56,7 @@ const rowsFor = (list: DashWindow[]): DashWindow[] => {
 }
 
 export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; alt: string } => {
-  const W = Math.max(640, Math.min(MAX_W, f.width))
+  const W = Math.max(640, f.width)
   const H = f.expanded ? 272 : 52
   let body = rect(1, 1, W - 2, H - 2, 12, BG, LINE)
 
