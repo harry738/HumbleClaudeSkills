@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1166" height="578" viewBox="0 0 1166 578" role="img" aria-label="Side effects of each skill">
+<title>Side effects of each skill</title>
+<rect x="0" y="0" width="1166" height="578" rx="20" fill="#ffffff" stroke="#e2e8f0" stroke-width="2" />
+<text x="40" y="56" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" font-weight="800" fill="#0f172a" text-anchor="start" >What each skill is allowed to change</text>
+<text x="40" y="84" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start" >Check this before you run a skill unattended</text>
+<text x="359.0" y="112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#334155" text-anchor="middle" >Reads repo</text>
+<text x="477.0" y="112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#334155" text-anchor="middle" >Runs tests</text>
+<text x="595.0" y="112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#334155" text-anchor="middle" >Writes files</text>
+<text x="713.0" y="112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#334155" text-anchor="middle" >Commits</text>
+<text x="831.0" y="112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#334155" text-anchor="middle" >Pushes</text>
+<text x="949.0" y="112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#334155" text-anchor="middle" >Opens PRs</text>
+<text x="1067.0" y="112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#334155" text-anchor="middle" >Sends notes</text>
+<rect x="30" y="126" width="1106" height="46" rx="10" fill="#fff1d6" stroke="none" stroke-width="2" />
+<circle cx="54" cy="149.0" r="9" fill="#d97706"/>
+<text x="74" y="155.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#78350f" text-anchor="start" >GoodMorning</text>
+<rect x="311.0" y="135" width="96" height="28" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5" />
+<text x="359.0" y="154" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#16a34a" text-anchor="middle" >yes</text>
+<rect x="429.0" y="135" width="96" height="28" rx="14" fill="#fef3c7" stroke="#d97706" stroke-width="1.5" />
+<text x="477.0" y="154" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#d97706" text-anchor="middle" >if needed</text>
+<rect x="547.0" y="135" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="595.0" y="154" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="665.0" y="135" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="713.0" y="154" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="783.0" y="135" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="831.0" y="154" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="901.0" y="135" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="949.0" y="154" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="1019.0" y="135" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="1067.0" y="154" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="30" y="184" width="1106" height="46" rx="10" fill="#ffffff" stroke="none" stroke-width="2" />
+<circle cx="54" cy="207.0" r="9" fill="#6366f1"/>
+<text x="74" y="213.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#3730a3" text-anchor="start" >GoodNight</text>
+<rect x="311.0" y="193" width="96" height="28" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5" />
+<text x="359.0" y="212" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#16a34a" text-anchor="middle" >yes</text>
+<rect x="429.0" y="193" width="96" height="28" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5" />
+<text x="477.0" y="212" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#16a34a" text-anchor="middle" >yes</text>
+<rect x="547.0" y="193" width="96" height="28" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5" />
+<text x="595.0" y="212" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#16a34a" text-anchor="middle" >yes</text>
+<rect x="665.0" y="193" width="96" height="28" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5" />
+<text x="713.0" y="212" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#16a34a" text-anchor="middle" >yes</text>
+<rect x="783.0" y="193" width="96" height="28" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5" />
+<text x="831.0" y="212" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#16a34a" text-anchor="middle" >yes</text>
+<rect x="901.0" y="193" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="949.0" y="212" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="1019.0" y="193" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="1067.0" y="212" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="30" y="242" width="1106" height="46" rx="10" fill="#d9f5ef" stroke="none" stroke-width="2" />
+<circle cx="54" cy="265.0" r="9" fill="#0d9488"/>
+<text x="74" y="271.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#134e4a" text-anchor="start" >Handover</text>
+<rect x="311.0" y="251" width="96" height="28" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5" />
+<text x="359.0" y="270" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#16a34a" text-anchor="middle" >yes</text>
+<rect x="429.0" y="251" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="477.0" y="270" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="547.0" y="251" width="96" height="28" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5" />
+<text x="595.0" y="270" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#16a34a" text-anchor="middle" >yes</text>
+<rect x="665.0" y="251" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="713.0" y="270" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="783.0" y="251" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="831.0" y="270" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="901.0" y="251" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="949.0" y="270" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="1019.0" y="251" width="96" height="28" rx="14" fill="#fef3c7" stroke="#d97706" stroke-width="1.5" />
+<text x="1067.0" y="270" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#d97706" text-anchor="middle" >if needed</text>
+<rect x="30" y="300" width="1106" height="46" rx="10" fill="#ffffff" stroke="none" stroke-width="2" />
+<circle cx="54" cy="323.0" r="9" fill="#2563eb"/>
+<text x="74" y="329.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#1e3a8a" text-anchor="start" >Weekend Sprint</text>
+<rect x="311.0" y="309" width="96" height="28" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5" />
+<text x="359.0" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#16a34a" text-anchor="middle" >yes</text>
+<rect x="429.0" y="309" width="96" height="28" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5" />
+<text x="477.0" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#16a34a" text-anchor="middle" >yes</text>
+<rect x="547.0" y="309" width="96" height="28" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5" />
+<text x="595.0" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#16a34a" text-anchor="middle" >yes</text>
+<rect x="665.0" y="309" width="96" height="28" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5" />
+<text x="713.0" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#16a34a" text-anchor="middle" >yes</text>
+<rect x="783.0" y="309" width="96" height="28" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5" />
+<text x="831.0" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#16a34a" text-anchor="middle" >yes</text>
+<rect x="901.0" y="309" width="96" height="28" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5" />
+<text x="949.0" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#16a34a" text-anchor="middle" >yes</text>
+<rect x="1019.0" y="309" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="1067.0" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="30" y="358" width="1106" height="46" rx="10" fill="#fde8e8" stroke="none" stroke-width="2" />
+<circle cx="54" cy="381.0" r="9" fill="#dc2626"/>
+<text x="74" y="387.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#7f1d1d" text-anchor="start" >Security Architect Review</text>
+<rect x="311.0" y="367" width="96" height="28" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5" />
+<text x="359.0" y="386" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#16a34a" text-anchor="middle" >yes</text>
+<rect x="429.0" y="367" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="477.0" y="386" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="547.0" y="367" width="96" height="28" rx="14" fill="#f3e8ff" stroke="#9333ea" stroke-width="1.5" />
+<text x="595.0" y="386" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#9333ea" text-anchor="middle" >if approved</text>
+<rect x="665.0" y="367" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="713.0" y="386" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="783.0" y="367" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="831.0" y="386" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="901.0" y="367" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="949.0" y="386" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="1019.0" y="367" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="1067.0" y="386" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="30" y="416" width="1106" height="46" rx="10" fill="#ffffff" stroke="none" stroke-width="2" />
+<circle cx="54" cy="439.0" r="9" fill="#9333ea"/>
+<text x="74" y="445.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#581c87" text-anchor="start" >Model router</text>
+<rect x="311.0" y="425" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="359.0" y="444" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="429.0" y="425" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="477.0" y="444" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="547.0" y="425" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="595.0" y="444" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="665.0" y="425" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="713.0" y="444" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="783.0" y="425" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="831.0" y="444" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="901.0" y="425" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="949.0" y="444" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<rect x="1019.0" y="425" width="96" height="28" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+<text x="1067.0" y="444" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="middle" >no</text>
+<text x="40" y="518" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#475569" text-anchor="start" >Model router changes nothing itself: it only sets the model field on subagent launches.</text>
+<text x="40" y="542" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#475569" text-anchor="start" >Security review writes report files only when you approve a folder. GoodMorning runs tests only if git shows a surprise.</text>
+</svg>
