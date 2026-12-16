@@ -243,7 +243,6 @@ export const register: Register = on => {
             <Svg source={dash.source} alt={dash.alt} width={dash.w} height={dash.h} />
           </Box>
           <Box key="card-foot" flexDirection="row" alignItems="center">
-            <Box key="route" marginRight={2}>{route}</Box>
             <Box key="grow" flexGrow={1} />
             {open ? <Text key="exp" color={MUTED}>Expanded   </Text> : null}
             <Button
