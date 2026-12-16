@@ -20,7 +20,7 @@ export type DashFacts = {
 }
 
 export const MIN_FONT = 12
-const VERSION = '1.0.8'
+const VERSION = '1.0.9'
 const PANEL = '#161a23'
 const LINE = '#263041'
 const EMPTY = '#2a3140'
@@ -57,7 +57,7 @@ const rowsFor = (list: DashWindow[]): DashWindow[] => {
 
 export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; alt: string } => {
   const W = Math.max(640, f.width)
-  const H = f.expanded ? 272 : 52
+  const H = f.expanded ? 244 : 52
   let body = rect(1, 1, W - 2, H - 2, 12, BG, LINE)
 
   if (f.expanded) {
@@ -130,12 +130,10 @@ export const dashSvg = (f: DashFacts): { source: string; w: number; h: number; a
     const orch = f.model ? modelName(f.model) : 'Model'
     const orchName = `${orch.charAt(0)}${orch.slice(1).toLowerCase()}`
     const saving = f.routing
-      ? ` • est. ${f.saved >= 0 ? 'saving' : 'extra cost'} ${usd(Math.abs(f.saved))} vs Sonnet (${Math.round(f.assumedTokens / 1000)}k tokens each)`
+      ? ` • ${f.saved >= 0 ? 'saves' : 'costs'} ~${usd(Math.abs(f.saved))} vs Sonnet`
       : ''
     body += text(36, 230, `Orchestrator: ${orchName} (Lock) • Smart Routing: ${f.routing ? 'ON' : 'OFF'}${saving}`, 12, MUTED)
-    body += rect(16, 244, 18, 18, 4, PANEL, LINE)
-    body += text(25, 257, '>_', 12, TEXT, 700, 'middle')
-    body += text(42, 258, `ControlDash · v${VERSION} · HumbleClaudeSkills`, 12, MUTED)
+    body += text(W - 16, 230, `>_ ControlDash · v${VERSION}`, 12, MUTED, 700, 'end')
   } else {
     // folded: one strip, usage left per window (with its reset), then the cache state
     const cy = 28
