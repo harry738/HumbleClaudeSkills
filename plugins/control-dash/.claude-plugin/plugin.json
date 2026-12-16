@@ -1,6 +1,6 @@
 {
   "name": "control-dash",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "ControlDash: a band above the prompt with usage squares, live subagent counts, smart model routing (ROUTE toggle or /route), and the prompt cache card.",
   "author": {
     "name": "Harry Singh",
