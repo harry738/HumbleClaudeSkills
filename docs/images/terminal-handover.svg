@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="432" viewBox="0 0 1000 432" role="img" aria-label="claude · /handover · RECEIVE example">
+<title>claude · /handover · RECEIVE example</title>
+<rect x="0" y="0" width="1000" height="432" rx="14" fill="#0f172a" stroke="none" stroke-width="2" />
+<path d="M0 14 a14 14 0 0 1 14 -14 h972 a14 14 0 0 1 14 14 v26 h-1000 z" fill="#1e293b"/>
+<circle cx="24" cy="20" r="7" fill="#f87171"/>
+<circle cx="46" cy="20" r="7" fill="#fbbf24"/>
+<circle cx="68" cy="20" r="7" fill="#4ade80"/>
+<text x="500.0" y="26" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="500" fill="#94a3b8" text-anchor="middle" >claude · /handover · RECEIVE example</text>
+<text x="28" y="72" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#94a3b8">&gt; </tspan><tspan fill="#ffffff" font-weight="700">did the reviewer reply?</tspan></text>
+<text x="28" y="98" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#94a3b8">I&#x27;m using the handover skill to pick up a handover.</tspan></text>
+<text x="28" y="124" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#e2e8f0">Channel: 1 new message · Folder: handoffs/ (3 files)</tspan></text>
+<text x="28" y="150" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#e2e8f0"></tspan></text>
+<text x="28" y="176" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#4ade80">Answered yours  </tspan><tspan fill="#e2e8f0">2026-12-15-schema-review.md</tspan></text>
+<text x="28" y="202" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#94a3b8">  · Q1 approve schema        → </tspan><tspan fill="#4ade80">approved</tspan></text>
+<text x="28" y="228" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#94a3b8">  · Q2 nullable created_at?  → </tspan><tspan fill="#fbbf24">no, default now()</tspan></text>
+<text x="28" y="254" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#e2e8f0"></tspan></text>
+<text x="28" y="280" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#fbbf24">Asked you       </tspan><tspan fill="#e2e8f0">2026-12-16-load-test.md  </tspan><tspan fill="#fbbf24">AWAITING CLAUDE</tspan></text>
+<text x="28" y="306" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#94a3b8">  · run the k6 script against staging and paste p95</tspan></text>
+<text x="28" y="332" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#e2e8f0"></tspan></text>
+<text x="28" y="358" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#2dd4bf">Status updated  </tspan><tspan fill="#e2e8f0">schema-review → picked up 2026-12-16</tspan></text>
+<text x="28" y="384" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#60a5fa">Want me to start the load test? It needs your OK for staging.</tspan></text>
+</svg>

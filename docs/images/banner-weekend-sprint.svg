@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-label="Weekend Sprint: Bounded autonomous building while you are away.">
+<title>Weekend Sprint: Bounded autonomous building while you are away.</title>
+<rect x="0" y="0" width="1200" height="300" rx="20" fill="#e7efff" stroke="none" stroke-width="2" />
+<circle cx="1120" cy="40" r="140" fill="#cddcff" opacity=".6"/>
+<circle cx="1180" cy="280" r="80" fill="#cddcff" opacity=".5"/>
+<circle cx="160" cy="150" r="96" fill="#fff" opacity=".75"/>
+<rect x="102" y="100" width="116" height="104" rx="10" fill="#fff" stroke="#2563eb" stroke-width="4"/><rect x="102" y="100" width="116" height="26" rx="10" fill="#2563eb"/><rect x="102" y="116" width="116" height="10" fill="#2563eb"/><rect x="114" y="136" width="18" height="14" rx="3" fill="#cddcff"/><rect x="140" y="136" width="18" height="14" rx="3" fill="#cddcff"/><rect x="166" y="136" width="18" height="14" rx="3" fill="#cddcff"/><rect x="192" y="136" width="18" height="14" rx="3" fill="#cddcff"/><rect x="114" y="158" width="18" height="14" rx="3" fill="#cddcff"/><rect x="140" y="158" width="18" height="14" rx="3" fill="#2563eb"/><rect x="166" y="158" width="18" height="14" rx="3" fill="#2563eb"/><rect x="192" y="158" width="18" height="14" rx="3" fill="#cddcff"/><rect x="114" y="180" width="18" height="14" rx="3" fill="#cddcff"/><rect x="140" y="180" width="18" height="14" rx="3" fill="#cddcff"/><rect x="166" y="180" width="18" height="14" rx="3" fill="#cddcff"/><rect x="192" y="180" width="18" height="14" rx="3" fill="#cddcff"/><path d="M190 210 l18 -22 l14 10" fill="none" stroke="#2563eb" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="300" y="110" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="52" font-weight="800" fill="#1e3a8a" text-anchor="start" >Weekend Sprint</text>
+<text x="300" y="152" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="400" fill="#1e3a8a" text-anchor="start" >Bounded autonomous building while you are away.</text>
+<rect x="300" y="190" width="192.4096" height="40" rx="20" fill="#fff" stroke="#2563eb" stroke-width="2" />
+<text x="316" y="216" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" fill="#1e3a8a"><tspan font-weight="700">Run</tspan> /weekend-sprint</text>
+<rect x="504.4096" y="190" width="236.8064" height="40" rx="20" fill="#fff" stroke="#2563eb" stroke-width="2" />
+<text x="520.4096" y="216" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" fill="#1e3a8a"><tspan font-weight="700">Merge</tspan> PRs only by default</text>
+<rect x="753.216" y="190" width="201.8048" height="40" rx="20" fill="#fff" stroke="#2563eb" stroke-width="2" />
+<text x="769.216" y="216" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" fill="#1e3a8a"><tspan font-weight="700">Output</tspan> judgement log</text>
+</svg>

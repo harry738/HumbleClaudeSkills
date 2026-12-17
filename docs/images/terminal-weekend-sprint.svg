@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="458" viewBox="0 0 1000 458" role="img" aria-label="tasks/2026-12-19-sprint-log.md · example">
+<title>tasks/2026-12-19-sprint-log.md · example</title>
+<rect x="0" y="0" width="1000" height="458" rx="14" fill="#0f172a" stroke="none" stroke-width="2" />
+<path d="M0 14 a14 14 0 0 1 14 -14 h972 a14 14 0 0 1 14 14 v26 h-1000 z" fill="#1e293b"/>
+<circle cx="24" cy="20" r="7" fill="#f87171"/>
+<circle cx="46" cy="20" r="7" fill="#fbbf24"/>
+<circle cx="68" cy="20" r="7" fill="#4ade80"/>
+<text x="500.0" y="26" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="500" fill="#94a3b8" text-anchor="middle" >tasks/2026-12-19-sprint-log.md · example</text>
+<text x="28" y="72" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#ffffff" font-weight="700">Mode: ON since Fri 18:04</tspan></text>
+<text x="28" y="98" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#94a3b8">baseline  </tspan><tspan fill="#4ade80">green  </tspan><tspan fill="#94a3b8">branch main  tests 212  lint 0  tsc 0</tspan></text>
+<text x="28" y="124" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#e2e8f0"></tspan></text>
+<text x="28" y="150" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#4ade80">done        </tspan><tspan fill="#e2e8f0">G1 CSV export pagination      </tspan><tspan fill="#60a5fa">PR #41</tspan></text>
+<text x="28" y="176" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#4ade80">done        </tspan><tspan fill="#e2e8f0">G2 retry on 429               </tspan><tspan fill="#60a5fa">PR #42</tspan></text>
+<text x="28" y="202" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#fbbf24">in_progress </tspan><tspan fill="#e2e8f0">G3 audit-log viewer           </tspan><tspan fill="#94a3b8">branch sprint/g3</tspan></text>
+<text x="28" y="228" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#f87171">blocked     </tspan><tspan fill="#e2e8f0">G4 prod DB index              </tspan><tspan fill="#94a3b8">hard stop: specced only</tspan></text>
+<text x="28" y="254" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#e2e8f0"></tspan></text>
+<text x="28" y="280" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#ffffff" font-weight="700">Judgement log</tspan></text>
+<text x="28" y="306" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#94a3b8">  Sat 02:40 </tspan><tspan fill="#e2e8f0">Picked cursor pagination over offset (stable under inserts)</tspan></text>
+<text x="28" y="332" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#94a3b8">  Sat 11:15 </tspan><tspan fill="#e2e8f0">Usage limit hit; resumed 13:20, no work lost</tspan></text>
+<text x="28" y="358" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#e2e8f0"></tspan></text>
+<text x="28" y="384" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#ffffff" font-weight="700">Your actions (by Mon 09:00)</tspan></text>
+<text x="28" y="410" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#2dd4bf">  [ ] </tspan><tspan fill="#e2e8f0">Merge PR #41 and #42 · [ ] approve G4 index plan</tspan></text>
+</svg>

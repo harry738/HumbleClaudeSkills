@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="560" viewBox="0 0 1100 560" role="img" aria-label="Sections of a handover file">
+<title>Sections of a handover file</title>
+<rect x="0" y="0" width="1100" height="560" rx="20" fill="#ffffff" stroke="#e2e8f0" stroke-width="2" />
+<text x="40" y="56" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" font-weight="800" fill="#0f172a" text-anchor="start" >Anatomy of a handover file</text>
+<text x="40" y="84" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="400" fill="#475569" text-anchor="start" >handoffs/2026-12-16-auth-refactor.md: one file, both sides write in it</text>
+<rect x="48" y="118" width="560" height="420" rx="12" fill="#cbd5e1" stroke="none" stroke-width="2" />
+<rect x="40" y="110" width="560" height="420" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+<rect x="60" y="130" width="520" height="34" rx="6" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1" />
+<text x="74" y="152" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start" ># Handover → Reviewer: auth refactor</text>
+<rect x="60" y="172" width="520" height="30" rx="6" fill="#b6ebe0" stroke="#e2e8f0" stroke-width="1" />
+<text x="74" y="194" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start" >Status: AWAITING REVIEWER · branch, PR links</text>
+<rect x="60" y="210" width="520" height="46" rx="6" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1" />
+<text x="74" y="232" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start" >## TL;DR</text>
+<rect x="74" y="244" width="396.0" height="6" rx="3" fill="#cbd5e1" stroke="none" stroke-width="2" />
+<rect x="60" y="264" width="520" height="70" rx="6" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1" />
+<text x="74" y="286" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start" >## Context / what&#x27;s done + evidence</text>
+<rect x="74" y="298" width="396.0" height="6" rx="3" fill="#cbd5e1" stroke="none" stroke-width="2" />
+<rect x="74" y="312" width="308.0" height="6" rx="3" fill="#cbd5e1" stroke="none" stroke-width="2" />
+<rect x="60" y="342" width="520" height="60" rx="6" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1" />
+<text x="74" y="364" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start" >## Asks (numbered)</text>
+<rect x="74" y="376" width="396.0" height="6" rx="3" fill="#cbd5e1" stroke="none" stroke-width="2" />
+<rect x="74" y="390" width="308.0" height="6" rx="3" fill="#cbd5e1" stroke="none" stroke-width="2" />
+<rect x="60" y="410" width="520" height="40" rx="6" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1" />
+<text x="74" y="432" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start" >## Resume path</text>
+<rect x="60" y="458" width="520" height="70" rx="6" fill="#fef3c7" stroke="#e2e8f0" stroke-width="1" />
+<text x="74" y="480" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start" >## Reviewer&#x27;s response</text>
+<rect x="74" y="492" width="396.0" height="6" rx="3" fill="#cbd5e1" stroke="none" stroke-width="2" />
+<rect x="74" y="506" width="308.0" height="6" rx="3" fill="#cbd5e1" stroke="none" stroke-width="2" />
+<path d="M586 187.0 H640" stroke="#0d9488" stroke-width="2" stroke-dasharray="4 4"/>
+<circle cx="586" cy="187.0" r="5" fill="#0d9488"/>
+<rect x="640" y="167.0" width="440" height="40" rx="10" fill="#d9f5ef" stroke="#0d9488" stroke-width="1.5" />
+<text x="656" y="193.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#134e4a" text-anchor="start" >Status flips: AWAITING → REPLIED → picked up</text>
+<path d="M586 233.0 H640" stroke="#0d9488" stroke-width="2" stroke-dasharray="4 4"/>
+<circle cx="586" cy="233.0" r="5" fill="#0d9488"/>
+<rect x="640" y="213.0" width="440" height="40" rx="10" fill="#d9f5ef" stroke="#0d9488" stroke-width="1.5" />
+<text x="656" y="239.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#134e4a" text-anchor="start" >One or two lines: what and what you need</text>
+<path d="M586 299.0 H640" stroke="#0d9488" stroke-width="2" stroke-dasharray="4 4"/>
+<circle cx="586" cy="299.0" r="5" fill="#0d9488"/>
+<rect x="640" y="279.0" width="440" height="40" rx="10" fill="#d9f5ef" stroke="#0d9488" stroke-width="1.5" />
+<text x="656" y="305.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#134e4a" text-anchor="start" >Raw output beside every claim</text>
+<path d="M586 372.0 H640" stroke="#0d9488" stroke-width="2" stroke-dasharray="4 4"/>
+<circle cx="586" cy="372.0" r="5" fill="#0d9488"/>
+<rect x="640" y="352.0" width="440" height="40" rx="10" fill="#d9f5ef" stroke="#0d9488" stroke-width="1.5" />
+<text x="656" y="378.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#134e4a" text-anchor="start" >The point of the handover: decide / review / answer</text>
+<path d="M586 430.0 H640" stroke="#0d9488" stroke-width="2" stroke-dasharray="4 4"/>
+<circle cx="586" cy="430.0" r="5" fill="#0d9488"/>
+<rect x="640" y="410.0" width="440" height="40" rx="10" fill="#d9f5ef" stroke="#0d9488" stroke-width="1.5" />
+<text x="656" y="436.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#134e4a" text-anchor="start" >Who acts after the reply, and how</text>
+<path d="M586 493.0 H640" stroke="#0d9488" stroke-width="2" stroke-dasharray="4 4"/>
+<circle cx="586" cy="493.0" r="5" fill="#0d9488"/>
+<rect x="640" y="473.0" width="440" height="40" rx="10" fill="#d9f5ef" stroke="#0d9488" stroke-width="1.5" />
+<text x="656" y="499.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#134e4a" text-anchor="start" >Partner writes here. Empty = still awaiting</text>
+</svg>

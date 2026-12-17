@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="420" viewBox="0 0 1100 420" role="img" aria-label="Security review finding states and severities">
+<title>Security review finding states and severities</title>
+<rect x="0" y="0" width="1100" height="420" rx="20" fill="#ffffff" stroke="#e2e8f0" stroke-width="2" />
+<text x="40" y="56" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" font-weight="800" fill="#0f172a" text-anchor="start" >How a candidate becomes a finding</text>
+<text x="40" y="84" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start" >Confidence (status) and severity are scored separately. Scanner hits are leads, not findings.</text>
+<rect x="40" y="120" width="230" height="90" rx="14" fill="#fff" stroke="#94a3b8" stroke-width="3" />
+<text x="155" y="158" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="800" fill="#94a3b8" text-anchor="middle" >Unverified</text>
+<text x="155" y="186" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#334155" text-anchor="middle" >A hypothesis</text>
+<path d="M274 165 h22" stroke="#334155" stroke-width="3"/><path d="M290 158 l8 7 -8 7" fill="none" stroke="#334155" stroke-width="3"/>
+<rect x="300" y="120" width="230" height="90" rx="14" fill="#fff" stroke="#f59e0b" stroke-width="3" />
+<text x="415" y="158" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="800" fill="#f59e0b" text-anchor="middle" >Probable</text>
+<text x="415" y="186" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#334155" text-anchor="middle" >Credible, evidence missing</text>
+<path d="M534 165 h22" stroke="#334155" stroke-width="3"/><path d="M550 158 l8 7 -8 7" fill="none" stroke="#334155" stroke-width="3"/>
+<rect x="560" y="120" width="230" height="90" rx="14" fill="#fff" stroke="#dc2626" stroke-width="3" />
+<text x="675" y="158" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="800" fill="#dc2626" text-anchor="middle" >Confirmed</text>
+<text x="675" y="186" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#334155" text-anchor="middle" >Evidence proves it</text>
+<path d="M794 165 h22" stroke="#334155" stroke-width="3"/><path d="M810 158 l8 7 -8 7" fill="none" stroke="#334155" stroke-width="3"/>
+<rect x="820" y="120" width="230" height="90" rx="14" fill="#fff" stroke="#16a34a" stroke-width="3" />
+<text x="935" y="158" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="800" fill="#16a34a" text-anchor="middle" >Resolved</text>
+<text x="935" y="186" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#334155" text-anchor="middle" >Fix evidence reviewed</text>
+<path d="M155 212 v40 h80" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5 4"/>
+<rect x="240" y="232" width="260" height="44" rx="12" fill="#f1f5f9" stroke="#64748b" stroke-width="2" />
+<text x="370" y="260" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#64748b" text-anchor="middle" >Rejected: kept in evidence index</text>
+<text x="40" y="320" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#0f172a" text-anchor="start" >Severity (business risk, with rationale)</text>
+<rect x="40" y="336" width="196" height="44" rx="10" fill="#7f1d1d" stroke="none" stroke-width="2" />
+<text x="138" y="364" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#fff" text-anchor="middle" >Critical</text>
+<rect x="246" y="336" width="196" height="44" rx="10" fill="#dc2626" stroke="none" stroke-width="2" />
+<text x="344" y="364" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#fff" text-anchor="middle" >High</text>
+<rect x="452" y="336" width="196" height="44" rx="10" fill="#f59e0b" stroke="none" stroke-width="2" />
+<text x="550" y="364" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#fff" text-anchor="middle" >Medium</text>
+<rect x="658" y="336" width="196" height="44" rx="10" fill="#2563eb" stroke="none" stroke-width="2" />
+<text x="756" y="364" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#fff" text-anchor="middle" >Low</text>
+<rect x="864" y="336" width="196" height="44" rx="10" fill="#64748b" stroke="none" stroke-width="2" />
+<text x="962" y="364" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#fff" text-anchor="middle" >Info</text>
+</svg>
