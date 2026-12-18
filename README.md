@@ -6,7 +6,7 @@ A community-driven collection of reusable Claude Code skills for running multipl
 
 Built around practical workflows rather than one-off prompts. Start with a daily brief, preserve context when switching projects, delegate safely, verify results and improve the way you work.
 
-![Skills](https://img.shields.io/badge/skills-5%20available-blue)
+![Skills](https://img.shields.io/badge/skills-6%20available-blue)
 ![Format](https://img.shields.io/badge/format-Agent%20Skills-blue)
 ![Platform](https://img.shields.io/badge/platform-Claude%20Code-orange)
 
@@ -191,6 +191,35 @@ Copy-Item skills/security-architect-review/* $target -Recurse -Force
 
 Back up any customised copy before installing. **Manual trigger only:** `disable-model-invocation: true` prevents automatic model invocation. Invoke `/security-architect-review` manually in Claude Code, or use `/security-architect-review diff against main` for change-focused review. Reports default to chat; file output requires explicit authorisation.
 
+### Open Source Assurance
+
+A gated readiness review for anyone publishing a repository or software as open source, or starting a new open-source project. It covers ownership and employer IP, licence choice, a licence inventory of dependencies, assets and AI models, a secret and confidentiality scan of all branches, PR heads and history, the clean-snapshot or publish-history decision, governance files, security CI, supply chain and release. It ends with a go / not yet / no-go verdict and a filled-in launch checklist.
+
+Includes templates for SECURITY, CONTRIBUTING, CODE_OF_CONDUCT, PRIVACY, RESPONSIBLE_USE and THIRD_PARTY_NOTICES, GitHub workflow templates, and a snapshot builder script that exports an include list into a new single-commit repository and refuses to commit if it finds private strings. Not legal advice.
+
+**Hard rule:** the skill asks before every irreversible or outward-facing step, such as changing visibility, creating or pushing to a public repository, rewriting history or publishing a release. It never pushes from the snapshot builder.
+
+[Read the skill](skills/open-source-assurance/SKILL.md) · [Gate checks](skills/open-source-assurance/references/gates.md) · [Launch checklist](skills/open-source-assurance/references/launch-checklist.md) · [Templates](skills/open-source-assurance/templates/)
+
+Install the entire directory, including references, templates and scripts.
+
+macOS, Linux or WSL:
+
+```sh
+mkdir -p ~/.claude/skills/open-source-assurance
+cp -R skills/open-source-assurance/. ~/.claude/skills/open-source-assurance/
+```
+
+Windows PowerShell:
+
+```powershell
+$target = Join-Path $HOME '.claude/skills/open-source-assurance'
+New-Item -ItemType Directory -Force -Path $target | Out-Null
+Copy-Item skills/open-source-assurance/* $target -Recurse -Force
+```
+
+Back up any customised copy before installing. Run `/open-source-assurance` in Claude Code, or ask Claude to get a repository ready to go public. The snapshot builder needs Python 3.10+ and Git; it runs gitleaks if installed. Review the script before running it.
+
 ## Operating model
 
 For the detailed security assessment architecture, NIST CSF 2.0 coverage, manual development workflow and phased HSF integration roadmap, see [Security Architecture & HSF Integration](docs/security-architecture.md).
@@ -298,7 +327,7 @@ flowchart TB
 
 ### Multi-project engineering lifecycle
 
-The following is the intended future workflow; only GoodMorning, GoodNight, Handover, Weekend Sprint and Security Architect Review are currently implemented. Other commands shown are roadmap proposals.
+The following is the intended future workflow; only GoodMorning, GoodNight, Handover, Weekend Sprint, Security Architect Review and Open Source Assurance are currently implemented. Other commands shown are roadmap proposals.
 
 ```mermaid
 flowchart TD
@@ -380,6 +409,7 @@ Keep project instructions, worklogs, decisions and credentials separate. Portfol
 | Skill | Purpose | Status |
 | --- | --- | --- |
 | [Security Architect Review](skills/security-architect-review/SKILL.md) | Whole-solution security architecture, vulnerability, threat and control assessment | Available |
+| [Open Source Assurance](skills/open-source-assurance/SKILL.md) | Gated readiness review and launch plan for publishing a repository as open source | Available |
 | /architecture-review | Assess design decisions and trade-offs | P1 |
 | /drift-check | Compare specifications with implementation | P1 |
 | /quality-gate | Assess acceptance criteria and evidence | P1 |
@@ -419,6 +449,11 @@ HumbleClaudeSkills/
       SKILL.md
       references/
       schemas/
+    open-source-assurance/
+      SKILL.md
+      references/
+      templates/
+      scripts/
 ```
 
 Future skills may include scripts/, references/ and assets/ alongside SKILL.md. Keep each skill independently installable.

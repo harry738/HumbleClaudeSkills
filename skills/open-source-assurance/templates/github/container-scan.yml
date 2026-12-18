@@ -1,0 +1,33 @@
+name: Container scan
+# Builds the image and scans it with Grype. Fails on high or critical vulnerabilities
+# that have a fix available. Replace each action tag with its full commit SHA.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "{{path/to/Dockerfile}}"
+      - "{{path/to/lockfile}}"
+      - .github/workflows/container-scan.yml
+  schedule:
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  grype:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: docker build -f {{path/to/Dockerfile}} -t project:scan .
+      - name: Scan with Grype
+        uses: anchore/scan-action@v7
+        with:
+          image: project:scan
+          fail-build: true
+          severity-cutoff: high
+          only-fixed: true
+          output-format: table
