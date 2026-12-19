@@ -95,6 +95,7 @@ flowchart LR
 | 6 | Gated items stay gated: spec, queue, log |
 | 7 | Never fabricate a merge, green run or deploy |
 | 8 | Approval is not relayed |
+| 9 | Premise gate: check every fact a decision rests on against the record that states it |
 
 ## Install
 
