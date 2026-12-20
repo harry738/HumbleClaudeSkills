@@ -1,6 +1,6 @@
 # Skills guide
 
-[Back to the repository](../../README.md) · [GoodMorning](goodmorning.md) · [GoodNight](goodnight.md) · [Handover](handover.md) · [Weekend Sprint](weekend-sprint.md) · [Security Architect Review](security-architect-review.md) · [Model Router](model-router.md)
+[Back to the repository](../../README.md) · [GoodMorning](goodmorning.md) · [GoodNight](goodnight.md) · [Handover](handover.md) · [Weekend Sprint](weekend-sprint.md) · [Security Architect Review](security-architect-review.md) · [Model Router](model-router.md) · [Decision Paper](decision-paper.md) · [Articulation Check](articulation-check.md)
 
 ![The six skills](../images/skills-gallery.svg)
 
@@ -14,6 +14,8 @@
 | Weekend Sprint | `/weekend-sprint` | PRs, a sprint log and a judgement log | Yes: branches and PRs | [Guide](weekend-sprint.md) |
 | Security Architect Review | `/security-architect-review` | Evidence-backed findings and a roadmap | Only with approval | [Guide](security-architect-review.md) |
 | Model Router | automatic (ControlDash) | The right model tier for each subagent | No | [Guide](model-router.md) |
+| Decision Paper | `/decision-paper` | A decision paper and a source register | Only the files you ask for | [Guide](decision-paper.md) |
+| Articulation Check | `/articulation-check` | A verdict and a findings table with severity | No | [Guide](articulation-check.md) |
 
 ## Where each skill fits in a day
 
@@ -88,12 +90,12 @@ Every skill in this library follows the same few rules. Knowing them makes the o
 
 ## Install
 
-All five standalone skills install the same way. Copy the folder into `~/.claude/skills/` (all projects) or `<repo>/.claude/skills/` (one project).
+All seven standalone skills install the same way. Copy the folder into `~/.claude/skills/` (all projects) or `<repo>/.claude/skills/` (one project).
 
 ```sh
 git clone https://github.com/harry738/HumbleClaudeSkills.git
 cd HumbleClaudeSkills
-for s in goodmorning goodnight handover weekend-sprint security-architect-review; do
+for s in goodmorning goodnight handover weekend-sprint security-architect-review decision-paper articulation-check; do
   mkdir -p ~/.claude/skills/$s
   cp -R skills/$s/. ~/.claude/skills/$s/
 done
