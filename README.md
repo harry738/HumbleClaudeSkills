@@ -6,7 +6,7 @@ A community-driven collection of reusable Claude Code skills for running multipl
 
 Built around practical workflows rather than one-off prompts. Start with a daily brief, preserve context when switching projects, delegate safely, verify results and improve the way you work.
 
-![Skills](https://img.shields.io/badge/skills-5%20available-blue)
+![Skills](https://img.shields.io/badge/skills-7%20available-blue)
 ![Format](https://img.shields.io/badge/format-Agent%20Skills-blue)
 ![Platform](https://img.shields.io/badge/platform-Claude%20Code-orange)
 
@@ -85,7 +85,7 @@ For project-only installation, copy the whole skill directory into the target re
 
 ![The six skills](docs/images/skills-gallery.svg)
 
-Each skill has an illustrated guide with diagrams and example output: [GoodMorning](docs/skills/goodmorning.md) · [GoodNight](docs/skills/goodnight.md) · [Handover](docs/skills/handover.md) · [Weekend Sprint](docs/skills/weekend-sprint.md) · [Security Architect Review](docs/skills/security-architect-review.md) · [Model Router](docs/skills/model-router.md). Start at the [skills guide](docs/skills/README.md).
+Each skill has an illustrated guide with diagrams and example output: [GoodMorning](docs/skills/goodmorning.md) · [GoodNight](docs/skills/goodnight.md) · [Handover](docs/skills/handover.md) · [Weekend Sprint](docs/skills/weekend-sprint.md) · [Security Architect Review](docs/skills/security-architect-review.md) · [Model Router](docs/skills/model-router.md) · [Decision Paper](docs/skills/decision-paper.md) · [Articulation Check](docs/skills/articulation-check.md). Start at the [skills guide](docs/skills/README.md).
 
 ### GoodMorning
 
@@ -190,6 +190,32 @@ Copy-Item skills/security-architect-review/* $target -Recurse -Force
 ```
 
 Back up any customised copy before installing. **Manual trigger only:** `disable-model-invocation: true` prevents automatic model invocation. Invoke `/security-architect-review` manually in Claude Code, or use `/security-architect-review diff against main` for change-focused review. Reports default to chat; file output requires explicit authorisation.
+
+### Decision Paper
+
+A wizard that builds a decision paper (Board, ExCo or strategy paper, funding request, options paper). It frames the decision in rounds of questions, each with a recommended answer, gets the argument approved as a skeleton before any drafting, traces every number to a tiered source, red-teams the recommendation and drafts it answer-first. Hands over to a grilling interview only when the decision itself is unsettled.
+
+[Read the skill](skills/decision-paper/SKILL.md) · [Guide](docs/skills/decision-paper.md)
+
+```sh
+mkdir -p ~/.claude/skills/decision-paper
+cp skills/decision-paper/SKILL.md ~/.claude/skills/decision-paper/SKILL.md
+```
+
+Invoke `/decision-paper` or ask for a decision paper. It writes only the files you ask for and never invents a number: gaps stay visible as `[?: data needed]`.
+
+### Articulation Check
+
+A structure and language check for strategy papers, Board papers, exec emails, Architecture Briefs, decks and LinkedIn content. Applies Pyramid (Minto + SCQA), PAS, storytelling and plain-English rules, then returns a verdict, a rewritten top line and a findings table with severity. It is the final pass for Decision Paper.
+
+[Read the skill](skills/articulation-check/SKILL.md) · [Guide](docs/skills/articulation-check.md)
+
+```sh
+mkdir -p ~/.claude/skills/articulation-check
+cp skills/articulation-check/SKILL.md ~/.claude/skills/articulation-check/SKILL.md
+```
+
+Invoke `/articulation-check` on a draft. It does not rewrite the whole draft unless asked.
 
 ## Operating model
 
@@ -298,7 +324,7 @@ flowchart TB
 
 ### Multi-project engineering lifecycle
 
-The following is the intended future workflow; only GoodMorning, GoodNight, Handover, Weekend Sprint and Security Architect Review are currently implemented. Other commands shown are roadmap proposals.
+The following is the intended future workflow; only GoodMorning, GoodNight, Handover, Weekend Sprint, Security Architect Review, Decision Paper and Articulation Check are currently implemented. Other commands shown are roadmap proposals.
 
 ```mermaid
 flowchart TD
@@ -386,6 +412,13 @@ Keep project instructions, worklogs, decisions and credentials separate. Portfol
 | /risk-register | Maintain a prioritised risk register | P2 |
 | /cost-review | Review available AI and infrastructure usage data | P2 |
 
+### Writing and decisions
+
+| Skill | Purpose | Status |
+| --- | --- | --- |
+| [Decision Paper](skills/decision-paper/SKILL.md) | Frame, red-team and draft a paper that asks a senior reader to decide | Available |
+| [Articulation Check](skills/articulation-check/SKILL.md) | Check structure, story and language before a paper or post goes out | Available |
+
 ### Knowledge and continuous improvement
 
 | Skill | Purpose | Status |
@@ -419,6 +452,10 @@ HumbleClaudeSkills/
       SKILL.md
       references/
       schemas/
+    decision-paper/
+      SKILL.md
+    articulation-check/
+      SKILL.md
 ```
 
 Future skills may include scripts/, references/ and assets/ alongside SKILL.md. Keep each skill independently installable.
