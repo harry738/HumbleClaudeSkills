@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/parallel-plan/schemas/output.schema.json",
+  "title": "parallel-plan output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "parallel-plan" },
+    "status": { "type": "string", "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string" },
+    "result": {
+      "type": "object",
+      "required": ["base", "max_parallel", "items", "conflicts", "streams", "serial_lane", "deferred", "integration_owner", "merge_order"],
+      "properties": {
+        "base": {
+          "type": "object",
+          "required": ["branch", "sha"],
+          "properties": {
+            "branch": { "type": "string" },
+            "sha": { "type": ["string", "null"], "description": "Base commit the footprints were taken against; null when there is no git base" }
+          }
+        },
+        "max_parallel": { "type": "integer", "minimum": 1 },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "goal", "acceptance", "writes", "confidence"],
+            "properties": {
+              "id": { "type": "string" },
+              "goal": { "type": "string" },
+              "acceptance": { "type": "string" },
+              "writes": { "type": "array", "items": { "type": "string" } },
+              "reads": { "type": "array", "items": { "type": "string" } },
+              "hot_files": { "type": "array", "items": { "type": "string" } },
+              "depends_on": { "type": "array", "items": { "type": "string" } },
+              "confidence": { "type": "string", "enum": ["high", "medium", "low"] }
+            }
+          }
+        },
+        "conflicts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["a", "b", "kind"],
+            "properties": {
+              "a": { "type": "string" },
+              "b": { "type": "string" },
+              "kind": { "type": "string", "enum": ["write-write", "hot-file", "contract", "dependency", "unknown"] },
+              "paths": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "streams": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "wave", "items", "owned_paths", "branch", "worktree", "verify_command"],
+            "properties": {
+              "id": { "type": "string" },
+              "wave": { "type": "integer", "minimum": 1 },
+              "items": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+              "owned_paths": { "type": "array", "items": { "type": "string" } },
+              "branch": { "type": "string" },
+              "worktree": { "type": "boolean" },
+              "verify_command": { "type": "string" },
+              "after_streams": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "serial_lane": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "reason"],
+            "properties": {
+              "id": { "type": "string" },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "deferred": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "reason"],
+            "properties": {
+              "id": { "type": "string" },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "integration_owner": { "type": "string" },
+        "merge_order": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

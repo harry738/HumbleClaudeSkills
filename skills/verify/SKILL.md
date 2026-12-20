@@ -1,0 +1,214 @@
+---
+name: verify
+description: >-
+  Collect evidence against acceptance criteria: pin the exact commit under
+  test, give every criterion a check chosen before it runs, run it fresh,
+  record the command, exit code and what was actually seen, and mark each
+  criterion met, not met, inconclusive or not checked. Use when the user types
+  /verify, or says "verify this", "prove it works", "check it against the
+  acceptance criteria", "does the branch do what the spec says", "collect the
+  evidence", or after a build, a worker's output or a merge needs proving.
+  Read-only on code; it reports, it does not fix. Works in any project and
+  supports worker role in multi-agent runs.
+---
+
+# Verify — evidence for each acceptance criterion
+
+A passing suite is not proof that a criterion is met, and a claim in a PR or a
+worker's summary is not evidence. This skill turns each criterion into a check
+that could fail, runs it against one pinned commit, and records what was
+observed. It does not judge readiness (`/quality-gate`) or review the code
+(`/pr-review`); it supplies the evidence they rely on. It follows the
+[multi-agent contract](../../docs/multi-agent-contract.md).
+
+**Announce at start:** "I'm using the verify skill to check <N> criteria against <ref> at <short SHA>."
+
+## 0. Learn the conventions
+
+- Read the clock (`date`, or `Get-Date` in PowerShell). Every run is stamped with it.
+- Read `CLAUDE.md` / `AGENTS.md` / `README` for: the **test, typecheck, lint
+  and build commands**, how to start the app or service locally, which
+  **environment** checks may touch (never production unless the project says
+  so), test data or fixtures, and any rule about where evidence is filed.
+  Project rules win.
+- Artifacts go to `tasks/verify/<YYYY-MM-DD>-<slug>.md` unless the project keeps
+  them elsewhere. A worker writes only the path it was given.
+
+## 1. Pin the target
+
+- Target is one of: the current tree, a branch, a PR (`gh pr view <n> --json headRefName,headRefOid`),
+  a worktree path, or a merged scratch tree from `/integration-review`.
+- Record `git rev-parse HEAD` (or the ref's SHA) and `git branch --show-current`.
+  Evidence is valid only for that SHA; quote it beside every verdict.
+- A PR or branch target must be what is actually checked out: compare
+  `git rev-parse HEAD` with `headRefOid` (or `git rev-parse <branch>`). If they
+  differ, do not switch the user's checkout; verify in a scratch worktree at that
+  SHA (same approval as step 5; worker role: an assigned path, else `needs_lead`),
+  or return `blocked` naming the mismatch.
+- `git status --short` not empty: verify the tree as it is, but mark the target
+  `dirty: true` and say the result does not describe any commit.
+- If the head moves during the run, stop, re-pin, and re-run what ran before.
+
+## 2. Collect the criteria
+
+- Take them, in order, from: the user's or lead's list; a `/specify` or
+  `/build-plan` file or a `/delegate` packet under `tasks/`; the PR body or
+  linked issue (`gh pr view <n> --json body`, `gh issue view <n>`).
+- Number them `AC-01`, `AC-02`... and keep the source of each. Quote the
+  wording; do not soften or widen it.
+- Split a criterion that states two outcomes into two. A vague one ("fast",
+  "works on mobile") stays as written with verdict `inconclusive` and a note on
+  what number or behaviour would make it checkable.
+- No criteria anywhere: do not invent a bar. Return `blocked`, or in lead role
+  ask the user, and suggest `/specify`. You may list proposed criteria, marked
+  `source: "proposed"`, but they are not verified until the user accepts them.
+
+## 3. Choose a check per criterion — before running anything
+
+For each criterion write down the **method**, the **command or steps**, and the
+**expected result that means met**. Prefer the most direct authority:
+
+| Criterion is about | Check by | Not by |
+| --- | --- | --- |
+| Behaviour | Running it: a test, a CLI call, an HTTP request to a local server | A comment or docstring that says it does |
+| A test covering X | Reading the test's assertions and mocks, then running it | Its name, or that it passes |
+| Code being wired in | `git grep -n <symbol>` for the call site | The diff adding the function |
+| A file, setting or schema | Reading it at the pinned SHA (`git show <sha>:<path>`) | The working tree of another branch |
+| No regression | The full suite (or the module suite) at the SHA | The changed file's tests only |
+| Performance or size | A measurement with the number recorded | "Feels faster" |
+
+A UI or manual check you cannot perform is `not_checked`, with the steps a
+person would take. Never mark it met.
+
+## 4. Run the checks
+
+- Run each command fresh at the pinned SHA. A CI result or a worker's reported
+  run is recorded as `observed: false` with its source, never as your own.
+- Read the exit code directly, not through a pipe: bash `cmd; echo "exit=$?"`,
+  PowerShell `cmd; "exit=$LASTEXITCODE"`. Keep the output lines that decide the
+  verdict (counts, the assertion, the response body), not the whole log.
+- Record per run: command, working directory, exit code, observed excerpt, time.
+- A failure that looks environmental (port in use, DB down, missing secret):
+  record the run as `error`, say why, and do not count it as `not_met`. If no
+  run of that criterion succeeded, its verdict is `not_checked` with the cause.
+- Flaky? Re-run once. Record both runs; two different results is `inconclusive`.
+- Never edit code, tests, fixtures or config to make a check pass. A check that
+  needs a change is a finding, not a fix.
+
+## 5. Make sure the check could fail
+
+For each criterion marked met, confirm the evidence can tell met from not met:
+
+- The assertion actually tests the criterion's outcome (not a mock returning
+  the expected value, not a `skip`, not a matcher too loose to fail).
+- Where cheap and approved: run the same check at the base commit in a scratch
+  worktree (`git worktree add --detach <scratch> <base-sha>`, then
+  `git worktree remove <scratch>`). It should fail there if the criterion is new
+  behaviour. Worker role: only with an assigned scratch path, else `needs_lead`.
+
+## 6. Verdicts and report
+
+- `met`: an observed run or read matched the expected result, and step 5 found
+  no reason to doubt it. `not_met`: observed and it did not match.
+  `inconclusive`: vague criterion, flaky result, or the check cannot fail.
+  `not_checked`: no way to run it here; say what would.
+- Overall `status`: `ok` when every criterion has an observed verdict; `partial`
+  when any is `not_checked` or a source was unreachable; `blocked` when there is
+  no target, no criteria, or the checkout does not match the target;
+  `failed` when the checks could not run at all (no working checkout, the
+  toolchain will not start). `ok` says the work completed, not that every
+  criterion is met; `totals` carries that.
+- Hand-offs: the verdicts go to `/quality-gate`; a red CI job to `/ci-triage`;
+  a `not_met` back to the stream owner via `/delegate`; a worker's whole output
+  to `/agent-review`; spec-versus-code gaps to `/drift-check`.
+
+## Side effects
+
+- Runs the project's test, build and lint commands and may start a local server;
+  these can write build output, caches and test databases, and download packages.
+- `gh` calls read PR and issue data. Nothing is posted, labelled or approved.
+- Step 5 creates and removes one scratch worktree (lead-only unless assigned).
+- Lead role writes the report under `tasks/verify/`. No commits, no pushes.
+
+## Approval boundaries
+
+- Checks that reach anything outside the machine beyond read-only `gh` (a
+  staging or shared environment, a paid API, sending a message) need the user's
+  explicit yes. Production is out of scope unless the project says otherwise.
+- Creating the scratch worktree, or a check that resets or seeds a shared
+  database, needs a yes.
+- Never change code, merge, push, or comment on a PR to record a verdict.
+
+## Multi-agent use
+
+- **Worker:** given a target SHA, criteria and (optionally) a scratch path, do
+  steps 1-6 for those criteria and return one JSON object valid against
+  `schemas/output.schema.json`, no prose. Put approvals, shared-environment
+  checks and the report write in `needs_lead`.
+- **Lead:** pins the SHA, owns the criteria list, the approvals and the report.
+  Runs as a single agent for up to about five criteria that share one suite run.
+- **Unit of fan-out:** one criterion, or a group that one command decides. Read
+  and inspection checks share a checkout safely; checks that build, bind ports
+  or write a database each get `isolation: 'worktree'` or run one after another.
+- **Pipeline:** check then verify per criterion; no barrier until the lead
+  compiles the verdict table.
+- **Verify:** a second agent, given only each criterion's id, text, check
+  (method, steps, expected) and the recorded commands, never the first verdict,
+  observed excerpt or reasoning, re-runs the commands independently at the same
+  SHA, re-reads the assertion, and returns confirm or reject. A rejected `met`
+  becomes `inconclusive`.
+
+```js
+export const meta = { name: 'verify', description: 'Collect evidence against acceptance criteria', phases: [{ title: 'Check' }, { title: 'Confirm' }] }
+const { sha, criteria, schema } = args
+// Strip verdict, observed, runs[].excerpt and notes so the confirmer cannot be anchored
+const blind = cs => cs.map(c => ({ id: c.id, text: c.text, check: { method: c.check.method, steps: c.check.steps, expected: c.check.expected }, commands: c.runs.map(x => ({ command: x.command, cwd: x.cwd })) }))
+phase('Check')
+const results = (await pipeline(criteria,
+  c => agent(`role: worker. /verify criterion ${c.id} "${c.text}" at ${sha}. Steps 1-6, read-only on code.`,
+    { label: `check-${c.id}`, phase: 'Check', schema, isolation: c.writes ? 'worktree' : undefined }),
+  r => r && agent(`role: worker. You are the second verifier. Re-run each check independently at ${sha}; you are not told the first verdict, its observed output or its reasoning, so do not assume any. For each criterion return your own verdict (met, not_met, inconclusive or not_checked) from your own runs and re-read the assertion. Criteria and recorded commands: ${JSON.stringify(blind(r.result.criteria))}`,
+    { label: `confirm-${r.result.criteria.map(x => x.id).join('-')}`, phase: 'Confirm', schema, isolation: 'worktree' })
+)).filter(Boolean)
+// criteria items: { id, text, writes } — writes: true when the check builds, binds a port or writes a DB
+log(`${results.length}/${criteria.length} criteria checked and confirmed; lead compiles the report`)
+```
+
+## Output
+
+Lead role, markdown: **Target** (ref, SHA, dirty, time) · **Verdicts** table
+(id, criterion, verdict, check, exit code, observed) · **Not met** with the
+reproduce command · **Inconclusive / not checked** with what would settle it ·
+**Environment** · **Unverified** · **Needs you**.
+Worker role: the JSON in [schemas/output.schema.json](schemas/output.schema.json).
+
+## Failure handling
+
+- **No criteria or no target:** `status: blocked`, name the missing input.
+- **Test command unknown:** look for `package.json` scripts, `Makefile`,
+  `pyproject.toml`, CI workflow files; use what the CI runs and say so. If none,
+  mark behaviour criteria `not_checked`.
+- **`gh` missing or unauthenticated, CI unreachable:** verify locally, list the
+  unreachable sources in `unverified`, `status: partial`.
+- **Unexpected input** (a criterion about a different repo, a target that is
+  already on the base): say so, drop or flag it, carry on with the rest.
+
+## Examples
+
+- *Normal:* "/verify PR 42" → 4 criteria from the PR body; AC-01 and AC-02 met
+  (`pnpm test src/auth` exit 0, the new test fails at base); AC-03 not met
+  (`curl -s localhost:3000/health` lacks the `version` field); AC-04 "mobile
+  layout" not checked, steps listed.
+- *Missing context:* "prove it works" on a branch with no spec or PR → no
+  criteria found; ask for them, offer three proposed ones and `/specify`.
+- *Unexpected input:* criteria list names `AC-07`, which the spec does not
+  contain → list it in `unverified` as unknown (not in `criteria`), verify the
+  rest, `status: partial`.
+
+## Notes
+
+- **Never fabricate.** No exit code, count or output you did not see. A claimed
+  result stays a claim (`observed: false`).
+- Evidence expires when the SHA moves or a suite reads the clock; re-run rather
+  than reuse yesterday's green.
+- Stage nothing, commit nothing, in any role.

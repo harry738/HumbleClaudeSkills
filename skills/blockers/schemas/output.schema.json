@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/blockers/schemas/output.schema.json",
+  "title": "blockers output",
+  "type": "object",
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "blockers" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "required": ["as_of", "registry", "projects", "blockers", "decisions", "cycles", "ranking"],
+      "properties": {
+        "as_of": { "type": "string", "description": "System clock reading used for since/staleness, ISO 8601" },
+        "registry": { "type": ["string", "null"], "description": "Path of the project registry read, or null if none (current repository only)" },
+        "projects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "path", "reachable", "sources_read", "sources_skipped"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "path": { "type": "string" },
+              "reachable": { "type": "boolean" },
+              "sources_read": { "type": "array", "items": { "type": "string" } },
+              "sources_skipped": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "blockers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "kind", "title", "blocked_project", "blocked_item", "blocking_project", "blocking_item", "owner", "since", "status", "confidence", "unblock_action", "transitively_blocks", "evidence_refs"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[^/\\s]+/B[0-9]+$", "description": "<project>/B<n>, unique across workers" },
+              "kind": { "enum": ["dependency", "decision", "review", "external", "environment"] },
+              "title": { "type": "string", "minLength": 1 },
+              "blocked_project": { "type": "string", "minLength": 1 },
+              "blocked_item": { "type": "string", "description": "PR, issue, branch, task or goal that cannot move" },
+              "blocking_project": { "type": ["string", "null"], "description": "Registry name of the project it waits on, or null if not a registered project or unknown" },
+              "blocking_item": { "type": ["string", "null"] },
+              "owner": { "type": ["string", "null"], "description": "Who can clear it, only if a source names them" },
+              "since": { "type": ["string", "null"], "description": "Earliest dated evidence, ISO 8601 date" },
+              "status": { "enum": ["open", "possibly-resolved", "resolved"] },
+              "confidence": { "enum": ["high", "medium", "low"] },
+              "unblock_action": { "type": "string", "minLength": 1 },
+              "transitively_blocks": { "type": "integer", "minimum": 0 },
+              "evidence_refs": { "type": "array", "items": { "type": "string" }, "description": "Sources (file:line, PR/issue URL, command) backing this row" }
+            }
+          }
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "question", "options", "decider", "needed_by", "blocks", "source"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[^/\\s]+/D[0-9]+$" },
+              "question": { "type": "string", "minLength": 1 },
+              "options": { "type": "array", "items": { "type": "string" } },
+              "decider": { "type": ["string", "null"] },
+              "needed_by": { "type": ["string", "null"] },
+              "blocks": { "type": "array", "items": { "type": "string" }, "description": "Blocker ids this decision holds up" },
+              "source": { "type": "string" }
+            }
+          }
+        },
+        "cycles": {
+          "type": "array",
+          "items": { "type": "array", "items": { "type": "string" }, "minItems": 2 },
+          "description": "Each cycle as an ordered list of blocker ids; empty in per-project worker output"
+        },
+        "ranking": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Blocker ids, most urgent first; empty in per-project worker output"
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

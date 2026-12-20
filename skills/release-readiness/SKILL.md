@@ -1,0 +1,207 @@
+---
+name: release-readiness
+description: >-
+  Assess whether one exact release candidate (a commit SHA) is ready to ship,
+  without deploying, tagging or publishing anything. Checks candidate identity,
+  CI on that SHA, tests, version and changelog, migrations, config and env
+  changes, dependency changes, open release blockers, upstream evidence
+  (/verify, /quality-gate) and the rollback path, then gives a GO, GO WITH
+  CONDITIONS, NO-GO or UNKNOWN verdict with evidence for every criterion. Use
+  when the user types /release-readiness, or says "are we ready to release",
+  "can we ship this", "release check", "go/no-go for v1.4", "is main
+  releasable". Read-only by default. Works in any project and supports worker
+  role in multi-agent runs.
+---
+
+# Release readiness — is this exact SHA safe to ship?
+
+A release decision is about one commit, not a branch name that keeps moving.
+This skill pins the candidate SHA, checks it against a fixed list of criteria,
+records what was observed versus what was only claimed, and returns a verdict
+the user can act on. It never deploys, tags, bumps a version or publishes: the
+release itself stays with the user. It follows the
+[multi-agent contract](../../docs/multi-agent-contract.md).
+
+**Announce at start:** "I'm using the release-readiness skill to assess <candidate> against <previous release>."
+
+## 0. Learn the conventions
+
+- Read the clock (`date`, or `Get-Date` in PowerShell). Freeze windows and the report are filed under it.
+- Read `CLAUDE.md` / `AGENTS.md` / `README` / `RELEASING.md` / `CONTRIBUTING.md`
+  for: the **release branch** and **tag scheme**, where the **version** lives
+  (manifest, `git describe`, a VERSION file), the **changelog** path and format,
+  **required checks**, the **test, typecheck and lint commands**, **migration**
+  folder, **settings / env registry**, **deploy or freeze windows**, and any
+  **hard stops** (for example a production flag that must stay off). Project rules
+  override every default below, including the criteria list.
+- Artifacts go to `tasks/release-readiness/<YYYY-MM-DD>-<version-or-sha7>.md`
+  unless the project keeps them elsewhere. A worker writes only the path it was given.
+
+## 1. Pin the candidate and the previous release
+
+- Lead only: `git fetch --tags --prune origin` so refs and tags are current.
+  Workers do not fetch (parallel fetches in one checkout race on ref locks);
+  they use the SHA and previous release the lead passed them.
+- Candidate: the ref the user named, else the release branch head. Record
+  `git rev-parse <ref>`. Every verdict holds only for that SHA; quote it.
+- Previous release: `git describe --tags --abbrev=0 <sha>^` (or the project's
+  scheme). None found: range is the whole history; say so.
+- Identity checks: candidate is on the release branch
+  (`git merge-base --is-ancestor <sha> origin/<release-branch>`, exit 0), exists
+  on the remote, not only locally (`git branch -r --contains <sha>` prints at
+  least one `origin/` branch), and the intended tag is free locally and remotely
+  (`git rev-parse -q --verify refs/tags/<tag>` exits non-zero, and
+  `git ls-remote --exit-code --tags origin refs/tags/<tag>` exits 2).
+
+## 2. Scope the change set
+
+- `git log --oneline <prev>..<sha>` and `git diff --stat <prev>..<sha>`.
+- From `git diff --name-status <prev>..<sha>` pick out: new or edited
+  **migrations**, **env / settings / feature-flag** additions, **lockfile and
+  manifest** changes (note major-version jumps), removed or renamed **public API**
+  (exports, routes, CLI flags, schema fields) and **CI or build config**.
+- Each of these is a breaking-change candidate until its criterion clears it.
+
+## 3. Check each criterion
+
+Give each one a verdict `pass | fail | unknown | waived | n/a`, mark whether you
+**observed** it yourself, and cite the source. Blocking criteria are marked (B).
+
+| Id | Criterion | How |
+| --- | --- | --- |
+| RR-01 (B) | Candidate identity | Step 1 results |
+| RR-02 (B) | CI green on this SHA | `gh run list --commit <sha> --json name,status,conclusion`, or `gh api repos/{owner}/{repo}/commits/<sha>/check-runs`. A green run on another SHA does not count |
+| RR-03 (B) | Tests pass at this SHA | Run the project's test command only if `HEAD` equals the SHA and `git status --short` is empty; otherwise rely on RR-02 and put a scratch-worktree run in `needs_lead`. Read the exit code directly (`$?` / `$LASTEXITCODE`), not through a pipe |
+| RR-04 | Version and changelog | Version source matches the intended version; changelog has an entry covering the user-visible commits in the range |
+| RR-05 (B) | Migrations safe | Ordered, unique numbering; a down path or a written forward-only reason; no destructive step without a backup note |
+| RR-06 (B) | Config and env | Every new key has a default, is documented (for example `.env.example`) and risky features ship off |
+| RR-07 | Dependencies | Major bumps named; run the project's audit command (`npm audit`, `pnpm audit`, `pip-audit`) only if installed. Unavailable = `unknown`, not `pass` |
+| RR-08 (B) | No open release blockers | `gh issue list --label <blocker-label> --state open`, `gh issue list --milestone <milestone> --state open`, `gh pr list --base <release-branch> --state open`; added lines in `git diff -U0 <prev>..<sha>` that contain `TODO` or `FIXME` |
+| RR-09 | Upstream evidence | `/verify`, `/quality-gate`, `/security-architect-review` reports under `tasks/` that name this SHA. A report for an older SHA is `unknown` |
+| RR-10 (B) | Rollback path | Previous release identifiable and redeployable; migrations reversible or flagged; rollback steps written somewhere the user can find |
+| RR-11 | Window and freeze | Project deploy windows, freezes, required sign-offs from step 0 |
+
+Mark `n/a` only with a reason (for example "no migrations in range").
+`waived` needs a waiver from the user or a written project rule; quote it.
+
+## 4. Verdict
+
+- **NO-GO:** any blocking criterion is `fail`.
+- **UNKNOWN:** no `fail`, but a blocking criterion is `unknown`.
+- **GO WITH CONDITIONS:** every blocking criterion is `pass`, `n/a` or `waived`;
+  some non-blocking ones `fail` or are `unknown`. List each condition as an
+  action with an owner.
+- **GO:** every criterion `pass`, `n/a` or `waived`.
+- Never round up. Two `unknown`s are not one `pass`.
+
+## 5. Report and hand-offs
+
+- Write the report (lead role). Name the SHA in the title and every verdict.
+- Hand-offs: red or queued CI → `/ci-triage`; missing evidence → `/verify` then
+  `/quality-gate`; spec versus code gaps → `/drift-check`; stale changelog or docs
+  → `/documentation-sync`; a waiver → `/decision-log`; a known risk shipped on
+  purpose → `/risk-register`. The release itself is the user's action.
+
+## Side effects
+
+- `git fetch --tags --prune origin` updates remote-tracking refs and tags; no branch moves.
+- `gh` calls read runs, checks, issues and PRs. Nothing is posted, labelled or re-run.
+- RR-03 may run the project's test command (writes build and cache output); RR-07
+  may call an audit service over the network. Both are named in the report.
+- Lead role writes one report under `tasks/release-readiness/`. Workers write
+  only their assigned path.
+
+## Approval boundaries
+
+- Never deploy, tag, create a GitHub release, bump a version, merge, push, or
+  re-run CI, in any role. A verdict is advice.
+- A scratch worktree to test a SHA that is not checked out needs the user's yes
+  (or `/worktree-manager`).
+- Waiving a criterion is the user's call; record the exact wording.
+- A project hard stop met during the check (for example a production flag set in
+  the candidate) is reported as `fail` and raised to the user, never worked around.
+
+## Multi-agent use
+
+- **Worker:** given a candidate SHA, the previous release and a set of criterion
+  ids, check only those, return one JSON object valid against
+  `schemas/output.schema.json`, no prose, with `verdict: "not_assessed"` unless it
+  was given every criterion. Sections outside its criteria stay empty (`[]`, or
+  `reversible: "unknown"` with `plan: "not assessed"`). Scratch-worktree runs,
+  waivers, questions for the user and the report write go in `needs_lead`.
+- **Lead:** pins the SHA once (step 1) and passes it to every worker so all
+  checks see the same tree; owns the verdict, waivers and the report.
+- **Runs as a single agent** for one component and a modest range: the checks
+  are quick reads. Fan out when the release spans several components or the
+  range is large.
+- **Unit of fan-out:** one criterion group (CI + tests; migrations + config;
+  dependencies; blockers + upstream evidence), or one component. Pipeline:
+  each group's results are useful as they arrive.
+- **Verify:** a second agent re-checks each group's blocking `pass` and `fail`
+  claims at the pinned SHA from their cited sources, as the next pipeline stage.
+  A disputed claim, or one whose verifier failed, counts as `unknown`.
+- **Barrier:** only the verdict (step 4), which needs every criterion.
+
+```js
+export const meta = { name: 'release-readiness', description: 'Assess release readiness without deploying', phases: [{ title: 'Check' }, { title: 'Verify' }, { title: 'Verdict' }] }
+const { sha, prev, groups, schema } = args
+const claims = p => p.result.criteria.filter(c => c.blocking && (c.verdict === 'pass' || c.verdict === 'fail'))
+phase('Check')
+const done = (await pipeline(groups,
+  g => agent(`role: worker. /release-readiness step 3 for criteria ${g.ids.join(', ')} only. Candidate ${sha}, previous ${prev}. Do not fetch. Read-only.`,
+    { label: `check-${g.name}`, phase: 'Check', schema }),
+  async p => {
+    if (!p) return null
+    const todo = claims(p)
+    const v = todo.length ? await agent(
+      `role: worker. Independently re-check at ${sha}, from each cited source, these /release-readiness claims; return your own verdicts: ${JSON.stringify(todo)}`,
+      { label: `verify-${todo.map(c => c.id).join('-')}`, phase: 'Verify', schema }) : null
+    return { p, v }
+  })).filter(Boolean)
+phase('Verdict')
+const disputed = done.flatMap(({ p, v }) => claims(p).filter(c => {
+  const r = v && v.result.criteria.find(x => x.id === c.id)
+  return !r || r.verdict !== c.verdict
+}).map(c => c.id))
+log(`${done.length} groups back; disputed or unverified: ${disputed.join(', ') || 'none'}. Lead treats those as unknown, applies step 4, writes the report`)
+```
+
+## Output
+
+Lead role, markdown: **Candidate** (ref, SHA, previous release, range, commit
+count) · **Verdict** with one-line reason · **Criteria** table (id, criterion,
+verdict, observed, source) · **Breaking-change candidates** · **Conditions**
+(action, owner) · **Rollback** · **Unverified** · **Needs you** · **Hand-offs**.
+Worker role: the JSON in [schemas/output.schema.json](schemas/output.schema.json).
+
+## Failure handling
+
+- **No candidate named and no release branch found:** `status: blocked`; show
+  the recent tags and branches found and ask which to assess (worker: put the
+  question in `needs_lead`, never ask the user).
+- **`gh` absent, unauthenticated, or a non-GitHub host:** RR-02 and RR-08 become
+  `unknown` with the reason; check the CI provider's UI or CLI only if the user
+  names one. `status: partial`; the verdict cannot be GO.
+- **Candidate moved during the check** (`git rev-parse` differs from step 1):
+  stop, report the old and new SHA (`status: blocked`); the lead asks whether to
+  re-run on the new one.
+- **Unexpected input** (a branch with uncommitted work, a SHA not on the release
+  branch, a tag that already exists): report it as an RR-01 `fail`, not a guess.
+
+## Examples
+
+- *Normal:* "/release-readiness v2.3.0" → candidate `origin/main` @ `a1b2c3d`,
+  41 commits since `v2.2.4`; CI green on that SHA, one new migration without a
+  down path (RR-05 fail) → **NO-GO**, hand-off: write the down path or a
+  forward-only note.
+- *Missing context:* "can we ship?" in a repo with no tags and no `gh` → range is
+  full history, RR-02 `unknown` → **UNKNOWN**, with the exact checks to run.
+- *Unexpected input:* "check feature/x for release" where `feature/x` is not on
+  `main` → RR-01 `fail`, **NO-GO**; suggest `/integration-review` and a merge first.
+
+## Notes
+
+- **Never fabricate.** A CI result you read is `observed: false` for tests you
+  did not run; say whose run it was. No evidence is `unknown`, never `pass`.
+- Verdicts expire when the SHA changes. Quote it beside every GO.
+- Do not fix what you find here. Fixes go to their owners through the hand-offs.

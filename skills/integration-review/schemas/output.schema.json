@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/integration-review/schemas/output.schema.json",
+  "title": "integration-review output",
+  "type": "object",
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "integration-review" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "required": ["base", "streams", "conflicts", "clean_pairs", "merge_order", "integration_run"],
+      "properties": {
+        "base": {
+          "type": "object",
+          "required": ["ref", "sha"],
+          "properties": {
+            "ref": { "type": "string", "minLength": 1 },
+            "sha": { "type": "string", "minLength": 1 }
+          }
+        },
+        "streams": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "ref", "head_sha", "source", "files_changed"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "ref": { "type": "string", "minLength": 1 },
+              "head_sha": { "type": "string" },
+              "source": { "enum": ["branch", "worktree", "pr", "plan", "user"] },
+              "state": { "enum": ["active", "merged", "dirty", "stale"], "description": "merged = already an ancestor of base; dirty = uncommitted work, not compared; stale = head moved during the review" },
+              "files_changed": { "type": "array", "items": { "type": "string" } },
+              "removed_identifiers": { "type": "array", "items": { "type": "string" } },
+              "hotspots": { "type": "array", "items": { "type": "string" } },
+              "alone_result": {
+                "type": "object",
+                "required": ["result", "observed"],
+                "properties": {
+                  "result": { "enum": ["pass", "fail", "unknown"] },
+                  "observed": { "type": "boolean", "description": "true only if this agent saw the run; false if reported by CI or another agent" },
+                  "source": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "conflicts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "kind", "severity", "streams", "files", "detail", "reproduce", "recommendation"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^IC-[0-9]{3,}$" },
+              "kind": { "enum": ["textual", "semantic", "hotspot", "overlap", "duplicate", "combined-red", "base-mismatch"] },
+              "severity": { "enum": ["blocking", "review", "info"] },
+              "streams": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+              "files": { "type": "array", "items": { "type": "string" } },
+              "detail": { "type": "string", "minLength": 1 },
+              "reproduce": { "type": "string", "minLength": 1 },
+              "recommendation": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "clean_pairs": {
+          "type": "array",
+          "items": { "type": "array", "items": { "type": "string" }, "minItems": 2, "maxItems": 2 }
+        },
+        "merge_order": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["stream", "reason"],
+            "properties": {
+              "stream": { "type": "string" },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "integration_run": {
+          "type": "object",
+          "required": ["result"],
+          "properties": {
+            "result": { "enum": ["pass", "fail", "error", "not_run"] },
+            "order": { "type": "array", "items": { "type": "string" } },
+            "command": { "type": "string" },
+            "exit_code": { "type": ["integer", "null"] },
+            "failing": { "type": "array", "items": { "type": "string" } },
+            "note": { "type": "string" }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

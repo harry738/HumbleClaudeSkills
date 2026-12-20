@@ -1,0 +1,76 @@
+# Drift Check
+
+[Skills guide](README.md) · [Skill file](../../skills/drift-check/SKILL.md) · [Multi-agent contract](../multi-agent-contract.md)
+
+## At a glance
+
+| | |
+| --- | --- |
+| **Command** | `/drift-check <spec>`, or "does the code still match the spec?" |
+| **Purpose** | Check every clause of one spec against the code, both ways: what the spec says that the code does not, and what the code does that the spec never says |
+| **Changes** | Nothing by default. Saves a report under `tasks/drift-check/` only if you agree |
+| **Stops when** | No spec is named or found, or the input is not a spec. It asks which document to use |
+| **Never** | Edits the spec, the code or the tests, or decides on its own which side is wrong |
+| **Pairs with** | [Roadmap](roadmap.md) checks commitments, not behaviour · [Specify](specify.md) rewrites vague clauses · [Documentation Sync](documentation-sync.md) applies approved spec edits · [Decision Log](decision-log.md) records the owner's ruling |
+| **Multi-agent role** | Lead splits the spec by section; read-only workers check clauses; a second worker re-reads every cited line |
+
+## The steps
+
+```mermaid
+flowchart TD
+    A["0 · Clock + conventions<br/>spec location, owner, test command"] --> B{"One spec named?"}
+    B -->|No| X(["Blocked: list candidates, ask"])
+    B -->|Yes| C["1 · Fix the snapshot<br/>spec + code at origin/main, record SHA"]
+    C --> D["2 · Extract clauses<br/>behaviour · interface · default · constraint · error"]
+    D --> E["3 · Locate the code per clause<br/>git grep · caller · test and its mocks"]
+    E --> F["4 · Classify<br/>match · divergent · missing · partial"]
+    F --> G["Undocumented behaviour<br/>in the modules the spec covers"]
+    G --> H["Fix side per gap<br/>code · spec · owner decides"]
+    H --> I["5 · Report, worst drift first"]
+    classDef gov fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef gate fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef stop fill:#fde8e8,stroke:#dc2626,color:#7f1d1d
+    class A,C,D,E,F,G,H,I gov
+    class B gate
+    class X stop
+```
+
+## Verdicts
+
+| Verdict | Means |
+| --- | --- |
+| Match | The code does what the clause says, wired and tested |
+| Divergent | The code does something different: another value, field, order or error |
+| Missing | No implementation for the clause |
+| Partial | Some cases only, or behind a switch that is off |
+| Untestable | The clause is too vague to check |
+| Unverifiable | A source it needed, such as live config, was out of reach |
+
+## In a multi-agent run
+
+- The lead reads the spec and the code once at a fixed SHA and gives each
+  worker one section (10-25 clauses), that SHA and the module paths.
+- Each section moves through check, then verify, as soon as it is ready. The
+  verifier re-reads every cited `file:line` behind a `divergent` or `missing`
+  verdict and downgrades anything it cannot reproduce.
+- Undocumented behaviour is found once, after all sections are merged (by the
+  lead or one merge-step agent), because that needs every clause. Workers
+  never fetch; they all read the one SHA the lead recorded. Only the lead can
+  save the report or, with your approval, open the fix.
+- Workers are read-only, so they share the checkout and need no worktrees.
+- Under about 25 clauses it runs as a single agent.
+
+## Install
+
+```sh
+mkdir -p ~/.claude/skills/drift-check
+cp -r skills/drift-check/. ~/.claude/skills/drift-check/
+```
+
+Windows PowerShell:
+
+```powershell
+$target = Join-Path $HOME '.claude/skills/drift-check'
+New-Item -ItemType Directory -Force -Path $target | Out-Null
+Copy-Item -Recurse skills/drift-check/* $target
+```

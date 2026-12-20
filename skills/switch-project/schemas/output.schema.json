@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "switch-project output",
+  "type": "object",
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "switch-project" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "required": ["from_project", "to_project", "move_instructions"],
+      "properties": {
+        "from_project": {
+          "type": ["object", "null"],
+          "description": "The project being parked; null when this run only prepared the target.",
+          "required": ["name", "path", "branch", "head", "dirty_files", "unpushed_commits", "uncommitted_handling", "task", "next_step", "open_threads", "checkpoint_path"],
+          "properties": {
+            "name": { "type": "string" },
+            "path": { "type": "string" },
+            "branch": { "type": ["string", "null"] },
+            "head": { "type": ["string", "null"] },
+            "dirty_files": { "type": "array", "items": { "type": "string" } },
+            "stash_refs": { "type": "array", "items": { "type": "string" } },
+            "unpushed_commits": { "type": "array", "items": { "type": "string" } },
+            "uncommitted_handling": { "enum": ["none", "left-in-place", "wip-commit", "stashed", "awaiting-lead"] },
+            "pr": { "type": ["string", "null"] },
+            "session_processes": { "type": "array", "items": { "type": "string" } },
+            "task": { "type": "string" },
+            "next_step": { "type": "string" },
+            "open_threads": { "type": "array", "items": { "type": "string" } },
+            "last_test": {
+              "type": ["object", "null"],
+              "required": ["command", "exit_code"],
+              "properties": {
+                "command": { "type": "string" },
+                "exit_code": { "type": ["integer", "null"] }
+              }
+            },
+            "checkpoint_path": { "type": ["string", "null"] }
+          }
+        },
+        "to_project": {
+          "type": ["object", "null"],
+          "description": "The project being entered; null when this run only parked the current one.",
+          "required": ["name", "path", "branch", "head", "dirty_files", "checkpoint_path", "checkpoint_stale", "commits_since_checkpoint", "instructions_read", "test_command", "first_action", "blockers"],
+          "properties": {
+            "name": { "type": "string" },
+            "path": { "type": "string" },
+            "branch": { "type": ["string", "null"] },
+            "head": { "type": ["string", "null"] },
+            "dirty_files": { "type": "array", "items": { "type": "string" } },
+            "ahead_behind": { "type": ["string", "null"] },
+            "checkpoint_path": { "type": ["string", "null"] },
+            "checkpoint_stale": { "type": ["boolean", "null"] },
+            "commits_since_checkpoint": { "type": "array", "items": { "type": "string" } },
+            "instructions_read": { "type": "array", "items": { "type": "string" } },
+            "test_command": { "type": ["string", "null"] },
+            "open_prs": { "type": "array", "items": { "type": "string" } },
+            "failing_checks": { "type": "array", "items": { "type": "string" } },
+            "first_action": { "type": "string" },
+            "blockers": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "move_instructions": { "type": "string" }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

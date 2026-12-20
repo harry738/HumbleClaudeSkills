@@ -1,0 +1,209 @@
+---
+name: build-plan
+description: >-
+  Turn one specified work item into ordered implementation steps, each with the
+  files it changes, the test written first, the command that proves it, and
+  what "done" looks like. Use when the user types "/build-plan", or says "plan
+  the build", "how should we implement this", "break this into steps", "write
+  the implementation plan", "what's the test plan for this", or hands over a
+  spec or issue before coding starts. Grounds every step in the code (real
+  paths, real symbols, the project's own test command), maps each acceptance
+  criterion to the step that proves it, and adds rollback and risk notes.
+  Read-only apart from the plan file. Works in any project and runs as a worker
+  in multi-agent runs, returning the plan as JSON.
+---
+
+# Build Plan — implementation steps and verification criteria
+
+A build plan is the bridge between a spec and a diff. Each step is small enough
+to build and verify on its own, names the files it touches, and ends in a
+command whose output proves it worked. Every acceptance criterion maps to at
+least one step's check; a criterion with no check is a gap, not a detail.
+Contract: [multi-agent contract](../../docs/multi-agent-contract.md).
+
+This skill plans **one work item**. Splitting many items across agents is
+`/parallel-plan`; turning vague requirements into acceptance criteria is
+`/specify`; collecting evidence after the build is `/verify`.
+
+**Announce at start:** "I'm using the build-plan skill to plan the implementation and its checks."
+
+## 0. Learn the conventions
+
+- Read the clock (`date` / `Get-Date`); the plan file is named by it.
+- Read the project's instructions (`CLAUDE.md` / `AGENTS.md` / `README`) and
+  memory for: **test, typecheck and lint commands** (and how to run one file),
+  test-first or other development rules, commit and branch conventions,
+  **hard stops** (production flags, security controls, risk limits), files the
+  project treats as owner-only, and where plans live. Project rules win.
+- Plan files go to `tasks/build-plan/<YYYY-MM-DD>-<item-id>.md` unless the
+  project has its own place for plans.
+
+## 1. Pin the input
+
+- Sources, in order: the spec or item the user/lead passed in; a `/specify`
+  output; the issue (`gh issue view <n> --json title,body,labels,comments` if
+  GitHub and `gh` are available); a roadmap row or `tasks/` file.
+- Extract the **goal**, the **acceptance criteria** (numbered `AC1..n`), the
+  explicit **out of scope**, and any constraint (deadline, flag, compatibility).
+- No testable acceptance criteria: stop and hand to `/specify`. Do not invent
+  criteria and plan against them.
+- Record the base: branch from `git rev-parse --abbrev-ref HEAD`, SHA from
+  `git rev-parse HEAD` (or `git rev-parse origin/<branch>` when planning against
+  the remote tip). Lead: run `git fetch --all --prune` first. Worker: use the
+  base the lead handed over and do not fetch (parallel fetches in one repository
+  contend for the same ref locks). Paths and line numbers are only valid for it.
+
+## 2. Survey the code (read-only)
+
+- Find what already exists: `git grep -n <symbol|route|setting>`,
+  `git ls-files <dir>`, the tests beside each file. A plan that rebuilds an
+  existing helper is wrong; reuse it and say where it lives.
+- For each file the change must touch, note the **entry point** (who calls it:
+  `git grep -n <function>`), the **tests that cover it**, and any **hot file**
+  (migration directory, lockfile, registry, generated code, snapshots).
+- `git log --oneline -n 20 -- <path>` on the main files: recent churn, and how
+  similar changes were done before. Copy that shape.
+- Run the baseline once if it is cheap (the project's test command, or the one
+  file's tests). Record the exit code read directly, not through a pipe. A red
+  baseline goes in `risks` and the plan's first step is to understand it.
+  Worker in a fan-out: skip it unless told to run it (concurrent suites in one
+  checkout collide on caches, ports and test databases); record
+  `baseline.ran: false` and let the lead run it once per base.
+
+## 3. Write the steps
+
+Order them so each leaves the tree green and could be committed alone:
+
+1. Contracts first (types, schema, interface), then logic, then wiring
+   (routes, UI, config), then docs. Migrations get their own step.
+2. Per step: **id** (`S1..n`), **change** (one sentence, imperative),
+   **files** (create/modify/delete, real paths), **test first** (the test name
+   and what it asserts, or "none — reason"), **verify** (the exact command,
+   e.g. `pnpm vitest run src/billing/invoice.test.ts`, `pytest tests/test_x.py -q`,
+   `go test ./pkg/x -run TestY`), **expected** (what passing output shows),
+   **covers** (which `AC` ids), **depends_on**.
+3. Keep steps small: roughly one commit, under a few hundred changed lines. A
+   step that touches more than one subsystem is two steps.
+4. Anything behind a hard stop (enabling a production flag, weakening a check,
+   raising a limit) is not a step. List it under `needs_approval` with who
+   decides.
+5. Add **rollback** per risky step (revert the commit, flag off, down-migration)
+   and **risks** for the item (unknowns, missing tests, shared files).
+
+## 4. Check the plan against itself
+
+- **Traceability:** every `AC` is covered by at least one step's `verify`. List
+  uncovered criteria as gaps; fix them or flag them.
+- **Commands exist:** each verify command uses a runner the project has
+  (`package.json` scripts, `pyproject.toml`, `Makefile`, `go.mod`). A test file
+  that does not exist yet is fine only if an earlier step creates it.
+- **Paths exist:** each "modify" path is in `git ls-files`; each "create" path
+  is not.
+- **Scope:** no step touches an out-of-scope item or a file no criterion needs.
+- **Final check:** the last step runs the full suite (test + typecheck + lint)
+  and states the end-to-end check a human or `/verify` will run.
+
+## 5. Write and hand off
+
+- Lead: write the plan file, print the summary, and ask whether to build. The
+  build itself follows the project's workflow; `/verify` collects evidence
+  against the same `AC` ids afterwards.
+- Worker: return the JSON only (see Output); write nothing unless given a path.
+
+## Side effects
+
+- `git fetch --all --prune` (remote-tracking refs only) — lead only.
+- `gh issue view` (read-only, if installed and authenticated) and one baseline
+  test run (local, may write build caches) — either role, but a fan-out worker
+  skips the baseline unless told otherwise.
+- Writes the plan file — **lead only**, or a worker's assigned output path.
+- No code edits, branches, commits or pushes.
+
+## Approval boundaries
+
+- The plan is a proposal. Starting the build needs the user's go.
+- Ask before planning anything past a hard stop; list it in `needs_approval`.
+- Ask before narrowing or widening scope relative to the spec; propose, don't impose.
+- Skip the baseline run and say so if the project marks the suite as slow,
+  costly or dependent on live services.
+
+## Multi-agent use
+
+- **Worker:** given one item (and maybe an output path), run steps 1–4
+  read-only and return one JSON object. Never ask the user; missing criteria,
+  hard-stop steps and scope questions go in `needs_lead`.
+- **Lead:** owns the plan files, the build decision and the hand-off.
+- **Unit of fan-out:** one work item per worker. Planning is read-only, so no
+  worktrees are needed; give each worker a distinct output path keyed by item id.
+- **Pipeline, not barrier:** each plan stands alone, so it goes straight to its
+  challenger. Cross-item overlap is `/parallel-plan`'s job, not this skill's.
+- **Verify step:** a second, independent agent gets the plan and the spec and
+  tries to break it: an `AC` with no real check, a verify command that does not
+  exist, a "modify" path that is missing, a step that cannot stay green alone.
+  Any defect returns the plan to step 3.
+
+```js
+export const meta = { name: 'build-plan', description: 'Plan each item, then challenge each plan', phases: [{ title: 'Plan' }, { title: 'Challenge' }] }
+const CHALLENGE = { type: 'object', required: ['item_id', 'defects'], properties: {
+  item_id: { type: 'string' }, defects: { type: 'array', items: { type: 'string' } } } }
+const results = await pipeline(args.items,
+  it => agent(`role: worker. /build-plan steps 1-4, read-only, for item ${it.id}: ${it.spec}. Base ${args.base} (do not fetch; skip the baseline run).`,
+    { label: `plan ${it.id}`, phase: 'Plan', schema: args.planSchema }).then(plan => ({ it, plan })),
+  ({ it, plan }) => plan && agent(`role: worker. Challenge this build plan against its spec. Check every AC in the spec maps to a real verify command, every modify path exists (git ls-files), every step stays green alone. Spec: ${it.spec}\nPlan: ${JSON.stringify(plan.result)}`,
+    { label: `challenge ${it.id}`, phase: 'Challenge', schema: CHALLENGE }).then(c => ({ it, plan, c })))
+const done = results.filter(Boolean)
+done.forEach(r => log(`${r.it.id}: ${r.c ? r.c.defects.length : '?'} defects`))
+return done
+```
+
+`args.planSchema` is the contents of `schemas/output.schema.json`.
+
+## Output
+
+Lead renders markdown in this shape:
+
+```markdown
+## Build plan — <item id>: <goal> · base <branch>@<sha7> · <date>
+Acceptance: AC1 <text> · AC2 <text> · Out of scope: <list>
+| Step | Change | Files | Test first | Verify | Covers | Depends |
+Traceability: AC1 → S2, S4 · AC2 → S3 · Gaps: <none | list>
+Rollback: <per risky step> · Risks: <list> · Needs approval: <list>
+Final check: <full suite command> + <end-to-end check for /verify>
+```
+
+Worker returns one object valid against
+[`schemas/output.schema.json`](schemas/output.schema.json), with no prose
+around it. When `blocked` (for example no acceptance criteria), still return
+every `result` field: empty `steps`, `traceability` and `acceptance`, and the
+reason in `gaps` and `needs_lead`.
+
+## Failure handling
+
+- **No acceptance criteria:** `blocked`; hand to `/specify` (lead) or
+  `needs_lead` (worker).
+- **Issue tracker or spec file unreachable:** plan from what was passed in,
+  `partial`, name the source in `unverified`.
+- **No test command found:** write steps with `verify` as manual checks, mark
+  them `manual`, and list "no automated test runner" in `risks`.
+- **Not a git repo:** skip fetch and history; paths come from the filesystem
+  and confidence drops; say so.
+- **Item is really several items:** propose a split and suggest `/parallel-plan`.
+
+## Examples
+
+- *"/build-plan issue 52"* — AC1 "invoice total includes VAT", AC2 "VAT rate
+  read from settings". S1 add `vatRate` to the settings schema + test; S2
+  compute VAT in `invoice.ts` + test; S3 render in the invoice view; S4 full
+  suite. AC1 → S2, AC2 → S1, S2.
+- *Missing context:* "plan the build", no item and no spec found — nothing to
+  plan; ask which item, or run `/specify` first.
+- *Unexpected input:* the spec says "turn on live payments" — that is a hard
+  stop, so it goes to `needs_approval`; the plan stops at the flag-off build.
+
+## Notes
+
+- **Never fabricate.** A path, symbol or command you did not find is marked as
+  assumed in `unverified`. A baseline you did not run is not "green".
+- **A step without a check is a wish.** If you cannot say what output proves it,
+  the step is not ready.
+- A plan is valid for one base SHA. If the base moves, re-run step 2.

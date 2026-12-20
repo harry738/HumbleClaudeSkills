@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/verify/schemas/output.schema.json",
+  "title": "verify output",
+  "type": "object",
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "verify" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "required": ["target", "criteria", "totals"],
+      "properties": {
+        "target": {
+          "type": "object",
+          "required": ["ref", "sha", "dirty", "checked_at"],
+          "properties": {
+            "ref": { "type": "string", "minLength": 1 },
+            "sha": { "type": "string" },
+            "dirty": { "type": "boolean" },
+            "kind": { "enum": ["tree", "branch", "pr", "worktree", "scratch-merge"] },
+            "checked_at": { "type": "string", "description": "System clock time the runs started" }
+          }
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "text", "source", "check", "verdict", "runs"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^AC-[0-9]{2,}$" },
+              "text": { "type": "string", "minLength": 1 },
+              "source": { "type": "string", "description": "Where the criterion came from: user, spec path, PR body, issue, or 'proposed'" },
+              "check": {
+                "type": "object",
+                "required": ["method", "steps", "expected"],
+                "properties": {
+                  "method": { "enum": ["test", "command", "http", "inspection", "measurement", "manual"] },
+                  "steps": { "type": "string", "minLength": 1 },
+                  "expected": { "type": "string", "minLength": 1, "description": "The result that means met, written before running" }
+                }
+              },
+              "verdict": { "enum": ["met", "not_met", "inconclusive", "not_checked"] },
+              "runs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["command", "result", "observed"],
+                  "properties": {
+                    "command": { "type": "string", "minLength": 1 },
+                    "cwd": { "type": "string" },
+                    "exit_code": { "type": ["integer", "null"] },
+                    "result": { "enum": ["pass", "fail", "error"] },
+                    "observed": { "type": "boolean", "description": "true only if this agent saw the run; false if reported by CI or another agent" },
+                    "excerpt": { "type": "string" },
+                    "at": { "type": "string" },
+                    "source": { "type": "string" }
+                  }
+                }
+              },
+              "can_fail": {
+                "type": "object",
+                "required": ["checked"],
+                "properties": {
+                  "checked": { "type": "boolean" },
+                  "how": { "type": "string", "description": "Assertion read, or base-commit run and its result" }
+                }
+              },
+              "notes": { "type": "string" }
+            }
+          }
+        },
+        "totals": {
+          "type": "object",
+          "required": ["met", "not_met", "inconclusive", "not_checked"],
+          "properties": {
+            "met": { "type": "integer", "minimum": 0 },
+            "not_met": { "type": "integer", "minimum": 0 },
+            "inconclusive": { "type": "integer", "minimum": 0 },
+            "not_checked": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "environment": { "type": "string", "description": "OS, runtime versions, services the checks used" }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

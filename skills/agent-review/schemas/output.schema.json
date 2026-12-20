@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/agent-review/schemas/output.schema.json",
+  "title": "agent-review output",
+  "type": "object",
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "agent-review" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "required": ["submission", "verdict", "verdict_reason", "criteria", "scope", "claims", "flags", "rework"],
+      "properties": {
+        "submission": {
+          "type": "object",
+          "required": ["id", "ref", "head_sha", "base_sha", "criteria_source"],
+          "properties": {
+            "id": { "type": "string", "minLength": 1, "description": "work-item or stream id" },
+            "ref": { "type": "string", "minLength": 1, "description": "branch, worktree path or PR number" },
+            "head_sha": { "type": "string" },
+            "base_sha": { "type": "string" },
+            "criteria_source": { "enum": ["packet", "spec", "issue", "user", "derived", "none"] },
+            "packet": { "type": "string", "description": "path or URL of the packet or spec" },
+            "worktree_clean": { "type": "boolean" },
+            "already_merged": { "type": "boolean" }
+          }
+        },
+        "verdict": { "enum": ["accept", "accept_with_fixes", "rework", "reject", "cannot_assess"] },
+        "verdict_reason": { "type": "string", "minLength": 1 },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "criterion", "check", "verdict", "observed"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "description": "the source's own id (R1.1 from /specify), else AC-1, AC-2 in packet order" },
+              "criterion": { "type": "string", "minLength": 1 },
+              "check": { "type": "string", "minLength": 1, "description": "the command or direct check actually run" },
+              "expected": { "type": "string" },
+              "verdict": { "enum": ["met", "not_met", "unverified", "not_applicable"] },
+              "observed": { "type": "string", "description": "what the reviewer saw; for unverified, why it could not run" },
+              "exit_code": { "type": ["integer", "null"] },
+              "agent_claimed": { "enum": ["met", "not_met", "silent"] }
+            }
+          }
+        },
+        "scope": {
+          "type": "object",
+          "required": ["within_scope", "files_changed", "touched_outside", "off_limits_touched"],
+          "properties": {
+            "within_scope": { "type": "boolean" },
+            "files_changed": { "type": "array", "items": { "type": "string" } },
+            "touched_outside": { "type": "array", "items": { "type": "string" } },
+            "off_limits_touched": { "type": "array", "items": { "type": "string" } },
+            "shortstat": { "type": "string" },
+            "budget_exceeded": { "type": "boolean" }
+          }
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["claim", "check", "detail"],
+            "properties": {
+              "claim": { "type": "string", "minLength": 1 },
+              "check": { "enum": ["reproduced", "contradicted", "unverifiable", "not_checked"] },
+              "detail": { "type": "string" }
+            }
+          }
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["kind", "severity", "file", "detail"],
+            "properties": {
+              "kind": { "enum": ["skipped-test", "deleted-test", "weakened-assertion", "self-fulfilling-mock", "unfinished", "swallowed-error", "unasked-change", "new-dependency", "tracked-file-rewritten", "dirty-worktree", "secret", "contract-breach", "budget-overrun", "other"] },
+              "severity": { "enum": ["blocking", "review", "info"] },
+              "file": { "type": "string" },
+              "line": { "type": ["integer", "null"] },
+              "detail": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "rework": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["item", "reason", "refs"],
+            "properties": {
+              "item": { "type": "string", "minLength": 1, "description": "the observable fix" },
+              "reason": { "type": "string", "minLength": 1 },
+              "refs": { "type": "array", "items": { "type": "string" }, "description": "criterion ids or flag file:line" },
+              "files": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "candidate_criteria": {
+          "type": "array",
+          "description": "drafted only when no criteria were given; the lead must confirm before any grading",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

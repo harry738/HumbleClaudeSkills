@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/drift-check/schemas/output.schema.json",
+  "title": "drift-check skill output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "drift-check" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["snapshot", "clauses", "undocumented_behaviour", "counts"],
+      "properties": {
+        "snapshot": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["spec_path", "ref", "commit", "read_at"],
+          "properties": {
+            "spec_path": { "type": "string", "description": "Spec file, plus section if only one was checked" },
+            "ref": { "type": "string", "description": "Ref both spec and code were read at, e.g. origin/main" },
+            "commit": { "type": "string", "description": "SHA of ref at read time" },
+            "read_at": { "type": "string", "description": "System clock time the snapshot was taken" },
+            "spec_last_changed": { "type": "string" },
+            "code_last_changed": { "type": "string" },
+            "modules": { "type": "array", "items": { "type": "string" }, "description": "Code paths the spec covers" }
+          }
+        },
+        "clauses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "text", "spec_ref", "kind", "verdict", "code_refs", "gap", "likely_fix_side"],
+            "properties": {
+              "id": { "type": "string" },
+              "text": { "type": "string", "description": "Clause quoted exactly from the spec" },
+              "spec_ref": { "type": "string", "description": "Spec file:line" },
+              "kind": { "enum": ["behaviour", "interface", "default", "constraint", "error", "untestable"] },
+              "verdict": { "enum": ["match", "divergent", "missing", "partial", "untestable", "unverifiable"] },
+              "code_refs": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "file:line, test names or commands backing the verdict"
+              },
+              "observed": { "type": "string", "description": "What the code actually does, when it differs" },
+              "gap": { "type": "string", "description": "Difference between clause and code; empty on match" },
+              "likely_fix_side": { "enum": ["none", "code", "spec", "owner_decides"] },
+              "fix_reason": { "type": "string" },
+              "behind_switch": { "type": "string", "description": "Flag name and where its live value is read, if any" },
+              "verified": { "type": "boolean", "description": "True once an independent verify pass reproduced the verdict" }
+            }
+          }
+        },
+        "undocumented_behaviour": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["what", "code_ref"],
+            "properties": {
+              "what": { "type": "string", "description": "Route, flag, setting, error code or side effect" },
+              "code_ref": { "type": "string", "description": "file:line" },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["total", "match", "divergent", "missing", "partial", "untestable", "unverifiable", "undocumented"],
+          "properties": {
+            "total": { "type": "integer", "minimum": 0 },
+            "match": { "type": "integer", "minimum": 0 },
+            "divergent": { "type": "integer", "minimum": 0 },
+            "missing": { "type": "integer", "minimum": 0 },
+            "partial": { "type": "integer", "minimum": 0 },
+            "untestable": { "type": "integer", "minimum": 0 },
+            "unverifiable": { "type": "integer", "minimum": 0 },
+            "undocumented": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

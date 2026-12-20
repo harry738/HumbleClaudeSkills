@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "weekly-review output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "weekly-review" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "required": ["window", "projects", "next_week_priorities"],
+      "properties": {
+        "window": {
+          "type": "object",
+          "required": ["start", "end"],
+          "properties": {
+            "start": { "type": "string", "format": "date" },
+            "end": { "type": "string", "format": "date" }
+          }
+        },
+        "projects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "default_branch", "baseline_source", "planned_vs_done", "shipped", "unplanned", "carry_overs", "blockers"],
+            "properties": {
+              "name": { "type": "string" },
+              "path": { "type": "string" },
+              "default_branch": { "type": "string" },
+              "baseline_source": {
+                "description": "Where last week's commitments came from, or 'none'",
+                "type": "string"
+              },
+              "planned_vs_done": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["item", "state", "ref"],
+                  "properties": {
+                    "item": { "type": "string" },
+                    "state": { "enum": ["done", "partial", "slipped", "dropped"] },
+                    "ref": { "description": "PR number, commit hash or decision pointer", "type": "string" },
+                    "reason": { "type": "string" }
+                  }
+                }
+              },
+              "shipped": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["ref", "title"],
+                  "properties": {
+                    "ref": { "type": "string" },
+                    "title": { "type": "string" },
+                    "merged_at": { "type": "string" }
+                  }
+                }
+              },
+              "unplanned": { "type": "array", "items": { "type": "string" } },
+              "carry_overs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["item", "weeks_carried"],
+                  "properties": {
+                    "item": { "type": "string" },
+                    "ref": { "type": "string" },
+                    "weeks_carried": { "type": "integer", "minimum": 1 }
+                  }
+                }
+              },
+              "blockers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["item", "waiting_on"],
+                  "properties": {
+                    "item": { "type": "string" },
+                    "waiting_on": { "type": "string" },
+                    "since": { "type": "string" }
+                  }
+                }
+              },
+              "ci_default_branch": { "enum": ["green", "red", "running", "unknown"] }
+            }
+          }
+        },
+        "next_week_priorities": {
+          "description": "Empty in worker role; the lead fills it after merging all projects",
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "required": ["goal", "why_now", "acceptance", "evidence_ref"],
+            "properties": {
+              "goal": { "type": "string" },
+              "project": { "type": "string" },
+              "why_now": { "type": "string" },
+              "acceptance": { "type": "string" },
+              "evidence_ref": { "type": "string" },
+              "carry_over": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

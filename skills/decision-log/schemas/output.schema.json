@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/decision-log/schemas/output.schema.json",
+  "title": "decision-log output",
+  "type": "object",
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "decision-log" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "required": ["as_of", "store", "records", "skipped"],
+      "properties": {
+        "as_of": { "type": "string", "description": "System clock reading used as the logged date, ISO 8601" },
+        "store": {
+          "type": "object",
+          "required": ["path", "format", "id_scheme", "exists", "writable"],
+          "properties": {
+            "path": { "type": ["string", "null"], "description": "Decision store path, or null if none found and none created" },
+            "format": { "enum": ["table", "sections", "adr-files", "other", "none"] },
+            "id_scheme": { "type": ["string", "null"], "description": "Observed id pattern, e.g. D-0001 or NNNN-slug" },
+            "exists": { "type": "boolean" },
+            "writable": { "type": ["boolean", "null"], "description": "null if not tested (worker role)" }
+          }
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "title", "question", "decision", "status", "decider", "date_decided", "context", "options", "rationale", "consequences", "revisit_when", "supersedes", "related", "source", "evidence_refs", "confidence", "write_state"],
+            "properties": {
+              "id": { "type": ["string", "null"], "description": "Assigned by the lead from a fresh read of the store; null in worker output" },
+              "title": { "type": "string", "minLength": 1 },
+              "question": { "type": "string", "minLength": 1 },
+              "decision": { "type": "string", "minLength": 1, "description": "One line, phrased as an action" },
+              "status": { "enum": ["accepted", "proposed", "superseded", "rejected", "deprecated"] },
+              "decider": { "type": ["string", "null"], "description": "Named in the source; null means it cannot be accepted" },
+              "date_decided": { "type": ["string", "null"], "description": "From the source, ISO 8601 date" },
+              "context": { "type": "string" },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["option", "trade_off", "chosen"],
+                  "properties": {
+                    "option": { "type": "string", "minLength": 1 },
+                    "trade_off": { "type": "string" },
+                    "chosen": { "type": "boolean" }
+                  }
+                }
+              },
+              "rationale": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["reason", "inferred"],
+                  "properties": {
+                    "reason": { "type": "string", "minLength": 1 },
+                    "inferred": { "type": "boolean", "description": "true if not stated by the decider" }
+                  }
+                }
+              },
+              "consequences": {
+                "type": "object",
+                "required": ["positive", "negative", "follow_ups"],
+                "properties": {
+                  "positive": { "type": "array", "items": { "type": "string" } },
+                  "negative": { "type": "array", "items": { "type": "string" }, "description": "Costs, accepted risks, what it rules out" },
+                  "follow_ups": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["action", "hand_to"],
+                      "properties": {
+                        "action": { "type": "string", "minLength": 1 },
+                        "hand_to": { "type": ["string", "null"], "description": "Skill or person, e.g. /delegate, /drift-check, /remember" }
+                      }
+                    }
+                  }
+                }
+              },
+              "revisit_when": { "type": ["string", "null"], "description": "Concrete trigger: metric, date or event" },
+              "supersedes": { "type": "array", "items": { "type": "string" }, "description": "Existing record ids this replaces; needs user confirmation" },
+              "related": { "type": "array", "items": { "type": "string" } },
+              "source": { "type": "string", "minLength": 1, "description": "Where the decision was made: chat turn, PR, handover path" },
+              "evidence_refs": { "type": "array", "items": { "type": "string" }, "description": "file:line, URL or command backing decider, date and wording" },
+              "confidence": { "enum": ["high", "medium", "low"] },
+              "write_state": { "enum": ["candidate", "needs_confirmation", "appended", "not_written"] }
+            }
+          }
+        },
+        "skipped": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["text", "reason", "source", "existing_id"],
+            "properties": {
+              "text": { "type": "string", "minLength": 1 },
+              "reason": { "enum": ["proposal", "undecided", "already_recorded", "duplicate", "not_a_decision", "unverifiable"] },
+              "source": { "type": "string" },
+              "existing_id": { "type": ["string", "null"], "description": "Set when reason is already_recorded" }
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

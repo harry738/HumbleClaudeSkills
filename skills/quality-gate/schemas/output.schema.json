@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/quality-gate/schemas/output.schema.json",
+  "title": "quality-gate output",
+  "type": "object",
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "quality-gate" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "required": ["target", "verdict", "criteria", "required_checks", "waivers"],
+      "properties": {
+        "target": {
+          "type": "object",
+          "required": ["ref", "head_sha"],
+          "properties": {
+            "ref": { "type": "string", "minLength": 1 },
+            "head_sha": { "type": "string", "minLength": 1 },
+            "pr": { "type": ["integer", "null"] },
+            "criteria_source": { "type": "string", "description": "spec path, issue, PR body, lead list" }
+          }
+        },
+        "verdict": {
+          "enum": ["pass", "pass_with_waivers", "insufficient_evidence", "fail", "not_decided"],
+          "description": "not_decided when a worker graded only some criteria; the lead sets the overall verdict"
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "text", "grade", "evidence_refs", "gap", "next_action"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "text": { "type": "string", "minLength": 1, "description": "the criterion's exact wording" },
+              "grade": { "enum": ["met", "not_met", "insufficient", "untestable", "waived"] },
+              "evidence_refs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["source", "provenance", "sha", "relevant", "fresh"],
+                  "properties": {
+                    "source": { "type": "string", "minLength": 1, "description": "command, file:line, CI run URL" },
+                    "provenance": { "enum": ["observed", "reported-ci", "claimed"] },
+                    "sha": { "type": ["string", "null"] },
+                    "relevant": { "type": "boolean" },
+                    "fresh": { "type": "boolean" },
+                    "note": { "type": "string" }
+                  }
+                }
+              },
+              "gap": { "type": "string", "description": "empty when met" },
+              "next_action": {
+                "type": "object",
+                "required": ["skill", "action"],
+                "properties": {
+                  "skill": { "enum": ["none", "/verify", "/ci-triage", "/delegate", "/specify", "user", "/release-readiness"] },
+                  "action": { "type": "string" }
+                }
+              },
+              "refuted": { "type": "boolean", "description": "set by a refutation pass; true drops the grade to insufficient" }
+            }
+          }
+        },
+        "required_checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "state"],
+            "properties": {
+              "name": { "type": "string" },
+              "state": { "enum": ["pass", "fail", "pending", "missing", "unknown"] },
+              "sha": { "type": ["string", "null"] }
+            }
+          }
+        },
+        "waivers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["criterion", "by", "when", "quote"],
+            "properties": {
+              "criterion": { "type": "string" },
+              "by": { "type": "string" },
+              "when": { "type": "string" },
+              "quote": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Delegate output",
+  "description": "Output contract for the delegate skill: scoped task packets for other agents, inside the shared multi-agent envelope (docs/multi-agent-contract.md section 2).",
+  "type": "object",
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "additionalProperties": false,
+  "properties": {
+    "skill": { "const": "delegate" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "required": ["packets", "overlaps", "gaps"],
+      "additionalProperties": false,
+      "properties": {
+        "packets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "goal", "base", "isolation", "scope", "acceptance", "context", "constraints", "stop_conditions", "return", "depends_on", "packet_path"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "description": "Work-item id, used in the packet file name." },
+              "title": { "type": "string" },
+              "goal": { "type": "string", "minLength": 1, "description": "One sentence starting with a verb, plus why it matters." },
+              "base": {
+                "type": "object",
+                "required": ["branch", "commit", "dirty"],
+                "additionalProperties": false,
+                "properties": {
+                  "branch": { "type": "string", "minLength": 1 },
+                  "commit": { "type": "string", "pattern": "^[0-9a-f]{7,64}$" },
+                  "dirty": { "type": "boolean", "description": "True if the work depends on uncommitted changes the recipient cannot see." }
+                }
+              },
+              "isolation": { "enum": ["worktree", "none", "read-only"] },
+              "scope": {
+                "type": "object",
+                "required": ["edit", "create", "read", "off_limits"],
+                "additionalProperties": false,
+                "properties": {
+                  "edit": { "type": "array", "items": { "type": "string" } },
+                  "create": { "type": "array", "items": { "type": "string" } },
+                  "read": { "type": "array", "items": { "type": "string" } },
+                  "off_limits": { "type": "array", "items": { "type": "string" } }
+                }
+              },
+              "acceptance": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": ["criterion", "check", "expected"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "criterion": { "type": "string", "minLength": 1 },
+                    "check": { "type": "string", "description": "Command or inspection that tests the criterion; 'unknown' if the project gives none." },
+                    "expected": { "type": "string" }
+                  }
+                }
+              },
+              "context": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["pointer", "why"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "pointer": { "type": "string", "description": "file:line, issue, URL or doc path." },
+                    "why": { "type": "string" }
+                  }
+                }
+              },
+              "constraints": { "type": "array", "items": { "type": "string" } },
+              "stop_conditions": { "type": "array", "items": { "type": "string" } },
+              "budget": { "type": "string", "description": "Rough expected size of the change." },
+              "return": {
+                "type": "object",
+                "required": ["schema", "output_path"],
+                "additionalProperties": false,
+                "properties": {
+                  "schema": { "type": "string", "description": "Path to the schema the recipient returns, or 'envelope'." },
+                  "output_path": { "type": "string" }
+                }
+              },
+              "depends_on": { "type": "array", "items": { "type": "string" } },
+              "packet_path": { "type": ["string", "null"], "description": "Where the packet file was written; null if returned inline only." }
+            }
+          }
+        },
+        "overlaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["path", "packets", "proposed_order"],
+            "additionalProperties": false,
+            "properties": {
+              "path": { "type": "string" },
+              "packets": { "type": "array", "items": { "type": "string" }, "minItems": 2 },
+              "proposed_order": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "gaps": { "type": "array", "items": { "type": "string" }, "description": "Unknown test command, dirty base, missing issue text and similar." }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "additionalProperties": false,
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

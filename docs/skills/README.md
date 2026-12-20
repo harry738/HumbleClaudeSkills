@@ -15,6 +15,45 @@
 | Security Architect Review | `/security-architect-review` | Evidence-backed findings and a roadmap | Only with approval | [Guide](security-architect-review.md) |
 | Model Router | automatic (ControlDash) | The right model tier for each subagent | No | [Guide](model-router.md) |
 
+## Multi-agent skills
+
+These 32 skills follow the [multi-agent contract](../multi-agent-contract.md): run them yourself, or as workers in a Workflow script.
+
+| Skill | Run it with | Purpose | Page |
+| --- | --- | --- | --- |
+| Checkpoint | `/checkpoint` | Save working context before switching or compacting | [Guide](checkpoint.md) |
+| Resume | `/resume` | Recover an interrupted task from saved context | [Guide](resume.md) |
+| Context Audit | `/context-audit` | Find conflicting or stale project instructions | [Guide](context-audit.md) |
+| Portfolio | `/portfolio` | Consolidate status across explicitly registered projects | [Guide](portfolio.md) |
+| Switch Project | `/switch-project` | Checkpoint the current project and prepare context for the next | [Guide](switch-project.md) |
+| Prioritise | `/prioritise` | Rank tasks by urgency, value, risk and dependencies | [Guide](prioritise.md) |
+| Roadmap | `/roadmap` | Compare roadmap commitments with implementation | [Guide](roadmap.md) |
+| Blockers | `/blockers` | Identify cross-project dependencies and decisions | [Guide](blockers.md) |
+| Weekly Review | `/weekly-review` | Summarise progress and next-week priorities | [Guide](weekly-review.md) |
+| Delegate | `/delegate` | Create scoped task packets for another agent | [Guide](delegate.md) |
+| Parallel Plan | `/parallel-plan` | Decompose work into independent execution streams | [Guide](parallel-plan.md) |
+| Agent Status | `/agent-status` | Report status from accessible registered agents and jobs | [Guide](agent-status.md) |
+| Worktree Manager | `/worktree-manager` | Manage isolated Git worktrees with explicit approval | [Guide](worktree-manager.md) |
+| Integration Review | `/integration-review` | Detect conflicts between concurrent workstreams | [Guide](integration-review.md) |
+| Agent Review | `/agent-review` | Assess agent output against acceptance criteria | [Guide](agent-review.md) |
+| Specify | `/specify` | Turn requirements into testable specifications | [Guide](specify.md) |
+| Build Plan | `/build-plan` | Produce implementation steps and verification criteria | [Guide](build-plan.md) |
+| Verify | `/verify` | Collect evidence against acceptance criteria | [Guide](verify.md) |
+| PR Review | `/pr-review` | Review changes for correctness and maintainability | [Guide](pr-review.md) |
+| CI Triage | `/ci-triage` | Diagnose failed or queued CI jobs | [Guide](ci-triage.md) |
+| Release Readiness | `/release-readiness` | Assess release readiness without deploying | [Guide](release-readiness.md) |
+| Architecture Review | `/architecture-review` | Assess design decisions and trade-offs | [Guide](architecture-review.md) |
+| Drift Check | `/drift-check` | Compare specifications with implementation | [Guide](drift-check.md) |
+| Quality Gate | `/quality-gate` | Assess acceptance criteria and evidence | [Guide](quality-gate.md) |
+| Risk Register | `/risk-register` | Maintain a prioritised risk register | [Guide](risk-register.md) |
+| Cost Review | `/cost-review` | Review available AI and infrastructure usage data | [Guide](cost-review.md) |
+| Remember | `/remember` | Capture durable project knowledge in its approved store | [Guide](remember.md) |
+| Decision Log | `/decision-log` | Record decisions, rationale and consequences | [Guide](decision-log.md) |
+| Kaizen | `/kaizen` | Propose measurable improvements to recurring problems | [Guide](kaizen.md) |
+| Lessons Learned | `/lessons-learned` | Convert delivery experience into reusable practices | [Guide](lessons-learned.md) |
+| Documentation Sync | `/documentation-sync` | Reconcile documentation with actual state | [Guide](documentation-sync.md) |
+| Skill Builder | `/skill-builder` | Package recurring workflows into reusable skills | [Guide](skill-builder.md) |
+
 ## Where each skill fits in a day
 
 ![Where each skill sits in a working day](../images/day-map.svg)

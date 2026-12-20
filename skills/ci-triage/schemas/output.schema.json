@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/ci-triage/schemas/output.schema.json",
+  "title": "ci-triage output",
+  "type": "object",
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "ci-triage" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "required": ["target", "jobs", "root_causes"],
+      "properties": {
+        "target": {
+          "type": "object",
+          "required": ["kind", "ref", "head_sha", "provider"],
+          "properties": {
+            "kind": { "enum": ["pr", "branch", "run", "url", "pasted-log"] },
+            "ref": { "type": "string", "minLength": 1 },
+            "head_sha": { "type": "string" },
+            "provider": { "type": "string", "minLength": 1 }
+          }
+        },
+        "jobs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "state", "stale", "cause_class", "diagnosis", "confidence", "reproduced", "on_base", "next_action"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "name": { "type": "string", "minLength": 1 },
+              "workflow": { "type": "string" },
+              "run_id": { "type": "string" },
+              "url": { "type": "string" },
+              "required_check": { "type": "boolean" },
+              "state": { "enum": ["queued", "waiting", "pending", "requested", "in_progress", "startup_failure", "failure", "timed_out", "cancelled", "action_required", "skipped", "success"] },
+              "run_sha": { "type": "string" },
+              "stale": { "type": "boolean" },
+              "queue_minutes": { "type": ["number", "null"] },
+              "cause_class": { "enum": ["code", "flaky", "infra", "config", "dependency", "quota", "cancelled", "not-triggered", "approval-gate", "no-runner", "concurrency", "unknown"] },
+              "first_error": {
+                "type": "object",
+                "required": ["text", "step", "source"],
+                "properties": {
+                  "text": { "type": "string" },
+                  "step": { "type": "string" },
+                  "source": { "type": "string" }
+                }
+              },
+              "diagnosis": { "type": "string", "minLength": 1 },
+              "confidence": { "enum": ["high", "medium", "low"] },
+              "reproduced": { "enum": ["fails-locally", "passes-locally", "not_run"] },
+              "on_base": { "enum": ["fails", "passes", "unknown"] },
+              "next_action": {
+                "type": "object",
+                "required": ["action", "detail", "needs_approval"],
+                "properties": {
+                  "action": { "enum": ["fix-code", "rerun-failed", "wait", "release-approval", "fix-runner", "fix-config", "pin-dependency", "escalate", "none"] },
+                  "detail": { "type": "string" },
+                  "command": { "type": "string" },
+                  "needs_approval": { "type": "boolean" },
+                  "hand_off": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "root_causes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "cause_class", "summary", "jobs"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "cause_class": { "enum": ["code", "flaky", "infra", "config", "dependency", "quota", "cancelled", "not-triggered", "approval-gate", "no-runner", "concurrency", "unknown"] },
+              "summary": { "type": "string", "minLength": 1 },
+              "jobs": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

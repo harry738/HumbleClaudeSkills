@@ -1,0 +1,217 @@
+---
+name: roadmap
+description: >-
+  Compare what a project's roadmap says against what the code, git history and
+  pull requests show was actually built. Use when the user types "/roadmap", or
+  asks "is the roadmap up to date", "what's on the roadmap that isn't done",
+  "which roadmap items actually shipped", "check the roadmap against the code",
+  or "what did we build that isn't on the roadmap". Reports each commitment as
+  delivered, partial, not started, overclaimed, stale or unverifiable, with the
+  evidence for each verdict, plus shipped work the roadmap never mentions.
+  Read-only: it proposes roadmap edits and never applies them. Works in any
+  project (YAML, markdown, issue milestones) and runs as a worker in
+  multi-agent runs, one batch of roadmap items per agent.
+---
+
+# Roadmap — commitments versus implementation
+
+A roadmap is a claim about the code, not evidence of it. This skill takes each
+commitment, looks for the implementation itself (commits, call sites, tests,
+merged PRs) and reports where the two disagree. A ticked row with no code
+behind it is the most important finding; an untouched row the code already
+satisfies is the second.
+
+**Announce at start:** "I'm using the roadmap skill to compare roadmap commitments with what was built."
+
+Contract for roles, output and parallel safety: [multi-agent contract](../../docs/multi-agent-contract.md).
+
+## 0. Learn the conventions
+
+- Read the clock (`date`, or `Get-Date` on Windows). "Stale" and "overdue" are
+  measured against it, never against your own sense of the date.
+- Read the project's instructions (`CLAUDE.md` / `AGENTS.md` / `README`) and
+  memory for: **where the roadmap lives** and who owns it (some projects make it
+  owner- or council-only), the **item id format** (`RM-0123`, `#123`, a slug),
+  how ids appear in **branch names and commit messages**, the **default branch**,
+  and the **test command**.
+- Artifacts go to the project's convention, otherwise
+  `tasks/roadmap/<YYYY-MM-DD>-<slug>.md` (lead only).
+
+## 1. Find the roadmap and read it from the authority
+
+- Candidates, in order: the path the instructions name; `docs/**/roadmap.*`,
+  `ROADMAP.md`; GitHub milestones and project boards
+  (`gh api repos/{owner}/{repo}/milestones`, `gh project item-list`).
+- Read the committed version on the default branch, not the working tree
+  (`<default>` below is the branch found in step 0, often `main`):
+  `git fetch --all --prune`, then `sha=$(git rev-parse origin/<default>)` and
+  `git show "$sha":<path>`. Record the ref name and that SHA as the snapshot the
+  report is about; every later command in this run uses the SHA, not the moving
+  ref, so a fetch mid-run cannot change what is being judged.
+- If two roadmaps exist (a file and a board), compare both and report the
+  disagreement between them as a finding; do not pick one silently.
+
+## 2. Normalise into commitments
+
+One row per item: `id`, `title`, `claimed_status` (exactly as written),
+`target` date if any, acceptance text if any, and declared dependencies.
+Keep the project's status words (map only for counting). Items with no id get a
+stable slug from the title so workers and lead agree on keys.
+
+## 3. Gather implementation evidence, per item
+
+Look for the thing, not for reports about it. For each item:
+
+- **History:** `git log "$sha" --oneline -i --grep "<id>"` and the title's
+  key noun; `git branch -r --list "*<id>*"`.
+- **PRs:** `gh pr list --state all --limit 100 --search "<id>" --json number,state,mergedAt,title`.
+  Merged counts; open or closed-unmerged does not. A PR merged after `$sha`
+  is reported but does not make the item delivered at this snapshot.
+- **Code:** `git grep -n "<id>" "$sha"` and `git grep` for the module,
+  setting or endpoint the item names. A new module with no call site is not
+  delivered; grep for the caller.
+- **Tests:** a test that names the behaviour. Read what it asserts; a passing
+  test whose mock does the work is not evidence. Run the targeted test only if
+  it is cheap and the verdict hinges on it.
+- **Switches:** if the item ships behind a flag, delivered-but-off is a
+  distinct fact; say which, and where the live value is read from.
+
+## 4. Classify
+
+| Verdict | Meaning |
+| --- | --- |
+| `delivered` | Merged code on the default branch with a caller and a test meets the acceptance text |
+| `partial` | Some acceptance met, or merged but unwired, or behind a switch the item says should be on |
+| `not_started` | No commit, branch, PR or code found |
+| `overclaimed` | Roadmap says done or in progress; the evidence does not support it |
+| `underclaimed` | Roadmap says planned or not started; the code already satisfies it |
+| `stale` | Target date passed and not delivered, or "in progress" with no commit in 30 days |
+| `unverifiable` | The item is too vague to test, or the source needed was unreachable |
+
+Then, once all items are classified, find **unlisted work**: merged PRs or
+commits since the roadmap's last change that match no item. Find the date
+with `git log -1 --format=%cI "$sha" -- <path>`, then list candidates with
+`gh pr list --state merged --limit 200 --search "merged:>=<date>" --json number,title,mergedAt`
+(or, without `gh`, `git log "$sha" --first-parent --since="<date>" --oneline`).
+Report them; do not invent ids for them.
+
+## 5. Propose edits, do not apply them
+
+For each mismatch write the smallest correction: a status change, a new row
+for unlisted work, a date question for a stale item. Return these as proposals.
+If the project routes roadmap changes through an inbox or owner, address them
+there. Applying any of them is a separate, approved action.
+
+## 6. Report
+
+Lead: render **Output**, worst first (`overclaimed`, `stale`, `underclaimed`,
+`partial`); offer to save it. Worker: return only the JSON object.
+
+## Side effects
+
+- Reads: roadmap, git history, `gh` PR/milestone queries, tests. `git fetch`
+  touches remote-tracking refs only; the lead runs it once in step 1. Workers
+  do not fetch: they share the checkout, and concurrent fetches race on ref
+  locks and move `origin/<default>` under the other workers.
+- A targeted test, if run, has its exit code read directly, not through a pipe.
+- Writes (lead only): the report file under `tasks/roadmap/` when the user
+  agrees. Workers write only the output path they were given, if any.
+- Never writes the roadmap, issues, milestones or boards.
+
+## Approval boundaries
+
+- Editing the roadmap, closing issues, moving milestones or cards, or commenting
+  on PRs needs explicit user approval and the project's owner rule, if any.
+
+## Multi-agent use
+
+- **Worker:** receives a batch of items, the snapshot SHA and the roadmap path.
+  Does steps 3 and 4 for that batch against that SHA only (no fetch), returns the
+  schema, and puts proposed edits in `result.proposed_edits` and any wanted
+  roadmap write in `needs_lead`. Skips unlisted-work detection (it needs every
+  item).
+- **Lead:** steps 0-2, splits items, merges results by id, runs unlisted-work
+  detection over the merged set, ranks, reports. In a workflow the final merge
+  agent is the named integration owner for this step only: it reads, merges and
+  returns the schema, but writes no files and asks no one; saving the report and
+  any roadmap edit stay in `needs_lead` for the main session.
+- **Unit of fan-out:** a batch of 10-20 items (or one project per worker under
+  `/portfolio`). Under ~20 items, run as a single agent; the fetch and parse
+  cost more than the split saves.
+- **Pipeline, then one barrier:** each batch flows classify → verify as it
+  finishes; the barrier is only unlisted-work detection and ranking.
+- **Verify step:** a second agent re-derives every `delivered`, `overclaimed`
+  and `underclaimed` verdict from its cited evidence alone and sets
+  `verified: true` on those it reproduces; a verdict it cannot reproduce
+  becomes `unverifiable`.
+- Workers are read-only: no worktree isolation needed.
+
+```js
+export const meta = { name: 'roadmap-check', description: 'Roadmap vs implementation', phases: [{ title: 'Classify' }, { title: 'Verify' }, { title: 'Merge' }] }
+const { sha, path, batches, schema } = args // sha: lead fetched once and resolved origin/<default>
+phase('Classify')
+const checked = await pipeline(batches,
+  (batch) => agent(`role: worker. Use the roadmap skill, steps 3-4 only, at commit ${sha} (${path}); do not fetch. Items: ${JSON.stringify(batch)}`,
+    { label: `classify ${batch[0]?.id ?? 'batch'}`, phase: 'Classify', schema }),
+  (out) => out && agent(`role: worker. Verify step of the roadmap skill: re-derive each delivered/overclaimed/underclaimed verdict at ${sha} from its cited evidence only; set verified true where reproduced, downgrade the rest to unverifiable. Return the same schema. Input: ${JSON.stringify(out)}`,
+    { label: 'verify', phase: 'Verify', schema }))
+phase('Merge')
+const done = checked.filter(Boolean)
+const items = done.flatMap((r) => r.result.items)
+const edits = done.flatMap((r) => r.result.proposed_edits)
+log(`${items.length} items classified in ${done.length}/${batches.length} batches`)
+return agent(`role: worker, integration owner for the merge step of the roadmap skill (read-only; write nothing). At ${sha}: find unlisted work since ${path} last changed, recount, rank, keep these proposed edits and add any for unlisted work. Items: ${JSON.stringify(items)} Edits: ${JSON.stringify(edits)}`,
+  { label: 'merge', phase: 'Merge', schema })
+```
+
+## Output
+
+Lead markdown:
+
+```markdown
+## Roadmap check — <project> @ <short sha>, <date>
+Source: <path or board> · <n> items · delivered <a> · partial <b> · not started <c>
+· overclaimed <d> · underclaimed <e> · stale <f> · unverifiable <g>
+### Mismatches (worst first)
+- <id> <title> — roadmap: <claimed> · found: <verdict> — <one-line evidence> → <proposed edit>
+### Unlisted work
+- <PR/commit> <title> — no matching item
+### Not checked
+- <item or source> — <why>
+```
+
+Worker role: one JSON object valid against
+[schemas/output.schema.json](schemas/output.schema.json).
+
+## Failure handling
+
+- **No roadmap found:** stop with `status: blocked`, list the paths and
+  commands tried, and ask where it lives. Do not reconstruct one from issues.
+- **`gh` missing or unauthenticated, or no remote:** continue on local git
+  only, set `status: partial`, and list "PR evidence" in `unverified`.
+- **Unparseable roadmap** (free prose, broken YAML): extract what has an id or
+  a clear heading, mark the rest `unverifiable`, quote the line that failed.
+- **Unexpected input** (a spec, a backlog of 500 tickets, a changelog): say what
+  it looks like; suggest `/drift-check` for a spec or `/prioritise` for a
+  backlog, and only proceed if the user confirms it is the roadmap.
+
+## Examples
+
+- *"/roadmap"* in a repo with `docs/roadmap.yaml`: reads it at `origin/main`,
+  finds 3 items ticked done with no merged PR (`overclaimed`), 1 planned item
+  already merged behind a flag (`underclaimed`), 4 unlisted PRs.
+- *"Is the roadmap current?"* with no roadmap and `gh` signed out: `blocked`, asks where.
+- *"Check the roadmap"* pointing at `CHANGELOG.md`: says it is a release log,
+  not commitments, and offers `/documentation-sync` instead.
+
+## Notes
+
+- **Never fabricate.** No verdict without a cited command or `file:line` that
+  was actually run or read. "Probably shipped" is `unverifiable`.
+- A row, handover or commit message saying "done" is a claim; merged code with
+  a caller is the authority. Ask before running a slow or stateful suite.
+- Hand-offs: `/prioritise` ranks what is left, `/blockers` takes stale items
+  waiting on decisions, `/drift-check` goes deeper on one item's spec,
+  `/weekly-review` may use the rows marked for the period as its baseline.
+  Approved roadmap edits go to the project's roadmap owner or inbox, as step 5
+  says; this skill never writes the roadmap.

@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "context-audit output",
+  "type": "object",
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "context-audit" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "required": ["sources_scanned", "findings"],
+      "properties": {
+        "sources_scanned": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["path", "kind", "lines"],
+            "properties": {
+              "path": { "type": "string", "minLength": 1 },
+              "kind": { "enum": ["project-instructions", "nested-instructions", "local-instructions", "user-instructions", "skill", "settings", "memory", "linked-doc", "other"] },
+              "lines": { "type": "integer", "minimum": 0 },
+              "last_changed": { "type": "string", "description": "YYYY-MM-DD from git log, absent if unknown" },
+              "private": { "type": "boolean" }
+            }
+          }
+        },
+        "claims": {
+          "type": "array",
+          "description": "Checkable statements extracted per file; workers return these for the lead's cross-file comparison.",
+          "items": {
+            "type": "object",
+            "required": ["path", "line", "kind", "subject", "assertion"],
+            "properties": {
+              "path": { "type": "string" },
+              "line": { "type": "integer", "minimum": 1 },
+              "kind": { "enum": ["path", "command", "setting", "branch", "rule", "dated", "marker"] },
+              "subject": { "type": "string", "description": "What the claim is about, normalised, e.g. 'test command'" },
+              "assertion": { "type": "string", "description": "What it says, without strengthening it" },
+              "check": { "enum": ["holds", "fails", "unchecked"] }
+            }
+          }
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "type", "severity", "subject", "locations", "observed", "proposed_fix", "needs_ruling"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^CA-[0-9]{3,}$" },
+              "type": { "enum": ["conflict", "stale", "duplicate", "superseded", "oversize"] },
+              "severity": { "enum": ["high", "medium", "low"] },
+              "subject": { "type": "string", "minLength": 1 },
+              "locations": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": ["path", "line"],
+                  "properties": {
+                    "path": { "type": "string" },
+                    "line": { "type": "integer", "minimum": 1 },
+                    "excerpt": { "type": "string", "maxLength": 200 }
+                  }
+                }
+              },
+              "observed": { "type": "string", "description": "The command run and what it showed" },
+              "proposed_fix": { "type": "string" },
+              "needs_ruling": { "type": "boolean", "description": "True when no stated precedence decides a conflict" },
+              "winner": { "type": "string", "description": "path:line that wins under the project's stated precedence, if any" }
+            }
+          }
+        },
+        "counts": {
+          "type": "object",
+          "properties": {
+            "conflict": { "type": "integer", "minimum": 0 },
+            "stale": { "type": "integer", "minimum": 0 },
+            "duplicate": { "type": "integer", "minimum": 0 },
+            "superseded": { "type": "integer", "minimum": 0 },
+            "oversize": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

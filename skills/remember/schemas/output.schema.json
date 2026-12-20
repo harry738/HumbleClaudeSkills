@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/remember/schemas/output.schema.json",
+  "title": "Remember output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "remember" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["captured_at", "stores", "entries", "routed"],
+      "properties": {
+        "captured_at": { "type": "string", "description": "System clock reading used to date the entries" },
+        "stores": {
+          "type": "array",
+          "description": "Approved stores found in step 0",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "kind", "named_by", "reachable"],
+            "properties": {
+              "path": { "type": "string" },
+              "kind": { "enum": ["instruction-file", "memory-dir", "decisions-register", "docs", "vault", "other"] },
+              "named_by": { "type": "string", "description": "Where the project names this store (file:line), or 'default' / 'proposed'" },
+              "reachable": { "type": "boolean" },
+              "index_file": { "type": ["string", "null"] }
+            }
+          }
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["slug", "kind", "statement", "why", "how_to_apply", "scope", "source", "verified", "duplicate_search", "action", "target_paths"],
+            "properties": {
+              "slug": { "type": "string", "description": "Kebab-case id, used as the file name where the store is one file per entry" },
+              "kind": { "enum": ["rule", "preference", "fact", "gotcha", "reference", "decision-pointer"] },
+              "statement": { "type": "string" },
+              "why": { "type": "string" },
+              "how_to_apply": { "type": "string" },
+              "scope": { "enum": ["project", "user", "repo-agents"] },
+              "source": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type", "ref"],
+                "properties": {
+                  "type": { "enum": ["user_stated", "observed", "inferred"] },
+                  "ref": { "type": "string", "description": "Quoted words + date, or command / file:line / URL" }
+                }
+              },
+              "verified": { "type": "boolean", "description": "True only if the evidence check was re-run and passed" },
+              "duplicate_search": { "type": "string", "description": "The grep or search run against the store" },
+              "duplicate_of": { "type": ["string", "null"], "description": "Existing entry path if this updates it" },
+              "supersedes": { "type": ["string", "null"], "description": "Existing entry path this contradicts and replaces" },
+              "action": { "enum": ["created", "updated", "superseded", "proposed", "skipped"] },
+              "target_paths": { "type": "array", "items": { "type": "string" }, "description": "Store file(s) written or to be written, including the index" },
+              "skip_reason": { "type": ["string", "null"] }
+            }
+          }
+        },
+        "routed": {
+          "type": "array",
+          "description": "Candidates that were not durable knowledge and where they belong",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["candidate", "reason", "route_to"],
+            "properties": {
+              "candidate": { "type": "string" },
+              "reason": { "type": "string" },
+              "route_to": { "type": "string", "description": "A skill name such as /checkpoint or /decision-log, or 'not stored'" }
+            }
+          }
+        },
+        "questions": { "type": "array", "items": { "type": "string" }, "description": "Approvals or clarifications waiting on the user" }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

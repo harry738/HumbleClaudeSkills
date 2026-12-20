@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/architecture-review/schemas/output.schema.json",
+  "title": "architecture-review output",
+  "type": "object",
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "architecture-review" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "required": ["subject", "drivers", "decisions", "findings", "handoffs"],
+      "properties": {
+        "subject": {
+          "type": "object",
+          "required": ["mode", "ref", "sha"],
+          "properties": {
+            "mode": { "enum": ["proposal", "change", "as-built"] },
+            "ref": { "type": "string", "minLength": 1, "description": "document path, branch, PR number or path set under review" },
+            "sha": { "type": "string", "description": "git rev-parse HEAD (or the PR head) the review holds for" },
+            "doc_version": { "type": "string" },
+            "paths": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "drivers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "kind", "statement", "source", "assumed"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^DR-[0-9]+$" },
+              "kind": { "enum": ["functional", "quality", "constraint", "binding-decision"] },
+              "statement": { "type": "string", "minLength": 1 },
+              "source": { "type": "string", "minLength": 1, "description": "file:line, ADR id or \"user\"" },
+              "assumed": { "type": "boolean", "description": "true if inferred and not yet confirmed by the user" }
+            }
+          }
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "statement", "alternatives", "tradeoffs", "reversibility", "verdict", "what_would_change_it"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^AD-[0-9]{2,}$" },
+              "statement": { "type": "string", "minLength": 1 },
+              "alternatives": {
+                "type": "array",
+                "minItems": 2,
+                "items": {
+                  "type": "object",
+                  "required": ["name", "summary", "added_by_reviewer"],
+                  "properties": {
+                    "name": { "type": "string", "minLength": 1 },
+                    "summary": { "type": "string" },
+                    "added_by_reviewer": { "type": "boolean" },
+                    "chosen": { "type": "boolean" }
+                  }
+                }
+              },
+              "tradeoffs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["driver", "effect", "why"],
+                  "properties": {
+                    "driver": { "type": "string", "pattern": "^DR-[0-9]+$" },
+                    "effect": { "enum": ["helps", "hurts", "neutral", "unknown"] },
+                    "why": { "type": "string", "minLength": 1 }
+                  }
+                }
+              },
+              "reversibility": { "enum": ["two-way", "one-way", "unknown"] },
+              "cost_of_change": { "type": "string" },
+              "verdict": { "enum": ["endorse", "endorse-with-conditions", "revise", "reject", "insufficient-evidence"] },
+              "conditions": { "type": "array", "items": { "type": "string" } },
+              "what_would_change_it": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "decisions", "kind", "severity", "detail", "source", "recommendation"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^AR-[0-9]{3,}$" },
+              "decisions": { "type": "array", "items": { "type": "string" }, "description": "AD ids; empty for a whole-subject finding" },
+              "kind": { "enum": ["binding-conflict", "boundary-leak", "cycle", "change-coupling", "single-point-of-failure", "consistency", "no-rollback", "speculative-generality", "operability", "cross-decision", "security-handoff", "other"] },
+              "severity": { "enum": ["blocking", "major", "minor", "info"] },
+              "detail": { "type": "string", "minLength": 1 },
+              "source": { "type": "string", "minLength": 1, "description": "command, file:line or doc section that shows it" },
+              "recommendation": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "handoffs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["skill", "item"],
+            "properties": {
+              "skill": { "enum": ["/decision-log", "/risk-register", "/specify", "/drift-check", "/documentation-sync", "/build-plan", "/pr-review", "/security-architect-review", "/ci-triage"] },
+              "item": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

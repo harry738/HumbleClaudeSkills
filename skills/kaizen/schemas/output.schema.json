@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "kaizen output",
+  "type": "object",
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "kaizen" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "required": ["mode", "window", "problems"],
+      "properties": {
+        "mode": { "enum": ["propose", "check"] },
+        "window": {
+          "type": "object",
+          "required": ["from", "to"],
+          "properties": {
+            "from": { "type": "string", "description": "YYYY-MM-DD" },
+            "to": { "type": "string", "description": "YYYY-MM-DD, today from the system clock" }
+          }
+        },
+        "problems": {
+          "type": "array",
+          "description": "In rank order (highest cost relieved per effort first) once ranked",
+          "items": {
+            "type": "object",
+            "required": ["id", "title", "symptom", "recurring", "occurrences"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^KZ-[0-9]{3,}$" },
+              "title": { "type": "string", "minLength": 1 },
+              "symptom": { "type": "string", "description": "Observable effect, not a cause" },
+              "recurring": { "type": "boolean", "description": "At least two occurrences on different days" },
+              "occurrences": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["date", "source", "ref", "description"],
+                  "properties": {
+                    "date": { "type": "string", "description": "YYYY-MM-DD" },
+                    "source": { "enum": ["commit", "revert", "ci-run", "issue", "pr", "worklog", "rca", "lesson", "other"] },
+                    "ref": { "type": "string", "description": "Commit hash, run id, issue number or file:line" },
+                    "description": { "type": "string" }
+                  }
+                }
+              },
+              "baseline": {
+                "type": "object",
+                "required": ["metric", "value", "unit", "measure_command"],
+                "properties": {
+                  "metric": { "type": "string" },
+                  "value": { "type": ["number", "null"], "description": "null when no command can measure it yet" },
+                  "unit": { "type": "string", "description": "e.g. occurrences/week, rerun rate" },
+                  "measure_command": { "type": "string", "description": "Exact command that reproduces value; empty if instrumentation is needed" }
+                }
+              },
+              "root_cause": {
+                "type": "object",
+                "required": ["statement", "whys", "confidence", "explains"],
+                "properties": {
+                  "statement": { "type": "string", "description": "A property of the system, not a person" },
+                  "whys": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["why", "answer", "source"],
+                      "properties": {
+                        "why": { "type": "string" },
+                        "answer": { "type": "string" },
+                        "source": { "type": "string", "description": "Commit, log or file:line backing the answer" }
+                      }
+                    }
+                  },
+                  "confidence": { "enum": ["high", "medium", "low"] },
+                  "explains": { "type": "integer", "minimum": 0, "description": "Occurrences this cause accounts for" }
+                }
+              },
+              "countermeasures": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["id", "level", "change", "hypothesis", "target", "check_command", "review_on", "effort", "risk", "reversal", "hands_to"],
+                  "properties": {
+                    "id": { "type": "string", "pattern": "^KZ-[0-9]{3,}-C[0-9]+$" },
+                    "level": { "enum": ["eliminate", "automate", "default", "checklist", "document"] },
+                    "change": { "type": "string" },
+                    "hypothesis": { "type": "string", "description": "If X, the metric falls because Y" },
+                    "target": { "type": "string", "description": "Target value of the baseline metric" },
+                    "check_command": { "type": "string", "minLength": 1 },
+                    "review_on": { "type": "string", "description": "YYYY-MM-DD" },
+                    "effort": { "enum": ["S", "M", "L"] },
+                    "risk": { "type": "string" },
+                    "reversal": { "type": "string", "description": "How to undo it" },
+                    "hands_to": { "enum": ["/build-plan", "/delegate", "/skill-builder", "/context-audit", "/documentation-sync", "user"] },
+                    "relaxes_safety": { "type": "boolean", "description": "True stops the proposal for user review" }
+                  }
+                }
+              },
+              "previously_tried": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Earlier countermeasure ids or files for this problem"
+              }
+            }
+          }
+        },
+        "reviews": {
+          "type": "array",
+          "description": "Check mode: one entry per earlier countermeasure whose review date has passed",
+          "items": {
+            "type": "object",
+            "required": ["countermeasure_id", "proposal_path", "landed", "verdict"],
+            "properties": {
+              "countermeasure_id": { "type": "string" },
+              "proposal_path": { "type": "string" },
+              "landed": { "type": "boolean" },
+              "landed_ref": { "type": "string", "description": "Commit or PR that implemented it" },
+              "baseline_value": { "type": ["number", "null"] },
+              "measured_value": { "type": ["number", "null"] },
+              "verdict": { "enum": ["adopt", "extend", "abandon", "not-implemented"] },
+              "next_review_on": { "type": "string", "description": "YYYY-MM-DD, for extend" },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "dropped": {
+          "type": "array",
+          "description": "Candidates not taken forward and why (one-off, out of window, outside scope)",
+          "items": {
+            "type": "object",
+            "required": ["title", "reason"],
+            "properties": {
+              "title": { "type": "string" },
+              "reason": { "type": "string" },
+              "hands_to": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

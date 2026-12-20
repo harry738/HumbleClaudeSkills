@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/pr-review/schemas/output.schema.json",
+  "title": "pr-review output",
+  "$defs": {
+    "refutation": {
+      "type": "object",
+      "description": "Reply of the independent refute agent for one finding",
+      "required": ["id", "verdict", "evidence", "reason"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^PR-[0-9]{3,}$" },
+        "verdict": { "enum": ["confirmed", "plausible", "refuted"] },
+        "evidence": { "type": "array", "items": { "type": "string", "description": "file:line at the head SHA" } },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "type": "object",
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "pr-review" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "required": ["target", "intent", "verdict", "findings", "checks", "not_reviewed"],
+      "properties": {
+        "target": {
+          "type": "object",
+          "required": ["kind", "ref", "base_sha", "head_sha"],
+          "properties": {
+            "kind": { "enum": ["pr", "branch", "local"] },
+            "ref": { "type": "string", "minLength": 1, "description": "PR number, branch name, or 'working tree'" },
+            "base_ref": { "type": "string" },
+            "base_sha": { "type": "string" },
+            "head_sha": { "type": "string" },
+            "files_reviewed": { "type": "array", "items": { "type": "string" } },
+            "lines_changed": { "type": "integer", "minimum": 0 },
+            "lines_changed_ignoring_whitespace": { "type": "integer", "minimum": 0 },
+            "group": { "type": "string", "description": "file group id when this is one worker's slice" }
+          }
+        },
+        "intent": {
+          "type": "object",
+          "required": ["statement", "source"],
+          "properties": {
+            "statement": { "type": "string", "minLength": 1 },
+            "source": { "enum": ["pr-body", "issue", "spec", "commits", "inferred"] },
+            "acceptance_criteria": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "verdict": { "enum": ["approve", "comment", "request-changes", "none"], "description": "none for a worker's slice or a blocked review" },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "severity", "category", "confidence", "file", "line", "summary", "scenario", "suggested_fix"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^PR-[0-9]{3,}$" },
+              "severity": { "enum": ["blocking", "should-fix", "nit", "question"] },
+              "category": { "enum": ["correctness", "contract", "tests", "project-rule", "maintainability", "security", "dependency"] },
+              "confidence": { "enum": ["confirmed", "plausible", "unverified"], "description": "confirmed or plausible only after the refute pass; unverified before it" },
+              "file": { "type": "string", "minLength": 1 },
+              "line": { "type": "integer", "minimum": 0 },
+              "summary": { "type": "string", "minLength": 1 },
+              "scenario": { "type": "string", "minLength": 1, "description": "the input or state that triggers it and the wrong outcome" },
+              "suggested_fix": { "type": "string" },
+              "rule": { "type": "string", "description": "the project rule broken, quoted with its source file" },
+              "handoff": { "type": "string", "description": "skill that should take it, e.g. /security-architect-review" }
+            }
+          }
+        },
+        "refuted": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "reason"],
+            "properties": {
+              "id": { "type": "string" },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "checks": {
+          "type": "object",
+          "required": ["result", "observed"],
+          "properties": {
+            "result": { "enum": ["pass", "fail", "error", "not_run"] },
+            "observed": { "type": "boolean", "description": "true only if this agent saw the exit codes; false if read from CI or another agent" },
+            "commands": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["command", "exit_code"],
+                "properties": {
+                  "command": { "type": "string" },
+                  "exit_code": { "type": ["integer", "null"] },
+                  "failing": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            },
+            "source": { "type": "string", "description": "local run, or gh pr checks <n>" },
+            "note": { "type": "string" }
+          }
+        },
+        "not_reviewed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["path", "reason"],
+            "properties": {
+              "path": { "type": "string" },
+              "reason": { "enum": ["generated", "vendored", "lockfile", "binary", "whitespace-only", "too-large", "out-of-scope"] }
+            }
+          }
+        },
+        "split_recommended": { "type": "boolean" }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

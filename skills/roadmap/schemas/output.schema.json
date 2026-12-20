@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/roadmap/schemas/output.schema.json",
+  "title": "roadmap skill output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "roadmap" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "items", "unlisted_work", "counts", "proposed_edits"],
+      "properties": {
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["location", "ref", "commit", "read_at"],
+          "properties": {
+            "location": { "type": "string", "description": "Roadmap path, board or milestone set" },
+            "ref": { "type": "string", "description": "Ref the roadmap and code were read at, e.g. origin/main" },
+            "commit": { "type": "string", "description": "SHA of ref at read time" },
+            "read_at": { "type": "string", "description": "System clock time the snapshot was taken" },
+            "roadmap_last_changed": { "type": "string" }
+          }
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "claimed_status", "verdict", "evidence_refs", "gap"],
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "claimed_status": { "type": "string", "description": "Status exactly as the roadmap writes it" },
+              "target": { "type": "string" },
+              "verdict": {
+                "enum": ["delivered", "partial", "not_started", "overclaimed", "underclaimed", "stale", "unverifiable"]
+              },
+              "evidence_refs": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Commits, PR numbers, file:line, test names backing the verdict"
+              },
+              "gap": { "type": "string", "description": "What is missing between claim and code; empty when they agree" },
+              "behind_switch": { "type": "string", "description": "Flag name and where its live value is read, if any" },
+              "verified": { "type": "boolean", "description": "True once an independent verify pass reproduced the verdict" }
+            }
+          }
+        },
+        "unlisted_work": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ref", "title"],
+            "properties": {
+              "ref": { "type": "string", "description": "PR number or commit SHA" },
+              "title": { "type": "string" },
+              "merged_at": { "type": "string" }
+            }
+          }
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["total", "delivered", "partial", "not_started", "overclaimed", "underclaimed", "stale", "unverifiable"],
+          "properties": {
+            "total": { "type": "integer", "minimum": 0 },
+            "delivered": { "type": "integer", "minimum": 0 },
+            "partial": { "type": "integer", "minimum": 0 },
+            "not_started": { "type": "integer", "minimum": 0 },
+            "overclaimed": { "type": "integer", "minimum": 0 },
+            "underclaimed": { "type": "integer", "minimum": 0 },
+            "stale": { "type": "integer", "minimum": 0 },
+            "unverifiable": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "proposed_edits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["item_id", "change", "reason"],
+            "properties": {
+              "item_id": { "type": "string", "description": "Item id, or 'new' for unlisted work" },
+              "change": { "type": "string" },
+              "reason": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

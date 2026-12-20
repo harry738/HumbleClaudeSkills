@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/risk-register/schemas/output.schema.json",
+  "title": "risk-register output",
+  "type": "object",
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "risk-register" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "required": ["as_of", "register_path", "register_exists", "scope", "sources_read", "sources_skipped", "risks", "changes", "not_a_risk_yet", "ranking"],
+      "properties": {
+        "as_of": { "type": "string", "description": "System clock reading used for proximity and staleness, ISO 8601" },
+        "register_path": { "type": ["string", "null"], "description": "Register file read (or proposed), or null if none" },
+        "register_exists": { "type": "boolean" },
+        "scope": { "type": "string", "description": "Source area or project this output covers" },
+        "sources_read": { "type": "array", "items": { "type": "string" } },
+        "sources_skipped": { "type": "array", "items": { "type": "string" }, "description": "Sources not read, with the reason" },
+        "risks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "is_new", "statement", "cause", "event", "impact", "category", "likelihood", "impact_score", "score", "rationale", "proximity", "trend", "status", "owner", "owner_proposed", "mitigation", "mitigation_done", "trigger", "last_reviewed", "evidence_refs"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^(R-[0-9]{3,}|[^/\\s]+/N[0-9]+)$", "description": "Existing R-nnn id, or <scope>/N<n> for a new row; the lead assigns R- ids" },
+              "is_new": { "type": "boolean" },
+              "statement": { "type": "string", "minLength": 1, "description": "Because <cause>, <event> may happen, which would <impact>" },
+              "cause": { "type": "string", "minLength": 1 },
+              "event": { "type": "string", "minLength": 1 },
+              "impact": { "type": "string", "minLength": 1 },
+              "category": { "enum": ["delivery", "technical", "security", "dependency", "people", "operational", "compliance", "cost"] },
+              "likelihood": { "type": "integer", "minimum": 1, "maximum": 5 },
+              "impact_score": { "type": "integer", "minimum": 1, "maximum": 5 },
+              "score": { "type": "integer", "minimum": 1, "maximum": 25, "description": "likelihood x impact_score" },
+              "previous_score": { "type": ["integer", "null"], "minimum": 1, "maximum": 25 },
+              "rationale": { "type": "string", "minLength": 1, "description": "One line per axis, tied to evidence" },
+              "proximity": { "enum": ["now", "soon", "later"] },
+              "trend": { "enum": ["up", "down", "flat", "new"] },
+              "status": { "enum": ["open", "mitigating", "accepted", "closed", "realised"], "description": "Current status; proposed changes go in changes[]" },
+              "owner": { "type": ["string", "null"], "description": "Owner named by a source or the register, else null" },
+              "owner_proposed": { "type": ["string", "null"], "description": "Suggested owner, not yet approved" },
+              "mitigation": { "type": ["string", "null"] },
+              "mitigation_done": { "type": ["boolean", "null"], "description": "True only if observed (merged PR, test, config), null if unknown" },
+              "trigger": { "type": ["string", "null"], "description": "Observable sign or date that it is happening" },
+              "last_reviewed": { "type": ["string", "null"], "description": "ISO 8601 date of the previous review, null if new" },
+              "evidence_refs": { "type": "array", "items": { "type": "string" }, "description": "file:line, PR/issue URL or command backing the row" }
+            }
+          }
+        },
+        "changes": {
+          "type": "array",
+          "description": "Proposed register edits; the lead applies them after approval",
+          "items": {
+            "type": "object",
+            "required": ["risk_id", "kind", "from", "to", "reason", "needs_approval"],
+            "properties": {
+              "risk_id": { "type": "string", "minLength": 1 },
+              "kind": { "enum": ["add", "rescore", "status", "owner", "mitigation", "merge"] },
+              "from": { "type": ["string", "null"] },
+              "to": { "type": "string" },
+              "reason": { "type": "string", "minLength": 1 },
+              "needs_approval": { "type": "boolean" }
+            }
+          }
+        },
+        "not_a_risk_yet": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["note", "missing", "source"],
+            "properties": {
+              "note": { "type": "string" },
+              "missing": { "enum": ["cause", "event", "impact"] },
+              "source": { "type": "string" }
+            }
+          }
+        },
+        "handoffs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["skill", "item", "reason"],
+            "properties": {
+              "skill": { "type": "string", "pattern": "^/[a-z0-9-]+$" },
+              "item": { "type": "string" },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "ranking": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Risk ids, most urgent first; may be empty in per-unit worker output"
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}
