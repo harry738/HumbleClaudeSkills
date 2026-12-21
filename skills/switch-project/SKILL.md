@@ -23,7 +23,8 @@ from that project's own state. Contract: [multi-agent contract](references/multi
 
 ## 0. Learn the conventions
 
-- Read the clock (`date`, or `Get-Date` in PowerShell). Checkpoints are filed under it.
+- Read the clock once (`date`, or `Get-Date` in PowerShell). Checkpoints are filed under it;
+  take the filename time and the "Captured" header time from that one reading.
 - Read the **current** project's instructions (`CLAUDE.md` / `AGENTS.md` / `README`)
   and memory for: protected branches, the checkpoint/handover location, the test
   command, and anything that must never leave the project (client names, keys, logs).
@@ -32,6 +33,7 @@ from that project's own state. Contract: [multi-agent contract](references/multi
   the repository root, so `/resume` finds it. (This deliberately uses
   `tasks/checkpoint/`, not `tasks/switch-project/`: the file *is* a checkpoint.)
   A worker writes only the path the lead assigned.
+- Name a project by its registry name, else its repository folder name.
 - Resolve the **target**: a path the user gave, or a name from the registry
   `/portfolio` keeps (`~/.claude/portfolio/projects.yaml` unless the project names
   another). Never guess a path from a similar folder name. If the target is unknown,
@@ -55,7 +57,9 @@ git log --branches --not --remotes --oneline   # local commits not on any remote
 Also note: background processes **this session** started (dev servers, watchers,
 long test runs), open PRs for the branch (`gh pr view --json number,state,url`
 if `gh` is installed and authenticated; otherwise say "PR state not checked"),
-and the task in progress, in one sentence, from the conversation.
+and the task in progress, in one sentence, from the conversation. `last_test` is the
+newest test result you saw this session, with its exit code, or null. Do not run
+the suite just to fill it.
 
 ## 2. Decide what happens to uncommitted work
 
@@ -75,9 +79,12 @@ Processes this session started: list them; stop one only with approval, by its i
 
 One file at the path from step 0. Write it in `/checkpoint` step 3's layout (header line,
 `## Resume here`, Goal/Done/In progress/Next steps/Decisions/Dead ends, Open
-questions/Verify/State/Context gaps), containing only this project's data, and add
-two lines: **Open threads** (handed to `/decision-log` or `/remember`, not appended
+questions/Verify/State/Context gaps), containing only this project's data (do not
+name the target project in it), and add two lines: **Open threads** (handed to `/decision-log` or `/remember`, not appended
 here; a worker lists them in `needs_lead`) and **Restart**: `/resume <path>`.
+
+If a checkpoint for the same task already exists, never copy its values forward:
+re-run the checks, write a new file, and add a line `Supersedes: <path>`.
 
 Re-read the file after writing. If it lands inside the git work tree it shows as
 untracked (or modified); say so, and do not commit it unless the user asks.
@@ -93,7 +100,7 @@ Read-only. Use `git -C <target>` so the current shell does not move:
 git -C <target> branch --show-current
 git -C <target> status --short
 git -C <target> --no-pager log --oneline -10
-git -C <target> fetch --prune     # optional, network; skip offline and say so
+git -C <target> fetch --prune     # optional, network; if skipped, set fetched false
 git -C <target> status -sb        # ahead/behind after the fetch
 ```
 
@@ -119,7 +126,7 @@ the session switched directory unless a tool actually changed it.
 - `git fetch` in the target: network call, updates remote-tracking refs only. Lead or worker.
 - Lead-only, each after approval: WIP commit, stash, push, stopping a process,
   appending to a worklog, decision log or memory store.
-- No writes in the target project.
+- No file writes in the target project; a fetch changes only its remote-tracking refs.
 
 ## Approval boundaries
 
@@ -170,7 +177,7 @@ Blockers: <one line each, or "none found">
 Move: <how to open the session in <to>>
 ```
 
-Worker: one JSON object matching [`schemas/output.schema.json`](schemas/output.schema.json).
+Worker, or a lead given the schema: one JSON object matching [`schemas/output.schema.json`](schemas/output.schema.json).
 
 ## Failure handling
 

@@ -25,7 +25,7 @@ flowchart TD
     D --> E["3 · Re-run every acceptance check<br/>exit codes, at the head SHA"]
     E --> F["4 · Audit the agent's claims<br/>reproduced · contradicted · unverifiable"]
     F --> G["5 · Read the diff for ways to look done<br/>skips · weakened asserts · stubs · breaches"]
-    G --> H{"Off-limits, breach or<br/>contradicted done-claim?"}
+    G --> H{"Off-limits, breach<br/>or secret?"}
     H -->|Yes| R(["reject"])
     H -->|No| I{"All criteria met?"}
     I -->|No| W(["rework: items for /delegate"])
@@ -45,10 +45,10 @@ flowchart TD
 
 | Verdict | When |
 | --- | --- |
-| `accept` | Every criterion met, scope held, no flag above `info` |
+| `accept` | Every criterion met, scope held, no flag above `info`, no contradicted claim |
 | `accept_with_fixes` | No criterion `not_met`, and only `review` flags left or a criterion left `unverified` |
-| `rework` | A criterion not met, or a `blocking` flag |
-| `reject` | Off-limits path touched, contract breach, secret committed, or a contradicted claim about a criterion the agent marked done |
+| `rework` | A criterion not met (including a named requirement the work lacks even though its command passes), a `blocking` flag, or any contradicted claim |
+| `reject` | Work to discard: off-limits path touched, contract breach, or secret committed |
 | `cannot_assess` | No criteria, or the head cannot be checked out |
 
 ## In a multi-agent run

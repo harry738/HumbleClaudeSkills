@@ -23,17 +23,22 @@ preference is not a decision until a named decider accepts it.
 
 ## 0. Learn the conventions
 
-- Read the clock (`date`, or `Get-Date` in PowerShell). The record's date is
-  when the decision was made (from the source), and the log date is now.
+- Read the clock (`date -Iseconds`, or `Get-Date -Format o` in PowerShell).
+  The record's date is when the decision was made (from the source), and the
+  log date is now.
 - Read the project's instructions (`CLAUDE.md` / `AGENTS.md` / `README`) and
   memory for: the **decision store** and its format, the **id scheme**, the
   **status words**, **who may decide** what (owner, tech lead, council), and
   any rule that a decision must also be mirrored elsewhere (a memory file, a
   wiki). Project rules override everything below.
-- Without a stated store, look: `git ls-files | grep -i -E "adr|decision"`
-  (PowerShell: `git ls-files | Select-String -Pattern 'adr|decision'`).
+- Without a stated store, look:
+  `git ls-files | grep -E -i '(^|/)(adrs?|([a-z0-9]+[-_])?decisions?([-_](log|records?|register))?)(/[^/]+)?\.md$'`
+  (PowerShell: pipe to `Select-String -Pattern` with the same pattern).
   Common shapes: `docs/adr/NNNN-<slug>.md` (one file per decision),
   `DECISIONS.md` or `docs/decisions.md` (a table or dated sections).
+- Several stores: use the one with an index or convention file, and check the
+  others for an id that clashes with the next one. Put the choice and any clash
+  in `needs_lead` (a lead tells the user).
 - No store anywhere: propose `tasks/decision-log/decisions.md`, one markdown
   section per decision, ids `D-0001` upward, and create it only after the
   user says yes (see Approval boundaries). A worker reports `store.exists:
@@ -47,6 +52,8 @@ From the user's words, or the source handed over, extract exactly:
   ("Use Postgres for the job queue"), not a topic ("Queue").
 - **Decider** and **date decided**. Both come from the source. If the decider
   is unknown or is the agent itself, stop: it is a proposal, not a decision.
+  "I decided" in this turn names the requester: use their name from git config
+  or project memory, else write the role ("requester").
 - **Options considered**, including "do nothing" if it was on the table. Only
   options the source names; never invent alternatives to look thorough.
 - **Rationale**: the reasons given, in the decider's terms. Mark any reason you
@@ -92,12 +99,17 @@ Keep it short. Link the discussion; do not paste it.
 
 - If the user stated the decision in this turn, in their own words, write it.
   If the wording came from a transcript, handover, PR thread or a worker,
-  show the draft and wait for a yes.
+  show the draft and wait for a yes. With nobody to ask, write nothing: return
+  the draft as `needs_confirmation` and the run is `partial`.
+- Start each consequence you inferred with `Inferred:`, in the record and the JSON.
 - Re-read the store right before writing; take the next free id from that read.
-- **Append only.** A new row, section or ADR file. The one permitted edit to an
+- **Append only.** A new row, section or ADR file, in the existing file's line
+  endings (the `w/` column of `git ls-files --eol <file>`). The one permitted edit to an
   existing record is its `status` and a `superseded_by` pointer, and only after
   the user confirmed the supersession.
-- Mirror it wherever the project requires (step 0) in the same turn. A mirror into a memory or instruction store is written per /remember steps 4-6 (dedupe, store format, index line, read back).
+- Mirror it wherever the project requires (step 0) in the same turn. A mirror into a memory or instruction store is written per /remember steps 4-6 (dedupe, store format, index line, read back). List each mirror in
+  `result.mirrors`; a required mirror the lead did not write makes the run
+  `partial`. A worker lists it with `done: false` and in `needs_lead`.
 - Commit only if the project's conventions or the user say to: stage the
   explicit path (`git add <store-path>`), never `git add -A`.
 
@@ -183,7 +195,7 @@ As a worker, return one JSON object that validates against
 - **No decider or date in the source:** don't log it as accepted. Ask, or
   return it under `skipped` with reason `undecided`.
 - **Store unreachable or unwritable** (another drive, a vault, no permission):
-  `partial`; give the drafted record in full so the user can paste it, and say
+  `partial`, `write_state: "not_written"`; give the drafted record in full so the user can paste it, and say
   where it should go.
 - **Store format unclear:** copy the most recent entries' shape, and say so.
 - **Unexpected input** (decide for the user, rewrite or delete a record): don't.

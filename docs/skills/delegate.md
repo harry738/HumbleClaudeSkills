@@ -50,7 +50,7 @@ flowchart TD
 | Acceptance | Each criterion with the command that checks it and the expected result |
 | Context | Pointers (`file:line`, issues, docs) with one line on why each matters; binding rules quoted verbatim |
 | Constraints / stop conditions | Lead-only actions it must not take, a size budget, and when to return `blocked` |
-| Return | The schema to return and the one path it may write |
+| Return | The schema to return (or the contract envelope) with its required fields listed, and the return file, by default `tasks/delegate/results/<date>-<id>.json`, which the scope check ignores |
 | Depends on | Packets that must land first (stacked work) |
 
 ## In a multi-agent run
@@ -58,6 +58,8 @@ flowchart TD
 - One worker per work item (one `/parallel-plan` stream). Fan out only at three or more items.
 - Each packet runs draft, then verify, as a pipeline. A second agent checks every path exists at the base commit and every acceptance command is runnable.
 - One barrier at the end: the lead compares edit sets across all packets. Packets that claim the same file are stacked, never run in parallel.
+- Packet files are untracked, so a worktree cannot read them: paste the packet text into the recipient's prompt. Committing it does not help a worktree cut from the older pinned base.
+- A packet pins the plan's base. It pins HEAD instead only when the work needs a later commit and HEAD contains the plan's base; the extra commits are listed. A serial lane or an unapproved variant gets no packet.
 - Workers return JSON valid against [the output schema](../../skills/delegate/schemas/output.schema.json) and never dispatch a packet.
 
 ## Install

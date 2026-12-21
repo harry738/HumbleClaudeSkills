@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/release-readiness/schemas/output.schema.json",
   "title": "release-readiness output",
   "type": "object",
@@ -27,7 +26,8 @@
                 "sha": { "type": ["string", "null"] }
               }
             },
-            "commit_count": { "type": ["integer", "null"], "minimum": 0 }
+            "commit_count": { "type": ["integer", "null"], "minimum": 0, "description": "commits in previous release..sha" },
+            "delta_commit_count": { "type": ["integer", "null"], "minimum": 0, "description": "commits in release branch..sha; 0 if already on it" }
           }
         },
         "verdict": {
@@ -83,6 +83,7 @@
             "plan": { "type": "string", "description": "where the rollback steps are written, or why none exist" }
           }
         },
+        "if_merged": { "type": "string", "description": "criteria still failing or unknown once RR-01 and RR-02 clear; omit when RR-01 passed" },
         "handoffs": {
           "type": "array",
           "items": {

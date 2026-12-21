@@ -25,14 +25,17 @@ and recommends. It never changes a plan, a limit, a resource or a key.
 
 ## 0. Learn the conventions
 
-- Read the clock (`date`, or `Get-Date` in PowerShell). The review period
-  (default: this calendar month to date, plus last month for comparison) is
-  computed from it.
+- Read the clock in UTC (`date -u +%FT%TZ`; PowerShell
+  `(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')`)
+  and use it as `as_of`. The review period (default: this calendar month to date,
+  plus last month for comparison) is computed from it.
 - Read the project's instructions (`CLAUDE.md` / `AGENTS.md` / `README`) and
   memory for: **budgets or spend caps** (per provider, per month, per agent
   run), the **reporting currency**, where the project **records its own spend**
-  (a table such as `llm_spend`, a usage log, a metrics endpoint), which
-  **providers and accounts** are in use, and **who owns billing**.
+  (a table such as `llm_usage`, a usage log, a metrics endpoint), which
+  **providers and accounts** are in use, and **who owns billing**. If the
+  statements disagree, list every value with `file:line`, rank code defaults and
+  the env example above prose, and raise a `budget-conflict` anomaly.
 - If the user asks for more than this repository, use the **project registry**
   `/portfolio` reads (a path given, one named in project instructions, else
   `~/.claude/portfolio/projects.yaml`). Never review a project not listed in it.
@@ -41,19 +44,30 @@ and recommends. It never changes a plan, a limit, a resource or a key.
 
 ## 1. Inventory the sources
 
-List every candidate and mark each `reachable`, `needs-approval` or `absent`:
+List every candidate and mark each one: `reachable`; `needs-approval` (the user
+could allow it); `excluded` (exists, but this run's instructions forbid it, so
+do not ask); `unreachable` (tried, error seen); or `absent`.
 
 - **In-project records:** spend or token tables (query read-only with the
   project's own DB client), usage logs, budget-guard settings. Find them with
   `git grep -n -i -E "spend|cost|usage|tokens|budget"` over config and schema.
+- **Figures quoted in committed prose** (logs, plans, README, handovers):
+  `git grep -n -i -E '(\$|£|€) ?[0-9]|\b(USD|EUR|GBP)\b' -- '*.md' '*.txt'` (single
+  quotes: in double quotes bash rewrites `$[`). When the ledger is
+  a database you cannot query, these are often the only record. Make each amount
+  spent a `low` line item (source `kind` `project-record`) with its `file:line`
+  and the period the text states, never as the current total. Do not write "no
+  spend values" before running this.
 - **Exports the user supplied:** CSV/JSON billing exports from an LLM provider,
   cloud console or SaaS invoice, at a path the user named.
 - **CI usage:** `gh run list --limit 200 --created ">=<period start>" --json databaseId,workflowName,startedAt,updatedAt,conclusion,attempt`
   gives run counts and approximate wall time (`updatedAt − startedAt`; a run
   later re-run or edited skews it, so label it `low`). Wall time is not billable
   minutes: those need the host's billing endpoint and admin rights, so mark them
-  `needs-approval` or `absent`. If 200 rows all fall inside the period, the list
-  is truncated: raise `--limit` or report the gap.
+  `needs-approval` or `absent`. Results come newest first, so a full list loses
+  the oldest runs. If the row count equals `--limit`, split the period
+  (`--created "<start>..<middle>"`, then the rest), merge the pieces by
+  `databaseId`, and report a gap only for a range that itself hits the limit.
 - **Cloud CLIs, if installed and signed in:** `aws ce get-cost-and-usage`
   (Cost Explorer charges per request), `az consumption usage list`, and for GCP
   a BigQuery query over the billing export if one is set up (`gcloud billing`
@@ -76,8 +90,9 @@ scaled up to "estimate" the rest.
 One row per source × service × project × period: `category` (`ai`, `ci`,
 `infra`, `saas`, `other`), `service` (model, runner, instance type), `amount`,
 `quantity` + `unit`, and `confidence` (`high` = invoice or provider export,
-`medium` = project's own records, `low` = derived from counts × a published
-price, with the price and its date cited).
+`medium` = project's own records, `low` = quoted in prose, or derived from counts
+× a published price, with the price and its date cited). When only a quantity is
+known, leave `amount` null here and in `totals`, and total `quantity` + `unit`.
 
 ## 4. Reconcile and check
 
@@ -132,10 +147,12 @@ Ask the user first before:
 Follows the [multi-agent contract](references/multi-agent-contract.md).
 
 - **Worker:** only the source (or project) it was given; runs steps 1–3 for it,
-  returns `sources` and `line_items` with `evidence_refs`, and leaves `totals`,
-  `budgets`, `anomalies` and `opportunities` empty unless given every source.
-  Approvals, and every question the lead role would ask the user (which
-  export, whether to record a budget), go in `needs_lead`; a worker never asks.
+  returns `sources` and `line_items` with `evidence_refs`. If it holds every
+  reachable source (or was given the whole job) it also fills `totals`,
+  `budgets` (`spent` null when unknown, with `reason`), `anomalies` and
+  `opportunities`; a fan-out worker leaves those empty. Approvals, and every
+  question the lead would ask the user (which export, whether to record a
+  budget), go in `needs_lead`; a worker never asks.
 - **Lead:** owns the source list, approvals, step 4–5 reconciliation, the
   report file and every question to the user.
 - **Unit of fan-out:** one data source (provider export, spend table, CI host,
@@ -176,16 +193,16 @@ it as markdown:
 **Budgets:** cap · spent · % · month-end projection (formula)
 **Anomalies:** kind · what · amount · evidence
 **Savings:** action · saving (arithmetic) · risk · confidence
-**Not covered:** sources unreachable, needing approval, or with coverage gaps
+**Not covered:** sources unreachable, excluded, needing approval, or with coverage gaps
 ```
 
 ## Failure handling
 
-- **No usage data at all:** say so, list where you looked, and ask which export
-  or table to use (a worker puts that question in `needs_lead`). Return
+- **No usage data at all** (after the prose search in step 1): say so, list where
+  you looked, and ask which export or table to use (a worker puts that question in `needs_lead`). Return
   `blocked`; never fill the table with estimates.
-- **Unreachable or unauthorised source:** `partial`; list it in `unverified`
-  with the error seen, and carry on with the rest.
+- **Unreachable, unauthorised or excluded source:** `partial`; list it in `unverified`
+  with the error or the rule that excluded it, and carry on with the rest.
 - **No budget stated:** report spend and trend only; the lead asks whether to
   record one (that is `/decision-log`, not this skill).
 - **Unexpected input** (a request to cut a resource, rotate a key, or read

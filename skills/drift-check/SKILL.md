@@ -21,7 +21,7 @@ reports where they disagree. It does not decide who is wrong: a divergence can
 mean the code has a bug or the spec is out of date, and that call belongs to
 whoever owns the spec.
 
-**Announce at start:** "I'm using the drift-check skill to compare the specification with the implementation."
+**Announce at start (lead only):** "I'm using the drift-check skill to compare the specification with the implementation."
 
 Contract for roles, output and parallel safety: [multi-agent contract](references/multi-agent-contract.md).
 
@@ -45,7 +45,9 @@ Contract for roles, output and parallel safety: [multi-agent contract](reference
   (`<default>` is the default branch from step 0, often `main`). If the user
   asks about a branch or the working tree, use that instead and say so.
   Workers never fetch: they use the SHA the lead gave them, so every worker
-  reads the same snapshot and no two processes race on the ref lock.
+  reads the same snapshot and no two processes race on the ref lock. Given
+  none, use `git rev-parse HEAD`, record it, and note in `unverified` that it
+  may lag the remote.
 - Note the spec's last change (`git log -1 --format=%cI <sha> -- <spec-path>`)
   and the code's (`git log -1 --format=%cI <sha> -- <module paths>`); without
   the ref, `git log` reads the current HEAD, not the snapshot. Code changed
@@ -57,8 +59,9 @@ One row per testable statement: `id` (the spec's own number, else
 `<section>-<n>`), the exact quoted text with `file:line`, and its kind:
 `behaviour`, `interface` (endpoint, signature, field, CLI flag), `default`
 (a value, limit, timeout), `constraint` (must never, validation, ordering),
-`error` (what happens on failure). Prose with no testable statement
-("should be fast") becomes `untestable`; list it, do not guess a threshold.
+`error` (what happens on failure), `process` (how work must be done). Prose
+with no testable statement ("should be fast") becomes `untestable`; list it, do
+not guess a threshold.
 
 ## 3. Locate the implementation, per clause
 
@@ -70,13 +73,19 @@ Go to the thing, not to comments about it:
 - **Interfaces:** compare names, types, required fields and status codes in the
   code (router, schema, CLI parser) against the spec. For OpenAPI/JSON Schema,
   list both sets of fields and diff them; do not eyeball.
-- **Defaults and limits:** read the literal in code, and the seed/config/env
-  that overrides it. If a live value lives in a DB or service you cannot read,
-  report the code default and mark the live value `unverified`.
+- **Defaults and limits:** follow the value to where it is compared. List every
+  literal, override, min/max clamp, seeded setting and later re-check, then
+  state the effective value on each path (per mode, per tenant) and what it
+  becomes if the setting cannot be read. Read each value; never write an
+  assumed one in `gap`. If a live value lives in a DB or service you cannot
+  read, report the code default and list the live value in `unverified`.
+- **Process:** find the hook, CI job or repository setting that enforces it. No
+  enforcement is `missing`; a remote setting you cannot read is `unverifiable`.
 - **Behaviour and errors:** read the branch that handles the case, then the test
   that asserts it. Read the test's mocks: a test whose mock does the work proves
-  nothing. Run only cheap, targeted existing tests (`<test command> <file>`),
-  read the exit code directly, and never edit or add tests in this skill.
+  nothing. Run only cheap, targeted existing tests (`<test command> <file>`); a
+  worker skips any that need a database or service and lists them in
+  `unverified`. Read the exit code directly, and never edit or add tests in this skill.
   Tests run against the working tree, not `<sha>`: only count a result as
   evidence when `git rev-parse HEAD` equals the snapshot SHA and
   `git status --short` shows no changes to the files involved; otherwise
@@ -87,11 +96,11 @@ Go to the thing, not to comments about it:
 | Verdict | Meaning |
 | --- | --- |
 | `match` | Code does what the clause says, with a caller and, where it matters, a test |
-| `divergent` | Code exists and does something different (other value, field, order, error) |
+| `divergent` | Code exists and does something different (other value, field, order, error), or the clause says only/never/every and one counterexample exists |
 | `missing` | No implementation found for the clause |
-| `partial` | Implemented for some cases or inputs, or behind a switch that is off |
+| `partial` | Implemented for some cases or inputs, behind a switch that is off, or the stated value holds by default but an override replaces it |
 | `untestable` | The clause is too vague to check |
-| `unverifiable` | The source needed (live config, another repo, a service) was unreachable |
+| `unverifiable` | A source you could not reach (live config, another repo, a service); readable code is never unverifiable |
 
 Then the reverse direction, **undocumented behaviour**: public routes, flags,
 settings, error codes or side effects in the modules this spec covers that no
@@ -106,7 +115,7 @@ when the evidence does not point one way.
 
 Lead: render **Output**, worst first (`divergent` on a `constraint` or `error`
 clause, then `missing`, `divergent`, `partial`, undocumented); offer to save it.
-Worker: return only the JSON object.
+Worker: return only the JSON object; "save the report" goes in `needs_lead`.
 
 ## Side effects
 
@@ -131,10 +140,13 @@ Worker: return only the JSON object.
   returns the schema. Wanted writes (report, issue, fix) go in `needs_lead`.
   A worker given only some sections skips undocumented-behaviour detection
   (it needs every clause) and returns `undocumented_behaviour: []`; a worker
-  given the whole spec, or named as the merge step, runs it.
-- **Verifier:** re-reads the cited `file:line` for each `divergent` and
-  `missing` verdict at the same SHA, sets `verified: true` on each it
-  reproduces and downgrades the rest to `unverifiable`, recomputing `counts`.
+  given the whole spec does steps 0-5 and runs it, as does the merge step.
+- **Verifier:** a second agent re-checks each `divergent`, `missing` and
+  `partial` verdict at the same SHA from the evidence alone: re-reads the cited
+  `file:line`, repeats the search for `missing`, follows overrides for a limit.
+  Sets `verified: true` on each it reproduces; otherwise corrects the verdict,
+  sets `verified: false`, says why in `observed` and recomputes `counts`. When
+  the report will feed `/quality-gate`, it re-checks `match` verdicts too.
 - **Lead:** steps 0-2, splits clauses by section, merges by clause id, runs
   undocumented-behaviour detection over the merged set (or delegates it to
   one merge-step worker, as in the sketch), ranks and reports.
@@ -142,9 +154,6 @@ Worker: return only the JSON object.
   run as a single agent; the split costs more than it saves.
 - **Pipeline, then one barrier:** each section flows check → verify as it
   finishes; the barrier is undocumented-behaviour detection and ranking.
-- **Verify step:** a second agent re-reads the cited `file:line` for every
-  `divergent` and `missing` verdict and reproduces it from the evidence alone;
-  one it cannot reproduce becomes `unverifiable`.
 - Workers are read-only and share the checkout; no worktree isolation needed.
 
 ```js
@@ -154,7 +163,7 @@ phase('Check')
 const checked = await pipeline(sections,
   (s) => agent(`role: worker. Use the drift-check skill on ${spec} section "${s.title}" at ${sha}. Clauses: ${JSON.stringify(s.clauses)}. Modules: ${modules.join(', ')}`,
     { label: `check ${s.title}`, phase: 'Check', schema }),
-  (out) => out && agent(`role: worker, drift-check verifier. At ${sha}, re-read every cited file:line for divergent and missing verdicts; set verified true on each you reproduce, downgrade the rest to unverifiable, recompute counts. Return the same schema. Input: ${JSON.stringify(out)}`,
+  (out) => out && agent(`role: worker, drift-check verifier. At ${sha}, re-check every divergent, missing and partial verdict from its evidence; set verified true on each you reproduce, else correct the verdict and set verified false. Recompute counts. Return the same schema. Input: ${JSON.stringify(out)}`,
     { label: 'verify', phase: 'Verify', schema }))
 phase('Merge')
 const clauses = checked.filter(Boolean).flatMap((r) => r.result.clauses)
@@ -206,8 +215,8 @@ Worker role: one JSON object valid against
 ## Notes
 
 - **Never fabricate.** No verdict without a quoted clause and a cited
-  `file:line` or command that was actually read or run. "Probably matches" is
-  `unverifiable`.
+  `file:line` or command that was actually read or run. If the code is readable,
+  read it before giving a verdict; name the unreachable source in `gap`.
 - A comment, docstring or handover saying "implements spec §3" is a claim; the
   code path and its caller are the authority.
 - Hand-offs: `/specify` rewrites an untestable spec, `/documentation-sync`

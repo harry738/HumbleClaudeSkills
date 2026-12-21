@@ -9,7 +9,7 @@
 | **Command** | `/integration-review`, or "will these branches conflict?" |
 | **Purpose** | Find where concurrent streams break each other before they merge, and propose a merge order |
 | **Changes** | Nothing in any stream. With your approval, one scratch worktree for a combined test run, removed afterwards. The report goes under `tasks/integration-review/` |
-| **Stops when** | Fewer than two streams, or the scratch worktree needs your yes |
+| **Stops when** | No stream or an unreadable base, or the scratch worktree needs your yes. One stream still gets its footprint and merge verdict |
 | **Never** | Merges, rebases, pushes, comments on PRs or edits a stream's files |
 | **Pairs with** | `/parallel-plan` before, `/agent-review` beside it, `/verify` after, `/delegate` for the fixes |
 | **Multi-agent role** | Lead runs it whole. Workers footprint one stream each, and a verifier re-runs every blocking finding |
@@ -26,12 +26,15 @@
 | Combined-red | Each stream passes alone, the merged tree fails tests | blocking |
 | Base mismatch | Streams branched from different bases | info |
 
+A stream cut from another stream's branch lists that branch's files separately
+(`inherited_files`) and merges after it.
+
 ## The steps
 
 ```mermaid
 flowchart TD
     A["0 · Clock + conventions<br/>base branch, test command, hotspots"] --> B["1 · Stream set + base<br/>fetch, record head SHAs"]
-    B --> C{"Two or more streams?"}
+    B --> C{"Any stream?"}
     C -->|No| X(["Blocked: say what is missing"])
     C -->|Yes| D["2 · Footprint each stream<br/>files, removed identifiers, hotspots"]
     D --> E["3 · Compare every pair<br/>merge-tree, semantic grep, hotspots"]

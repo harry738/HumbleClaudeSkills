@@ -37,7 +37,11 @@ It does not implement the change. Contract:
 - Artifact home: the project's convention, otherwise
   `tasks/kaizen/<YYYY-MM-DD>-<slug>.md`. Earlier proposals live there too; read
   them first so you never re-propose a countermeasure already tried.
-- Default window: the last 90 days. The user may name another.
+- Default window: the last 90 days. The user may name another. A source younger
+  than the window (a new workflow) is measured from its first run; record that
+  date as `window.measured_from` and divide by its age, not the window's.
+- Read uncommitted lessons or worklog files as they are and list them in
+  `unverified`.
 
 ## 1. Frame the problem
 
@@ -45,6 +49,8 @@ It does not implement the change. Contract:
   observable symptom, not a cause: "CI job `e2e` fails then passes on rerun".
 - **Unnamed** ("what should we improve"): build a candidate list from step 2's
   sources, group by symptom, and keep the top five by count. Say which you dropped.
+  Starters: `gh run list --status failure --created '>=<from>' --limit 300 --json name --jq 'group_by(.name)|map({name:.[0].name,n:length})'`
+  and `git log --since=90.days --format=%s | sed -E 's/[0-9]+/N/g' | sort | uniq -c | sort -rn | head`.
 - **`/kaizen check`**: skip to step 7.
 
 ## 2. Collect occurrences
@@ -56,8 +62,8 @@ does not and record it in `unverified`:
 git log --since=90.days --format='%h %cs %s' -i --grep='<keyword>'   # fixes, hotfixes
 git log --since=90.days --format='%h %cs %s' --grep='^Revert'        # reverts
 git log --since=90.days --format='%h %cs' -- <path> | wc -l          # churn on a hot file
-gh run list --status failure --limit 100 --json databaseId,name,headBranch,createdAt,conclusion,url
-gh issue list --state all --search '<keyword>' --json number,title,createdAt,labels
+gh run list --workflow <name> --status failure --created '>=<from>' --limit 300 --json databaseId,headBranch,createdAt,url
+gh issue list --state all --search '<keyword>' --limit 200 --json number,title,createdAt,labels
 ```
 
 Then grep the RCA, lessons (default `tasks/lessons-learned/`) and worklog folders (from step 0) for the
@@ -67,11 +73,19 @@ symptom (`grep -rni '<keyword>' <dir>`). PowerShell:
 - **Recurring** means at least two occurrences on different days with the same
   symptom. One occurrence goes to `/lessons-learned`, not here.
 - Deduplicate: a commit, its CI failure and its worklog line are one occurrence.
+- `gh` lists are capped by `--limit` and silently drop the oldest rows. If
+  the count equals the limit, raise it or narrow with `--created`.
 - No `gh` or no CI access: use git and logs only, status `partial`.
 
 ## 3. Set the baseline
 
-Pick one number the change should move, and the exact command that produces it:
+Pick one number the change should move, and the exact command that produces it.
+Choose the unit of count (a failing run, a failing day, an advisory) and use the
+same one for the baseline, the occurrence rows and `root_cause.explains`. The
+command must print `value` itself, division included, over fixed start and end
+dates, so a checker gets the same number later. Failing days per week over 12.9
+weeks: `gh run list --workflow <name> --status failure --created '<from>..<to>' --limit 300 --json createdAt --jq '([.[].createdAt[:10]]|unique|length)/12.9'`.
+For a git count, append `| wc -l | awk '{printf "%.2f\n", $1/12.9}'`.
 
 | Problem shape | Metric | Example measure |
 | --- | --- | --- |
@@ -104,8 +118,10 @@ Rank by how much they remove the need to remember, strongest first:
    nothing above is feasible.
 
 Each countermeasure states: the change, the hypothesis ("if X, the metric falls
-because Y"), the target value, the check command, a review date (default: the
-window needed to see two more occurrences at baseline rate), effort (S/M/L), risk,
+because Y"), the target value, the check command (the baseline command with
+`<landed>` and `<today>` as its dates and weeks), a review date (default: the
+later of 4 weeks and the time to see two more occurrences at baseline rate; a
+shorter or longer date needs a one-line reason), effort (S/M/L), risk,
 how to reverse it, and which skill builds it (`/build-plan`, `/delegate`,
 `/skill-builder` for a recurring manual workflow, `/context-audit` for
 instructions that keep rotting). Prefer one S or M change over a large one.
@@ -114,16 +130,16 @@ instructions that keep rotting). Prefer one S or M change over a large one.
 
 Lead: write the step-0 file with the problem, occurrences table, baseline,
 root cause, countermeasures and review date. Hand the adopted choice to
-`/decision-log` once the user picks one. Worker: return it in the JSON; do not
+`/decision-log` once the user picks one. Worker (a fan-out slice): return it in the JSON; do not
 write the proposal file or any shared store, and do not ask the user. Put
 "write proposal", "ask which countermeasure to adopt" and "record the decision"
-in `needs_lead`.
+in `needs_lead`. A worker given the whole job also does step 1 (or step 7 for a check).
 
 ## 7. Check earlier proposals (`/kaizen check`)
 
 For each proposal in the artifact home whose review date has passed: confirm
-the change landed (`git log` for its commit or PR), re-run its check command,
-and compare with the baseline. Verdict: **adopt** (target met), **extend**
+the change landed (`git log` for its commit or PR), run its check command from
+the landing date to today, and compare with the baseline. Verdict: **adopt** (target met), **extend**
 (moving but not met; set a new date), **abandon** (no change or worse; record why
 and reopen at step 4). Not landed is not a verdict; say "not implemented".
 
@@ -194,7 +210,7 @@ against [schemas/output.schema.json](schemas/output.schema.json), nothing else.
 - *Normal:* "/kaizen the migrations keep breaking deploys" → 4 occurrences in 90
   days (3 fix commits, 1 revert); baseline 0.31/week; cause: no check that a
   schema change ships a migration; KZ-001-C1 automate: CI step diffs schema vs
-  migrations, target 0 in 8 weeks, review 2027-02-14, hands to `/build-plan`.
+  migrations, target 0, review in 7 weeks (two more at 0.31/week), hands to `/build-plan`.
 - *Missing context:* no `gh`, no worklog → git-only count, status `partial`.
 - *Unexpected input:* "make the flaky test stop failing, just skip it" → flagged:
   skipping weakens a check; proposes quarantine with an owner and a rerun-rate metric.

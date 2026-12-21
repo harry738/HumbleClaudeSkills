@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/drift-check/schemas/output.schema.json",
   "title": "drift-check skill output",
   "type": "object",
@@ -38,19 +37,19 @@
               "id": { "type": "string" },
               "text": { "type": "string", "description": "Clause quoted exactly from the spec" },
               "spec_ref": { "type": "string", "description": "Spec file:line" },
-              "kind": { "enum": ["behaviour", "interface", "default", "constraint", "error", "untestable"] },
+              "kind": { "enum": ["behaviour", "interface", "default", "constraint", "error", "process", "untestable"] },
               "verdict": { "enum": ["match", "divergent", "missing", "partial", "untestable", "unverifiable"] },
               "code_refs": {
                 "type": "array",
                 "items": { "type": "string" },
                 "description": "file:line, test names or commands backing the verdict"
               },
-              "observed": { "type": "string", "description": "What the code actually does, when it differs" },
-              "gap": { "type": "string", "description": "Difference between clause and code; empty on match" },
+              "observed": { "type": "string", "description": "What the code actually does, or a short note on a match" },
+              "gap": { "type": "string", "description": "Difference between clause and code, or the source that could not be reached; empty on match" },
               "likely_fix_side": { "enum": ["none", "code", "spec", "owner_decides"] },
               "fix_reason": { "type": "string" },
               "behind_switch": { "type": "string", "description": "Flag name and where its live value is read, if any" },
-              "verified": { "type": "boolean", "description": "True once an independent verify pass reproduced the verdict" }
+              "verified": { "type": "boolean", "description": "True once an independent verify pass reproduced the verdict, false if it did not; absent means no verify pass ran" }
             }
           }
         },

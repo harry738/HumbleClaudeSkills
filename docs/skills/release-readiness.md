@@ -33,6 +33,11 @@
 A project's own release checklist replaces this list. No evidence is `unknown`,
 never `pass`.
 
+Criteria are judged on the release range (previous release to the SHA). The
+report also counts the candidate delta (release branch to the SHA) and, when the
+SHA is not yet on the release branch, adds an **If merged** line of what would
+still fail. Open PRs that are not release blockers are listed as context only.
+
 ## The steps
 
 ```mermaid

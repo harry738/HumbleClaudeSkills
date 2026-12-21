@@ -26,7 +26,11 @@ cross-project dependencies (`/blockers`), and it does not extract lessons
 
 - Read the clock (`date`, or `Get-Date` in PowerShell). The default window is
   the 7 days ending today; the user may name another ("since Monday", "last
-  sprint"). Write the window as two ISO dates and use them everywhere below.
+  sprint"). Write the window as two ISO dates, both days included, and use
+  them everywhere below. Name the timezone the day boundaries use (the
+  project's, else the machine's), put its offset in `<offset>` below (`+00:00`)
+  and quote it in the evidence. If `<end>` is before today the review is
+  **retrospective**: read state and measure ages as of `<end>`, not today.
 - Read `CLAUDE.md` / `AGENTS.md` / `README` and project memory for: the
   **worklog or journal** path and format, the **roadmap or backlog** file,
   **PR and branch conventions**, the **test command**, and where reviews are
@@ -41,8 +45,12 @@ cross-project dependencies (`/blockers`), and it does not extract lessons
 - Open the most recent earlier review in the review folder and take its
   **Next-week priorities** list. If there is none, use the sprint plan, the
   roadmap rows marked for this period, or the first worklog entry of the week.
+- If the baseline was itself written inside the window, planned and done are
+  the same week: set `baseline_in_window`, say so in the headline and ask the
+  user to confirm the priorities as next week's baseline.
 - No commitments anywhere: say so. The review still runs, but planned-versus-done
-  is reported as "no baseline" rather than invented from what got done.
+  is reported as "no baseline" rather than invented from what got done. Without
+  an earlier review, how many weeks an item has carried is unknown: omit it.
 
 ## 2. Collect what happened (read-only)
 
@@ -53,21 +61,30 @@ branch from `git symbolic-ref --short refs/remotes/origin/HEAD` (prints
 
 ```sh
 git fetch --all --prune
-git log --since=<start> --until="<end> 23:59" --no-merges --pretty='%h %ad %an %s' --date=short origin/<default>
-git log --since=<start> --until="<end> 23:59" --merges --oneline origin/<default>
+git log --since="<start>T00:00:00<offset>" --until="<end>T23:59:59<offset>" --no-merges --pretty='%h %ad %an %s' --date=short origin/<default>
+git log --since="<start>T00:00:00<offset>" --until="<end>T23:59:59<offset>" --merges --oneline origin/<default>
 gh pr list --state merged --search "merged:<start>..<end>" --limit 500 --json number,title,mergedAt,author
 gh pr list --state open --limit 500 --json number,title,isDraft,updatedAt,reviewDecision
+gh run list --branch <default> --created "<start>..<end>" --limit 200 --json databaseId,workflowName,conclusion,headSha,createdAt
 gh issue list --state closed --search "closed:<start>..<end>" --limit 500 --json number,title
 ```
 
-The commands are the same in bash and PowerShell. `gh pr list` and
-`gh issue list` return only 30 items unless `--limit` is raised; if a result has
-exactly the limit's count, raise it and re-run rather than report a truncated
-number. Read each command's exit code directly, not through a pipe; a non-zero
-exit is an unreachable source, not an empty week.
+`gh` reads bare dates as UTC; for another zone give its ranges the same full
+timestamps. If a result has exactly the limit's count, raise it or split the
+range rather than report a truncated number. A non-zero exit is an unreachable
+source, not an empty week. Count without a pipe, which hides the exit code:
+`git rev-list --count` with the same options, and `gh ... --json number --jq length`.
+
+**Retrospective window.** `--state open` returns today's PRs. PRs open at `<end>`
+are the sum of `gh pr list --state open --search "created:<=<end>"` and
+`gh pr list --state all --search "created:<=<end> closed:><end>"` (merged ones
+included), each with `--limit 500 --json number,title,isDraft,createdAt,closedAt`.
 
 - Read the week's worklog entries, decision records and incident notes.
-- Note CI state for the default branch (`gh run list --branch <default> --limit 5`).
+- CI: use the run list above. Report every failed or cancelled run in the
+  window with its commit, not just the latest few; the count comes from the
+  rows. Give a cause only if a log or the run shows it; otherwise repeat it as a
+  claim from the worklog and put it in `unverified`.
 - No `gh`, or not a GitHub remote: use `git log` alone and mark PR and issue
   data as unverified. Never estimate a PR count.
 - Count from command output only. Quote the command beside each number.
@@ -78,21 +95,25 @@ For each commitment from step 1, assign exactly one state with a pointer:
 
 | State | Means | Evidence needed |
 | --- | --- | --- |
-| done | merged to the default branch | PR number or commit hash |
+| done | the stated change is on the default branch | PR number or commit hash |
+| superseded | met by a different merged change (e.g. PRs closed for one combined PR) | the merged ref that replaced it |
 | partial | some of it merged, the rest open | merged ref + open PR or branch |
-| slipped | not started or not merged | why, from the worklog or PR thread if recorded |
+| unverifiable | the deliverable lives outside the repo (a deploy, a document elsewhere) | where it lives and why it cannot be checked |
+| slipped | not started or not merged, including "only logged or noted" | why, from the worklog or PR thread if recorded |
 | dropped | deliberately abandoned | the decision that dropped it |
 
-"Done" means merged, not "PR opened" or "said finished in chat". Then list
+"Done" means merged, not "PR opened", "logged" or "said finished in chat". Then list
 **unplanned work**: merges that match no commitment. A week of mostly unplanned
 work is a finding, not a failure; name what pulled the time.
 
 ## 4. Carry-overs and blockers
 
 - Carry-over: every `partial` and `slipped` item, plus open PRs untouched for
-  more than 3 days (`updatedAt`) and drafts older than the window.
+  more than 3 days (`updatedAt`) and drafts older than the window. In a
+  retrospective window use age from `createdAt`: `updatedAt` is today's value.
 - Blockers: items waiting on a person, a decision, a review or a failed CI run.
-  Name who or what it waits on. Cross-project dependencies go to `/blockers`.
+  Name who or what it waits on. Cross-project dependencies go to `/blockers`
+  (if installed; otherwise list them under Blockers).
 
 ## 5. Propose next week's priorities
 
@@ -103,7 +124,8 @@ work is a finding, not a failure; name what pulled the time.
   backlog, hand the list to `/prioritise`; to split confirmed work across agents,
   hand it to `/parallel-plan`. Gaps with a cost (a revert, a slipped item, a red
   build) -> `/lessons-learned` with this week as the episode; a carry-over that
-  appears in two or more reviews -> `/kaizen`.
+  appears in two or more reviews -> `/kaizen`. Name these hand-offs only if
+  installed.
 
 ## 6. Write and report
 
@@ -132,10 +154,12 @@ work is a finding, not a failure; name what pulled the time.
 
 Follows [the multi-agent contract](references/multi-agent-contract.md).
 
-- **Worker:** runs steps 0 to 4 for the one project it was given and returns
-  the JSON envelope with `result.projects` holding that single project. It does
-  not propose cross-project priorities, write the review file or the worklog,
-  or ask the user; missing approvals go in `needs_lead`.
+- **Worker:** given one project as its slice, runs steps 0 to 4 and returns
+  the JSON envelope with `result.projects` holding that project; the lead does
+  step 5. Given the whole job (no slice named), it runs steps 0 to 5 and fills
+  `next_week_priorities`. Either way it does not write the review file or the
+  worklog or ask the user; those go in `needs_lead`. Before returning, count
+  the states in the summary from the `planned_vs_done` rows.
 - **Lead:** assigns projects, merges worker results, runs step 5 across all of
   them (priorities compete for the same week), writes the review.
   In a workflow, the main session does the writes from the merge agent's `needs_lead`.
@@ -149,7 +173,7 @@ Follows [the multi-agent contract](references/multi-agent-contract.md).
 
 ```js
 export const meta = { name: 'weekly-review', description: 'Weekly review across registered projects', phases: [{ title: 'Collect' }, { title: 'Prioritise' }] }
-const schema = JSON.parse(args.schema)  // contents of schemas/output.schema.json
+const schema = args.schema  // contents of schemas/output.schema.json
 phase('Collect')
 const checked = await pipeline(args.projects,
   (p) => agent(`role: worker. Run /weekly-review steps 0-4 for ${p.path}, window ${args.start}..${args.end}. Return JSON only.`,

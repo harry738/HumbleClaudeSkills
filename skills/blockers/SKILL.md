@@ -23,15 +23,17 @@ does not clear them, and it does not make the decisions it finds.
 
 ## 0. Learn the conventions
 
-- Read the clock (`date`, or `Get-Date` in PowerShell). "Blocked since" and
-  staleness are measured against it, not against your sense of the date.
+- Read the clock (`date -u +%Y-%m-%dT%H:%M:%SZ`, or `Get-Date -Format o` in
+  PowerShell); that is `as_of`. "Blocked since" and staleness are measured
+  against it, not against your sense of the date.
 - Read each project's instructions (`CLAUDE.md` / `AGENTS.md` / `README`) and
   memory for: where the **worklog / handovers** live, the **decision log** and
   its status words (`proposed`, `open`, `needs decision`), the **issue tracker**
   and any `blocked` / `waiting` label, and **who owns what**.
 - Find the **project registry**, the same explicit list `/portfolio` reads
   (a path the user or lead gave; one named in project instructions; else
-  `~/.claude/portfolio/projects.yaml` (the shape is defined in /portfolio step 0)).
+  `~/.claude/portfolio/projects.yaml`). Each entry needs a `name` and a `path`,
+  and may have a `repo` (`org/name`); without `repo` the tracker cannot be read.
   Only projects in it are in scope. Without a registry the scope is the current repository,
   and the report says so.
 - Artifacts go in `tasks/blockers/<YYYY-MM-DD>-blockers.md` unless the project
@@ -49,11 +51,14 @@ Gather candidates from every source that exists; record the ones skipped.
 
 - **Written blockers:** the latest worklog and handover sections such as "Open
   & blockers", "Waiting on" and "Next". Search with
-  `git grep -n -i -E "blocked (by|on)|waiting (for|on)|depends on|needs decision"`.
-- **Tracker:** `gh pr list --state open --json number,title,isDraft,reviewDecision,statusCheckRollup,updatedAt,body`
-  and `gh issue list --state open --search "label:blocked" --json number,title,labels,updatedAt,body`.
-  In PR and issue bodies, look for references to other projects
-  (`org/repo#123`, URLs). Without `gh`, or for another host, use that host's CLI
+  `git grep -n -i -E "blocked (by|on)|waiting (for|on)|depends on|needs decision" -- ':!node_modules' ':!vendor'`
+  (also exclude any folder of tool or skill documentation, by name: its examples
+  are noise; keep decision logs and ADRs in).
+  Write long output to a temp file and read the exit code, never pipe it to `head`.
+- **Tracker:** `gh pr list --state open --limit 100 --json number,title,isDraft,reviewDecision,statusCheckRollup,createdAt,updatedAt`
+  and `gh issue list --state open --limit 100 --search "label:blocked" --json number,title,labels,createdAt,updatedAt`.
+  Fetch a body (`gh pr view <n> --json body`) only for items that look linked, to
+  find references to other projects (`org/repo#123`, URLs). Without `gh`, or for another host, use that host's CLI
   or skip, and record the skip in `unverified`.
 - **Code-level links to other registered projects:** path or git dependencies
   (`file:`/`link:`/`git+` in `package.json`, path deps in `pyproject.toml` /
@@ -81,11 +86,15 @@ Give every candidate one row:
 | `kind` | `dependency` (waits on another project's work), `decision`, `review`, `external` (vendor, access, person outside the team) or `environment` (CI, infra, credentials) |
 | blocked → blocking | project and item on each side. The blocking side is `null` if unknown |
 | `owner` | the person or role who can clear it, only if a source names them |
-| `since` | the earliest dated evidence, not the date you found it |
+| `since` | the earliest dated evidence, not the date you found it. For a PR or issue wait use `createdAt` (not `updatedAt`), or the date of the comment that names the wait |
 | `unblock_action` | one concrete step ("merge api#42", "decide A vs B", "grant read on bucket X") |
 
 Check staleness: if the awaited PR merged, the issue closed or the decision was
 recorded, mark the row `possibly-resolved` — do not delete it; the user confirms.
+When a row rests only on a worklog or handover, search `git log` and merged PRs
+for the item's id (ticket or PR number): a merged PR that names it makes the row
+`possibly-resolved`, citing the PR. If a row's newest source is over 7 days
+older than `as_of`, cap confidence at `medium` and say so in `unverified`.
 
 ## 4. Join the projects into a graph
 
@@ -133,9 +142,11 @@ Ask the user first before:
 
 Follows the [multi-agent contract](references/multi-agent-contract.md).
 
-- **Worker:** only the projects it was given; runs steps 1–3, names other
-  projects by registry name so edges join, leaves `cycles` and `ranking` empty
-  unless given the whole portfolio. Approvals and shared writes → `needs_lead`.
+- **Worker:** only the projects it was given; names other projects by registry
+  name so edges join. Given one project's slice, it runs steps 1–3 and leaves
+  `cycles` and `ranking` empty. Given the whole job (every registry entry), it
+  runs steps 1–5 and fills them; given verified results instead of
+  entries, it runs steps 4–5 only. Approvals and shared writes → `needs_lead`.
 - **Lead:** owns the registry, the join (step 4), ranking, the report file and
   every question to the user.
 - **Unit of fan-out:** one registered project per worker. For one repository,
@@ -205,5 +216,7 @@ it as markdown:
 ## Notes
 
 - **Never fabricate** an owner, a date or an edge. Leave it `null` and say why.
+  When `blocking_project` is `null`, `blocking_item` may name a person or a
+  decision. Count open and `possibly-resolved` rows separately in the summary.
 - A blocker is a wait. A clash between in-flight branches is `/integration-review`;
   a risk that has not happened yet is `/risk-register`. Link evidence, don't quote it.

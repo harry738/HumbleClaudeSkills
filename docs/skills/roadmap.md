@@ -23,8 +23,8 @@ flowchart TD
     C -->|No| X(["Blocked: list paths tried, ask"])
     C -->|Yes| D["2 · Normalise<br/>one row per commitment"]
     D --> E["3 · Evidence per item<br/>git log · gh pr list · git grep · tests"]
-    E --> F["4 · Classify<br/>delivered · partial · not started<br/>overclaimed · underclaimed · stale · unverifiable"]
-    F --> G["Unlisted work<br/>merged since roadmap last changed"]
+    E --> F["4 · Classify<br/>delivered · partial · not started<br/>overclaimed · underclaimed · stale · closed · unverifiable"]
+    F --> G["Unlisted work<br/>merged, but its id is not in the roadmap"]
     G --> H["5 · Propose edits<br/>never applied"]
     H --> I["6 · Report, worst mismatch first"]
     classDef plan fill:#e0f2fe,stroke:#0284c7,color:#075985
@@ -39,13 +39,14 @@ flowchart TD
 
 | Verdict | Means |
 | --- | --- |
-| Delivered | Merged, wired to a caller, tested |
+| Delivered | Merged, the change read and checked, wired to a caller and tested (docs rows: the named file is committed) |
 | Partial | Some acceptance met, unwired, or switched off |
-| Not started | No commit, branch, PR or code |
-| Overclaimed | Roadmap says done or in progress; the code does not back it |
-| Underclaimed | Roadmap says planned; the code already does it |
-| Stale | Past its target date, or "in progress" with no commit in 30 days |
-| Unverifiable | Too vague to test, or a source was unreachable |
+| Not started | Claimed planned, and no commit, branch, PR or code |
+| Overclaimed | Roadmap says done, in progress or removed; the code does not back it |
+| Underclaimed | Roadmap says planned or in progress; the code already does it. Wins over stale |
+| Stale | Not delivered, and past its target date or "in progress" with no commit for over 30 days |
+| Closed | Rejected, superseded or dropped, and the code agrees |
+| Unverifiable | Too vague to test, an item backed only by a matched commit subject or PR number, or a source was unreachable |
 
 ## In a multi-agent run
 
@@ -54,8 +55,10 @@ flowchart TD
 - Each batch moves through classify then verify as soon as it is ready. The
   verifier re-derives `delivered`, `overclaimed` and `underclaimed` from the
   cited evidence alone and downgrades anything it cannot reproduce.
-- Only the lead looks for unlisted work, because it needs every item, and only
-  the lead can write the report or, with your approval, change the roadmap.
+- Only the lead looks for unlisted work (merged work whose id is absent from the
+  roadmap), because it needs every item, and only the lead can write the report
+  or, with your approval, change the roadmap. A single worker given the whole
+  roadmap does it too.
 - Workers are read-only, so they share the checkout; no worktrees needed. Only
   the lead runs `git fetch`, once, before handing out the SHA.
 - Under about 20 items it runs as a single agent.

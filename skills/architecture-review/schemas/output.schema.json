@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/architecture-review/schemas/output.schema.json",
   "title": "architecture-review output",
   "type": "object",
@@ -18,7 +17,7 @@
           "properties": {
             "mode": { "enum": ["proposal", "change", "as-built"] },
             "ref": { "type": "string", "minLength": 1, "description": "document path, branch, PR number or path set under review" },
-            "sha": { "type": "string", "description": "git rev-parse HEAD (or the PR head) the review holds for" },
+            "sha": { "type": ["string", "null"], "description": "git rev-parse HEAD (or the PR head) the review holds for; null if there is no repository" },
             "doc_version": { "type": "string" },
             "paths": { "type": "array", "items": { "type": "string" } }
           }
@@ -65,6 +64,7 @@
                   "type": "object",
                   "required": ["driver", "effect", "why"],
                   "properties": {
+                    "alternative": { "type": "string", "description": "name from alternatives[]; omitted means the chosen option" },
                     "driver": { "type": "string", "pattern": "^DR-[0-9]+$" },
                     "effect": { "enum": ["helps", "hurts", "neutral", "unknown"] },
                     "why": { "type": "string", "minLength": 1 }
@@ -75,6 +75,8 @@
               "cost_of_change": { "type": "string" },
               "verdict": { "enum": ["endorse", "endorse-with-conditions", "revise", "reject", "insufficient-evidence"] },
               "conditions": { "type": "array", "items": { "type": "string" } },
+              "conformance": { "enum": ["follows", "partial", "violates", "not-built", "not-assessed"], "description": "whether the code follows the decision; as-built reviews and changes that implement a recorded decision" },
+              "conformance_evidence": { "type": "string", "description": "file:line that shows it" },
               "what_would_change_it": { "type": "string", "minLength": 1 }
             }
           }
@@ -87,7 +89,7 @@
             "properties": {
               "id": { "type": "string", "pattern": "^AR-[0-9]{3,}$" },
               "decisions": { "type": "array", "items": { "type": "string" }, "description": "AD ids; empty for a whole-subject finding" },
-              "kind": { "enum": ["binding-conflict", "boundary-leak", "cycle", "change-coupling", "single-point-of-failure", "consistency", "no-rollback", "speculative-generality", "operability", "cross-decision", "security-handoff", "other"] },
+              "kind": { "enum": ["binding-conflict", "boundary-leak", "cycle", "change-coupling", "single-point-of-failure", "consistency", "no-rollback", "speculative-generality", "operability", "nonconformance", "cross-decision", "security-handoff", "other"] },
               "severity": { "enum": ["blocking", "major", "minor", "info"] },
               "detail": { "type": "string", "minLength": 1 },
               "source": { "type": "string", "minLength": 1, "description": "command, file:line or doc section that shows it" },

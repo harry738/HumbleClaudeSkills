@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/agent-review/schemas/output.schema.json",
   "title": "agent-review output",
   "type": "object",
@@ -18,8 +17,8 @@
           "properties": {
             "id": { "type": "string", "minLength": 1, "description": "work-item or stream id" },
             "ref": { "type": "string", "minLength": 1, "description": "branch, worktree path or PR number" },
-            "head_sha": { "type": "string" },
-            "base_sha": { "type": "string" },
+            "head_sha": { "type": ["string", "null"], "description": "null when the report has no commit of its own" },
+            "base_sha": { "type": ["string", "null"] },
             "criteria_source": { "enum": ["packet", "spec", "issue", "user", "derived", "none"] },
             "packet": { "type": "string", "description": "path or URL of the packet or spec" },
             "worktree_clean": { "type": "boolean" },
@@ -75,7 +74,7 @@
             "type": "object",
             "required": ["kind", "severity", "file", "detail"],
             "properties": {
-              "kind": { "enum": ["skipped-test", "deleted-test", "weakened-assertion", "self-fulfilling-mock", "unfinished", "swallowed-error", "unasked-change", "new-dependency", "tracked-file-rewritten", "dirty-worktree", "secret", "contract-breach", "budget-overrun", "other"] },
+              "kind": { "enum": ["skipped-test", "deleted-test", "weakened-assertion", "self-fulfilling-mock", "requirement-missing", "unfinished", "swallowed-error", "unasked-change", "new-dependency", "tracked-file-rewritten", "dirty-worktree", "secret", "contract-breach", "budget-overrun", "other"] },
               "severity": { "enum": ["blocking", "review", "info"] },
               "file": { "type": "string" },
               "line": { "type": ["integer", "null"] },
@@ -93,6 +92,19 @@
               "reason": { "type": "string", "minLength": 1 },
               "refs": { "type": "array", "items": { "type": "string" }, "description": "criterion ids or flag file:line" },
               "files": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "other_reports": {
+          "type": "array",
+          "description": "further reports targeting the same worktree",
+          "items": {
+            "type": "object",
+            "required": ["ref", "status", "detail"],
+            "properties": {
+              "ref": { "type": "string" },
+              "status": { "enum": ["superseded", "unassessable"] },
+              "detail": { "type": "string" }
             }
           }
         },

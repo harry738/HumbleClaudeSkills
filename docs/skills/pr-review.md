@@ -61,6 +61,10 @@ The review is valid for the recorded head SHA only. A push after it makes it sta
   (`{id, verdict: confirmed|plausible|refuted, evidence: [file:line], reason}`,
   `$defs/refutation` in the schema), so the verdict stage reads fields, not prose. Dedupe, ranking and the verdict wait for all of
   them (a barrier).
+- A worker given the whole PR does every step and returns a real verdict; one
+  given a file group returns verdict `none`. Step 2 also checks other open PRs
+  that carry the same commits, and step 6 re-reads the cited line of every
+  finding, nits and questions included.
 - Workers return JSON that validates against
   [`output.schema.json`](../../skills/pr-review/schemas/output.schema.json).
   Posting the review and writing the report go to `needs_lead`.

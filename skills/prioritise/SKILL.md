@@ -41,7 +41,9 @@ cross-project decisions (`/blockers`).
 
 ## 1. Collect the candidates
 
-Take the task set from the first source that exists, and say which you used:
+Use every source the user names and merge them. Otherwise take the first that
+exists. Say which you used. "Newest file" means the latest date in the file
+name, else `git log -1 --format=%cI -- <path>`; never mtime.
 
 1. A list the user gave, or a `/portfolio` output file.
 2. The project's plan/roadmap file (`tasks/`, `docs/roadmap*`, `ROADMAP.md`).
@@ -52,8 +54,10 @@ Take the task set from the first source that exists, and say which you used:
 
 Normalise each to: `id`, `title`, `source`, existing priority (if any), owner,
 deadline, stated dependencies, and `acceptance` (copied from the source issue,
-roadmap row or spec, never invented; null if none). Merge duplicates (same issue in roadmap and
-tracker) and keep both sources. Over ~60, ask whether to rank a subset first.
+roadmap row or spec, never invented; null if none). Merge duplicates (same issue
+in roadmap and tracker or two PR numbers) and join both in `source`. Over ~60,
+ask whether to rank a subset first; with nobody to ask, rank the items with a
+deadline, breakage, dependency or open PR, and list the rest in `unverified`.
 
 ## 2. Establish facts before scoring
 
@@ -70,6 +74,8 @@ For each candidate, check the facts the score depends on, and record where:
   (`git log -1 --format=%cI <branch>`). Stale is a fact, not a demotion.
 
 Anything you could not check goes in `unverified`, not into the score as fact.
+A report of breakage you could not re-check now scores Urgency 2 at most. If
+no item has a date, say so and rank on value, risk and unblocks.
 
 ## 3. Score
 
@@ -98,10 +104,12 @@ Then apply overrides, in this order, and name each one used:
 ## 4. Bucket and order
 
 - **Now** — the top items that fit the stated capacity (ask once if unknown;
-  default 3). Order dependencies before dependants. Items with `acceptance`
-  null will be deferred by `/parallel-plan`; flag them "needs /specify" here.
-- **Next** — ready, scored, not in capacity.
-- **Later** — score ≤ 6 or no link to a goal.
+  default 3). "Top N" means capacity N, with Now printed as the ordered 1..N.
+  Order dependencies before dependants. Items with `acceptance` null will be
+  deferred by `/parallel-plan`; flag them "needs /specify" here.
+- **Next** — ready, not in Now, score ≥ 7.
+- **Later** — score ≤ 6 or no link to a goal. Items that need the user keep
+  their bucket and carry the flag.
 - **Blocked** — with the blocking item or decision and who owns it.
 - **Park / drop candidates** — stale and low value. Suggest; never close.
 
@@ -109,12 +117,15 @@ Then apply overrides, in this order, and name each one used:
 
 Before presenting, re-read the top 5 against the evidence: does each reason
 cite something you actually saw? Is any "Now" item blocked? Did a dependant
-land above its dependency? Fix, then present.
+land above its dependency? Does every Next/Later item follow the score
+thresholds? Recount the numbers in the summary, and where a reason names a
+shared cause (a red check), list every item that has it. Fix, then present.
 
 ## Side effects
 
 - Read-only: git log/grep, `gh issue/pr/run list`, project files.
-- Writes (lead only): the ranking file under the artifact home. Nothing else.
+- Writes (lead only): the ranking file under the artifact home (UTF-8; the
+  template uses ASCII separators). Nothing else.
   Never changes labels, milestones, assignees or issue state; never closes,
   comments or reorders a board. Proposed label changes go in the output.
 
@@ -139,7 +150,8 @@ Follows [the multi-agent contract](references/multi-agent-contract.md).
   writes unless given a path. A worker never asks the user: every "ask" in the
   steps above (capacity, subset over ~60, missing goal, overriding a ruling or
   P0) becomes a `needs_lead` entry stating the default it used instead.
-  Tracker changes go in `needs_lead` too.
+  Tracker changes go in `needs_lead` too. Given the whole job instead of one
+  scope, it also does step 4 and ranks every scope.
 - **Lead role** — collect worker results, normalise scales (re-score outliers
   against the same table), apply cross-project overrides and capacity, bucket,
   write the file, present.
@@ -172,11 +184,11 @@ return { ranked: all, verification: check }
 Lead role, as markdown:
 
 ```text
-## Priorities — <date> · <scope> · capacity <n>
+## Priorities - <date> | <scope> | capacity <n>
 Sources: <list used>   Overrides applied: <list>
 ### Now
-1. <id> <title> — 13/18 (U3 V2 R2 B1) · <reason> · evidence: <source>
-### Next / Later / Blocked (blocker → owner) / Park candidates
+1. <id> <title> - 13/18 (U3 V2 R2 B1) | <reason> | evidence: <source>
+### Next / Later / Blocked (blocker -> owner) / Park candidates
 ### Disagreements with existing priorities
 ### Unverified
 ```

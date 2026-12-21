@@ -27,8 +27,9 @@ Shared rules (roles, output envelope, files, parallel safety):
 
 ## 0. Learn the conventions
 
-- Read the clock: `date '+%Y-%m-%d %H:%M %Z'` (bash) or `Get-Date -Format 'yyyy-MM-dd HH:mm K'`
-  (PowerShell). The file name and `captured_at` use it.
+- Read the clock: `date '+%Y-%m-%d %H:%M %z'` (bash) or `Get-Date -Format 'yyyy-MM-dd HH:mm zzz'`
+  (PowerShell). The file name and `captured_at` use it; keep the numeric offset
+  (zone names are ambiguous).
 - Read `CLAUDE.md` / `AGENTS.md` / `README` and project memory for: where
   checkpoints, handoffs or session notes already live; the task-id convention
   (ticket, RM number, issue); values that must never be written down (secrets,
@@ -36,7 +37,9 @@ Shared rules (roles, output envelope, files, parallel safety):
 - Default location: `tasks/checkpoint/<YYYY-MM-DD>-<HHMM>-<slug>.md` at the
   repository root, `<slug>` = task id if there is one, else 3-5 words of the
   goal. Outside a repository, ask the user where to write (worker: write
-  nothing, return the JSON and put the location question in `needs_lead`).
+  nothing, return the JSON and put the location question in `needs_lead`; lead
+  with nobody to ask: write `tasks/checkpoint/...` under the current directory
+  and say so).
 
 ## 1. Capture the mechanical state (commands, not memory)
 
@@ -78,8 +81,11 @@ From the conversation, write down:
 - **Context gaps** — anything you are unsure of after a long session. Mark it
   "unverified"; do not smooth it over.
 
-Reference files by path and line, not by pasting them. Never copy a secret,
-token or client data into the file: name the env var or setting key instead.
+Reference files by path and line, not by pasting them. Take every `path:line`
+from `grep -n` or `cat -n` run now, never from memory; if you did not look, give
+the path and function name only. The Resume-here line is the first thing a
+reader trusts, so check it first. Never copy a secret, token or client data into
+the file: name the env var or setting key instead.
 
 ## 3. Write the checkpoint
 
@@ -97,7 +103,9 @@ Captured: <captured_at> · Repo: <root> · Branch: <branch> @ <sha> · PR: <url 
 - One new file per checkpoint; never overwrite an earlier one (`/resume` reads
   the newest and may need the history; the `<HHMM>` in the name keeps same-day
   checkpoints apart).
-- If `tasks/` is tracked by git, the file stays uncommitted; say so.
+- The file stays uncommitted; say so in State. It is not a dirty file: leave it
+  out of `dirty_files` and the dirty-file count. Other worktrees do not contain
+  it, so tell the user its full path.
 
 ## 4. Cold-read check
 
@@ -144,30 +152,36 @@ user the path and, if they are about to compact, that they can now run `/compact
 
 ```js
 export const meta = { name: 'checkpoint-streams', description: 'Checkpoint each worktree stream before pausing', phases: [{ title: 'Capture' }, { title: 'Cold-read' }] }
-const schema = JSON.parse(args.schema) // skills/checkpoint/schemas/output.schema.json
+const schema = args.schema // skills/checkpoint/schemas/output.schema.json, parsed
 // the lead reads the clock once and passes args.date (YYYY-MM-DD) and args.hhmm (HHMM)
 const results = await pipeline(args.streams,
   (s) => agent(`role: worker. Run /checkpoint for stream ${s.id} in ${s.worktree}. Git state only from commands; mark reasoning unverified. Write ${s.worktree}/tasks/checkpoint/${args.date}-${args.hhmm}-${s.id}.md; if the file exists, return blocked; never overwrite`,
     { label: `capture ${s.id}`, phase: 'Capture', schema }),
-  (c) => c && agent(`Read only ${c.artifacts[0]}. State the branch and the first next step. Reply MATCH or MISMATCH against: ${c.result.branch} / ${c.result.next_steps[0]}`,
+  (c) => c?.result.checkpoint_path && agent(`Read only ${c.result.repo_root}/${c.result.checkpoint_path}. State the branch and the first next step. Reply MATCH or MISMATCH against: ${c.result.branch} / ${c.result.next_steps[0]}`,
     { label: `cold-read ${c.result.task_id}`, phase: 'Cold-read' }).then((v) => ({ c, v })))
-log(results.filter(Boolean).map((r) => `${r.c.result.task_id}: ${r.v}`).join('\n'))
+log(args.streams.map((s, i) => `${s.id}: ${results[i] ? results[i].v : 'NO CHECKPOINT WRITTEN'}`).join('\n'))
 ```
 
 ## Output
 
 Lead: a short markdown reply — the checkpoint path, the **Resume here** line,
 branch @ sha with dirty-file count, open questions, and any context gaps.
-Worker: one JSON object valid against [`schemas/output.schema.json`](schemas/output.schema.json),
-`artifacts` listing the file written.
+Worker, or any role when the caller asks for JSON: one JSON object valid against
+[`schemas/output.schema.json`](schemas/output.schema.json). `checkpoint_path`
+and `artifacts` use the path relative to `repo_root` (absolute outside a
+repository); `status` is `ok` when the
+goal, git state and next step are known, even if some reasoning fields are empty.
 
 ## Failure handling
 
 - **Not a git repository:** skip step 1's git block, record "no git", ask where
   to write (lead) or return JSON only (worker); `status: partial`.
 - **Little or no context** (fresh session, already compacted): save the
-  mechanical state, list what is unknown in `context_gaps`, `status: partial`.
-  Do not invent a goal; ask the user for one line if you are lead.
+  mechanical state and list what is unknown in `context_gaps`. A task message
+  or a diff that lets you name the goal is enough context: leave decisions and
+  dead ends empty and use `ok`. If the goal or next step cannot be named, use
+  `partial`; do not invent them. A lead asks the user for one line; with nobody
+  to ask, record "goal unknown".
 - **`gh` / network unavailable:** record it in `unverified`; the checkpoint still stands.
 - **Unexpected input** (asked to checkpoint another project, or to "checkpoint
   and commit"): checkpoint only the current repository; hand the other project to

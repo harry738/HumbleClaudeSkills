@@ -47,13 +47,14 @@ flowchart TD
 | Kind | `dependency`, `decision`, `review`, `external` or `environment` |
 | Blocked → waiting on | Project and item on each side. The waiting-on side stays empty if unknown |
 | Owner | Who can clear it, only if a source names them |
-| Since | Earliest dated evidence |
+| Since | Earliest dated evidence (a PR's creation date, not its last update) |
 | Holds up | How many items wait on it, directly or down a chain |
 | Confidence | High if both sides cite it, medium if one side does, low if only a dependency pin suggests it |
 
 ## In a multi-agent run
 
-- One worker per registered project collects and classifies. Workers name other
+- One worker per registered project collects and classifies. A worker given the
+  whole job runs the graph and ranking too. Workers name other
   projects only by their registry names, so the lead can join the edges.
 - A second worker re-checks each result's evidence as it arrives (pipeline). The
   graph and ranking wait for every project (barrier).
@@ -65,6 +66,9 @@ flowchart TD
   [`schemas/output.schema.json`](../../skills/blockers/schemas/output.schema.json).
 
 ## Tips
+
+- A wait that only a worklog states is checked against merged PRs. If the log is
+  more than a week old, confidence is capped at medium.
 
 - Keep the project registry that `/portfolio` uses current. Blockers never goes
   looking for repositories that are not in it.

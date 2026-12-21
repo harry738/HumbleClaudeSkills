@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/quality-gate/schemas/output.schema.json",
   "title": "quality-gate output",
   "type": "object",
@@ -19,7 +18,7 @@
             "ref": { "type": "string", "minLength": 1 },
             "head_sha": { "type": "string", "minLength": 1 },
             "pr": { "type": ["integer", "null"] },
-            "criteria_source": { "type": "string", "description": "spec path, issue, PR body, lead list" }
+            "criteria_source": { "type": "array", "items": { "type": "string" }, "description": "every place criteria came from: spec path, issue, PR body, lead list, project rules" }
           }
         },
         "verdict": {
@@ -34,9 +33,11 @@
             "properties": {
               "id": { "type": "string", "minLength": 1 },
               "text": { "type": "string", "minLength": 1, "description": "the criterion's exact wording" },
+              "priority": { "enum": ["must", "should", "may"], "description": "from the source wording; must when it says nothing" },
               "grade": { "enum": ["met", "not_met", "insufficient", "untestable", "waived"] },
               "evidence_refs": {
                 "type": "array",
+                "description": "empty when nothing was offered; never invent a ref",
                 "items": {
                   "type": "object",
                   "required": ["source", "provenance", "sha", "relevant", "fresh"],

@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/decision-log/schemas/output.schema.json",
   "title": "decision-log output",
   "type": "object",
@@ -12,7 +11,7 @@
       "type": "object",
       "required": ["as_of", "store", "records", "skipped"],
       "properties": {
-        "as_of": { "type": "string", "description": "System clock reading used as the logged date, ISO 8601" },
+        "as_of": { "type": "string", "description": "System clock reading used as the logged date, ISO 8601 with offset (date -Iseconds)" },
         "store": {
           "type": "object",
           "required": ["path", "format", "id_scheme", "exists", "writable"],
@@ -65,7 +64,7 @@
                 "type": "object",
                 "required": ["positive", "negative", "follow_ups"],
                 "properties": {
-                  "positive": { "type": "array", "items": { "type": "string" } },
+                  "positive": { "type": "array", "items": { "type": "string" }, "description": "Gains; start an inferred one with Inferred: (same for negative)" },
                   "negative": { "type": "array", "items": { "type": "string" }, "description": "Costs, accepted risks, what it rules out" },
                   "follow_ups": {
                     "type": "array",
@@ -86,7 +85,19 @@
               "source": { "type": "string", "minLength": 1, "description": "Where the decision was made: chat turn, PR, handover path" },
               "evidence_refs": { "type": "array", "items": { "type": "string" }, "description": "file:line, URL or command backing decider, date and wording" },
               "confidence": { "enum": ["high", "medium", "low"] },
-              "write_state": { "enum": ["candidate", "needs_confirmation", "appended", "not_written"] }
+              "write_state": { "enum": ["candidate", "needs_confirmation", "appended", "not_written"], "description": "candidate: worker output; needs_confirmation: waits for the user's yes; not_written: confirmed but the store could not be written" }
+            }
+          }
+        },
+        "mirrors": {
+          "type": "array",
+          "description": "Copies the project requires elsewhere (memory file, wiki); empty if none",
+          "items": {
+            "type": "object",
+            "required": ["store", "done"],
+            "properties": {
+              "store": { "type": "string", "minLength": 1 },
+              "done": { "type": "boolean", "description": "In lead role, false makes the run partial; a worker always reports false" }
             }
           }
         },

@@ -44,8 +44,14 @@ from the diff. It does not fix, merge or push. It follows the
   summary. Record `git rev-parse <ref>` as the head SHA and the packet's base
   commit (else `git merge-base <base-branch> <ref>`). The verdict is valid only
   for that head; quote it beside the verdict.
-- `git -C <worktree> status --short` must be empty. Uncommitted work is not
-  submitted work: review the committed head and list the dirty files as a flag.
+- `git -C <worktree> status --short` must show a clean tree as the contract
+  defines it (an untracked report at the packet's return path does not count).
+  Uncommitted work is not submitted work: review the committed head and flag the
+  other dirty files.
+- Several reports for one worktree (say, a blocked agent, then one that
+  committed): review the committed head once, and list each other report in
+  `result.other_reports` as `superseded` or `unassessable`. A report with no
+  commit of its own has no head to review: `cannot_assess`, head and base null.
 - No criteria anywhere: do not invent a bar and grade against it. Return
   `cannot_assess`, draft candidate criteria from the goal, and hand them to the
   lead (lead role: ask the user, or hand to `/specify`) to confirm.
@@ -69,8 +75,10 @@ worker role: only an assigned path). Install dependencies the project's way firs
 - For each criterion run its command and record the exit code directly
   (`echo $?` in bash, `$LASTEXITCODE` in PowerShell), never through a pipe, plus
   the lines that show the result (test counts, the failing test names).
-- Verdict per criterion: `met` (observed, matches expected), `not_met`
-  (observed, does not match), `unverified` (could not run: say why),
+- Verdict per criterion: `met` (observed, matches expected, and the criterion's
+  named requirements are delivered), `not_met` (observed, does not match, or the
+  command passes but a requirement the criterion names is provably missing:
+  put the probe that shows it in `check` and `observed`), `unverified` (could not run: say why),
   `not_applicable` (the packet changed and the lead agreed).
 - A criterion with no command gets the most direct check you can run (`git
   grep`, reading the changed function, calling the endpoint) and that check is
@@ -94,6 +102,8 @@ Flag each with file and line:
   `t.Skip`, deleted or emptied tests, loosened assertions (`toBeTruthy` where a
   value was checked), raised timeouts, tests that assert on a mock the same
   change made to return the expected value.
+- **Requirement missing**: a criterion or spec requirement the diff neither
+  implements nor tests (`requirement-missing`).
 - **Unfinished**: `TODO`, `FIXME`, `NotImplemented`, stub returns, commented-out
   code, swallowed errors (`catch {}`, bare `except: pass`).
 - **Unasked**: unrelated refactors, renamed public names, new dependencies,
@@ -104,12 +114,14 @@ Flag each with file and line:
 
 ## 6. Decide and write the rework list
 
-- `reject`: an off-limits path touched, a contract breach, a secret committed,
-  or a contradicted claim about a criterion it marked done.
-- `rework`: any criterion `not_met`, or a `blocking` flag.
+- `reject`: only work to discard: an off-limits path touched, a contract
+  breach, or a secret committed (write it `[redacted]` in the review).
+- `rework`: any criterion `not_met`, a `blocking` flag, or any contradicted
+  claim (record it and say trust is lowered).
 - `accept_with_fixes`: no criterion `not_met`, and either only `review` flags
   are left or a criterion is `unverified`.
-- `accept`: every criterion `met`, scope held, no flags above `info`.
+- `accept`: every criterion `met`, scope held, no flags above `info`, no
+  contradicted claim.
 - `cannot_assess`: no criteria, or the head cannot be checked out.
 - Any `unverified` criterion caps the verdict at `accept_with_fixes` and is
   listed under Needs you (worker role: in `needs_lead`).
@@ -149,7 +161,9 @@ Flag each with file and line:
   needed until `/integration-review`, which takes all accepted streams.
 - **Verify step:** a second agent re-runs the commands behind every `met` on an
   `accept` verdict and every `contradicted` claim, at the same head SHA, and
-  confirms or overturns them before the lead merges or sends rework.
+  confirms or overturns them before the lead merges or sends rework. A single
+  worker given the whole job has no second agent: it re-runs those commands
+  itself in a fresh tree, and if it cannot, returns `status: partial`.
 
 ```js
 export const meta = { name: 'agent-review', description: 'Review each worker submission against its packet, then verify', phases: [{ title: 'Review' }, { title: 'Verify' }] }
@@ -172,7 +186,8 @@ Lead role, markdown: **Submission** (id, ref, head SHA, base SHA, packet) ·
 expected, observed, exit code, verdict) · **Scope** (outside, off-limits,
 budget) · **Claims** (claim, check, detail) · **Flags** (kind, severity,
 file:line) · **Rework** · **Unverified** · **Needs you**.
-Worker role: the JSON in [schemas/output.schema.json](schemas/output.schema.json).
+Worker role, or a lead given the schema: the JSON in
+[schemas/output.schema.json](schemas/output.schema.json), same content.
 
 ## Failure handling
 

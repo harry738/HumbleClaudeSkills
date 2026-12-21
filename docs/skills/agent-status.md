@@ -12,7 +12,7 @@
 | **Stops when** | No registry exists (reports what git shows), or a probe would leave the repository without your approval |
 | **Never** | Starts, stops, messages or re-runs an agent, job or CI run. Never reads other sessions it was not given |
 | **Pairs with** | `/parallel-plan` and `/delegate` register the work; `/agent-review`, `/integration-review` and `/ci-triage` act on what it finds |
-| **Multi-agent role** | Lead or worker. Workers probe one repository or worktree each and return the JSON schema |
+| **Multi-agent role** | Lead or worker. Workers probe one repository or worktree each (a worker given the whole job does the lead's steps too) and return the JSON schema |
 
 ## The steps
 
@@ -42,26 +42,27 @@ flowchart TD
 
 ## States
 
-Checked in this order; the first match wins.
+Checked in this order; the first match wins. Whether an entry is registered (named by a packet, plan or sprint log) is a separate flag, so an unregistered PR with red CI still shows as `failed`.
 
 | State | Means |
 | --- | --- |
-| `unregistered` | A worktree or branch with no packet or plan, whatever its activity |
 | `done` | Valid output with `status: ok`, merged PR, or job exited 0 |
+| `abandoned` | PR closed unmerged, or branch archived or superseded, nothing uncommitted |
 | `failed` | Non-zero exit, `status: failed`, or red CI on the latest head |
 | `blocked` | `status: blocked`, open `needs_lead`, or PR conflicts |
 | `needs_review` | Open PR with green CI, or `partial` output awaiting the lead |
 | `running` | Activity inside the stale threshold |
-| `stale` | Claimed in progress, no activity past the threshold (default 2h, 12h overnight) |
+| `stale` | Work in flight (open PR, uncommitted work, commits not on base, in-progress claim), quiet past the threshold, under 7 days |
+| `dormant` | Same, quiet 7 days or more |
 | `unknown` | No source could be reached |
 
-A log line saying "finished" is not evidence. If it disagrees with git, the report shows the contradiction.
+The threshold is the project's if stated; otherwise 12h when a sprint log from the last 24h exists, else 2h. A log line saying "finished" is not evidence. If it disagrees with git, the report shows the contradiction.
 
 ## In a multi-agent run
 
 - Under about five entries it runs as a single agent; probes are cheap.
 - Larger runs fan out one worker per repository or worktree, as a pipeline. Workers only read, so no worktree isolation is needed, and they skip `git fetch`.
-- Any entry reported `failed`, `blocked` or `stale` is re-probed by the lead or a second agent before it reaches you.
+- Any entry reported `failed`, `blocked`, `stale` or `dormant` is re-probed a second time before it reaches you: by the lead or a second agent, or by a lone worker for its own entries.
 - Worker output validates against [`schemas/output.schema.json`](../../skills/agent-status/schemas/output.schema.json).
 - The lead owns the merged report and any file write.
 

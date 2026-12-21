@@ -43,13 +43,13 @@ This skill plans **one work item**. Splitting many items across agents is
 - Sources, in order: the spec or item the user/lead passed in; a `/specify`
   output; the issue (`gh issue view <n> --json title,body,labels,comments` if
   GitHub and `gh` are available); a roadmap row or `tasks/` file.
-- Extract the **goal**, the **acceptance criteria** (numbered `AC1..n`), the
-  explicit **out of scope**, and any constraint (deadline, flag, compatibility).
+- Extract the **goal**, the **acceptance criteria** (keep the spec's own ids;
+  number `AC1..n` only if it has none), the explicit **out of scope**, and any constraint (deadline, flag, compatibility).
 - No testable acceptance criteria: stop and hand to `/specify`. Do not invent
   criteria and plan against them.
 - Record the base: branch from `git rev-parse --abbrev-ref HEAD`, SHA from
   `git rev-parse HEAD` (or `git rev-parse origin/<branch>` when planning against
-  the remote tip). Lead: run `git fetch --all --prune` first. Worker: use the
+  the remote tip). Lead: run `git fetch --all --prune` first. Fan-out worker: use the
   base the lead handed over and do not fetch (parallel fetches in one repository
   contend for the same ref locks). Paths and line numbers are only valid for it.
 
@@ -66,9 +66,10 @@ This skill plans **one work item**. Splitting many items across agents is
 - Run the baseline once if it is cheap (the project's test command, or the one
   file's tests). Record the exit code read directly, not through a pipe. A red
   baseline goes in `risks` and the plan's first step is to understand it.
-  Worker in a fan-out: skip it unless told to run it (concurrent suites in one
-  checkout collide on caches, ports and test databases); record
-  `baseline.ran: false` and let the lead run it once per base.
+  Skip it, record `baseline.ran: false` and say why in `baseline.note`, when the
+  project marks the suite slow, costly, or dependent on live services or a real
+  database, or when you are a fan-out worker not told to run it (concurrent
+  suites in one checkout collide); the lead runs it once per base.
 
 ## 3. Write the steps
 
@@ -97,15 +98,18 @@ Order them so each leaves the tree green and could be committed alone:
 - **Commands exist:** each verify command uses a runner the project has
   (`package.json` scripts, `pyproject.toml`, `Makefile`, `go.mod`). A test file
   that does not exist yet is fine only if an earlier step creates it.
-- **Paths exist:** each "modify" path is in `git ls-files`; each "create" path
-  is not.
+- **Paths exist:** each "modify" path is in `git ls-files` or created by an
+  earlier step; each "create" path is not tracked.
 - **Scope:** no step touches an out-of-scope item or a file no criterion needs.
 - **Final check:** the last step runs the full suite (test + typecheck + lint)
-  and states the end-to-end check a human or `/verify` will run.
+  and states the end-to-end check a human or `/verify` will run. If the suite
+  does not cover the changed paths, use the narrowest runner that does and note
+  that the full suite is unaffected. A verify-only step has empty `files`.
 
 ## 5. Write and hand off
 
-- Lead: write the plan file, print the summary, and ask whether to build. The
+- Lead: write the plan file, print the summary, and ask whether to build. With
+  nobody to ask, put that question in `needs_lead` and stop at the plan. The
   build itself follows the project's workflow; `/verify` collects evidence
   against the same `AC` ids afterwards.
 - Worker: return the JSON only (see Output); write nothing unless given a path.
@@ -117,21 +121,24 @@ Order them so each leaves the tree green and could be committed alone:
   test run (local, may write build caches) — either role, but a fan-out worker
   skips the baseline unless told otherwise.
 - Writes the plan file — **lead only**, or a worker's assigned output path.
-- No code edits, branches, commits or pushes.
+- No code edits or pushes. Commit only when the user or task asks to keep the
+  plan in git: the plan and spec files only, on a new local branch, never the
+  default branch; say so.
 
 ## Approval boundaries
 
 - The plan is a proposal. Starting the build needs the user's go.
 - Ask before planning anything past a hard stop; list it in `needs_approval`.
-- Ask before narrowing or widening scope relative to the spec; propose, don't impose.
-- Skip the baseline run and say so if the project marks the suite as slow,
-  costly or dependent on live services.
+- Ask before narrowing or widening scope relative to the spec; propose, don't
+  impose. With nobody to ask, plan on the spec's recommended answer, list each
+  open question in `questions` and the assumption in `gaps`, and set `partial`.
 
 ## Multi-agent use
 
 - **Worker:** given one item (and maybe an output path), run steps 1–4
   read-only and return one JSON object. Never ask the user; missing criteria,
-  hard-stop steps and scope questions go in `needs_lead`.
+  hard-stop steps and scope questions go in `needs_lead`. Handed the whole job
+  with no fan-out, also run the baseline.
 - **Lead:** owns the plan files, the build decision and the hand-off.
 - **Unit of fan-out:** one work item per worker. Planning is read-only, so no
   worktrees are needed; give each worker a distinct output path keyed by item id.

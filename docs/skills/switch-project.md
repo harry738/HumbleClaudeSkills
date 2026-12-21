@@ -64,5 +64,7 @@ Move: open a new session in ../billing-api, then /resume
 
 ## Tips
 
+- A second checkpoint for the same task is re-checked, not copied, and says which file it supersedes.
+- The checkpoint never names the project you are moving to.
 - Keep a project registry (see `/portfolio`) so "switch to billing" resolves without asking.
 - Name client-confidential material in each project's `CLAUDE.md`. The skill keeps it out of the other project's brief.

@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "context-audit output",
   "type": "object",
   "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
@@ -34,13 +33,14 @@
             "properties": {
               "path": { "type": "string" },
               "line": { "type": "integer", "minimum": 1 },
-              "kind": { "enum": ["path", "command", "setting", "branch", "rule", "dated", "marker"] },
+              "kind": { "enum": ["path", "command", "setting", "branch", "rule", "coverage", "dated", "marker"] },
               "subject": { "type": "string", "description": "What the claim is about, normalised, e.g. 'test command'" },
               "assertion": { "type": "string", "description": "What it says, without strengthening it" },
               "check": { "enum": ["holds", "fails", "unchecked"] }
             }
           }
         },
+        "claims_complete": { "type": "boolean", "description": "False when claims that hold were left out of claims" },
         "findings": {
           "type": "array",
           "items": {
@@ -48,7 +48,7 @@
             "required": ["id", "type", "severity", "subject", "locations", "observed", "proposed_fix", "needs_ruling"],
             "properties": {
               "id": { "type": "string", "pattern": "^CA-[0-9]{3,}$" },
-              "type": { "enum": ["conflict", "stale", "duplicate", "superseded", "oversize"] },
+              "type": { "enum": ["conflict", "stale", "duplicate", "superseded", "gap", "oversize"] },
               "severity": { "enum": ["high", "medium", "low"] },
               "subject": { "type": "string", "minLength": 1 },
               "locations": {
@@ -78,6 +78,7 @@
             "stale": { "type": "integer", "minimum": 0 },
             "duplicate": { "type": "integer", "minimum": 0 },
             "superseded": { "type": "integer", "minimum": 0 },
+            "gap": { "type": "integer", "minimum": 0 },
             "oversize": { "type": "integer", "minimum": 0 }
           }
         }

@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/pr-review/schemas/output.schema.json",
   "title": "pr-review output",
   "$defs": {
@@ -32,8 +31,8 @@
             "kind": { "enum": ["pr", "branch", "local"] },
             "ref": { "type": "string", "minLength": 1, "description": "PR number, branch name, or 'working tree'" },
             "base_ref": { "type": "string" },
-            "base_sha": { "type": "string" },
-            "head_sha": { "type": "string" },
+            "base_sha": { "type": ["string", "null"], "description": "null only when blocked before a target was fixed" },
+            "head_sha": { "type": ["string", "null"] },
             "files_reviewed": { "type": "array", "items": { "type": "string" } },
             "lines_changed": { "type": "integer", "minimum": 0 },
             "lines_changed_ignoring_whitespace": { "type": "integer", "minimum": 0 },

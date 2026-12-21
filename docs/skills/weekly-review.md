@@ -25,7 +25,7 @@ flowchart TD
     N --> D
     D --> E{"Sources reachable?"}
     E -->|Some missing| P["List in Not verified<br/>status: partial"]
-    E -->|All| F["3 · Planned vs done<br/>done · partial · slipped · dropped"]
+    E -->|All| F["3 · Planned vs done<br/>done · superseded · partial · unverifiable · slipped · dropped"]
     P --> F
     F --> G["4 · Carry-overs + blockers"]
     G --> H["5 · Up to five priorities<br/>goal · why now · acceptance"]
@@ -44,16 +44,22 @@ flowchart TD
 
 | State | Counts when |
 | --- | --- |
-| done | Merged to the default branch, with a PR number or commit hash |
+| done | The stated change is on the default branch, with a PR number or commit hash |
+| superseded | Met by a different merged change, which is cited |
 | partial | Some of it merged, the rest still open |
-| slipped | Not started or not merged, with the reason if one was recorded |
+| unverifiable | The deliverable lives outside the repo; says where and why it cannot be checked |
+| slipped | Not started or not merged, including work only logged or noted, with the reason if recorded |
 | dropped | A recorded decision abandoned it |
 
-"PR opened" and "finished in chat" are not done. Merges that match no commitment are listed as unplanned work.
+"PR opened", "logged" and "finished in chat" are not done. Merges that match no commitment are listed as unplanned work.
+
+## Past windows
+
+If the window ended before today, open PRs and CI are read as of the window end, not today, and ages are measured from that date. Day boundaries use a stated timezone. A baseline written inside the window is flagged, and carry-over week counts are left out when there is no earlier review.
 
 ## In a multi-agent run
 
-- Each worker gets one registered project, runs steps 0 to 4 and returns the JSON envelope from [`output.schema.json`](../../skills/weekly-review/schemas/output.schema.json). Workers write nothing shared.
+- Each worker gets one registered project, runs steps 0 to 4 (a worker given the whole job also runs step 5) and returns the JSON envelope from [`output.schema.json`](../../skills/weekly-review/schemas/output.schema.json). Workers write nothing shared.
 - Collection is a pipeline: a second agent re-runs each worker's quoted commands and checks every `done` against `git log` before the result counts.
 - Priority-setting is a barrier: the lead needs every project at once, because they compete for the same week.
 - The lead writes the review file after the user has seen it. In a workflow, the merge agent is a read-only worker (integration owner) and the main session does the writes from its `needs_lead`. A single project runs as one agent.

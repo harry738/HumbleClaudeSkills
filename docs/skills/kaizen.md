@@ -53,6 +53,8 @@ flowchart TD
 
 Every countermeasure carries a target, a check command and a review date. One without a check command is dropped.
 
+The baseline names its unit (failing run, failing day, advisory) and its measured period. If a source is younger than the 90-day window, the rate is divided by its real age. The baseline command prints the value itself, over fixed dates; the check re-runs it from the day the change landed. The default review date is at least 4 weeks out.
+
 ## In a multi-agent run
 
 - The lead frames candidate problems and hands one to each worker.

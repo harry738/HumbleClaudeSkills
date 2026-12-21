@@ -32,7 +32,8 @@ release itself stays with the user. It follows the
   (manifest, `git describe`, a VERSION file), the **changelog** path and format,
   **required checks**, the **test, typecheck and lint commands**, **migration**
   folder, **settings / env registry**, **deploy or freeze windows**, and any
-  **hard stops** (for example a production flag that must stay off). Project rules
+  **hard stops** (for example a production flag that must stay off), and the
+  **blocker label and milestone** for open release blockers. Project rules
   override every default below, including the criteria list.
 - Artifacts go to `tasks/release-readiness/<YYYY-MM-DD>-<version-or-sha7>.md`
   unless the project keeps them elsewhere. A worker writes only the path it was given.
@@ -46,16 +47,24 @@ release itself stays with the user. It follows the
   `git rev-parse <ref>`. Every verdict holds only for that SHA; quote it.
 - Previous release: `git describe --tags --abbrev=0 <sha>^` (or the project's
   scheme). None found: range is the whole history; say so.
+- Two ranges. The **release range** `<prev>..<sha>` is what ships; judge every
+  criterion on it. The **candidate delta** `origin/<release-branch>..<sha>` is
+  what is new on top of unreleased work (empty if the SHA is already on the
+  branch). Count both (`git rev-list --count`) and report both.
+- Intended version: the one the user named, else `null`. Never guess a tag.
 - Identity checks: candidate is on the release branch
   (`git merge-base --is-ancestor <sha> origin/<release-branch>`, exit 0), exists
   on the remote, not only locally (`git branch -r --contains <sha>` prints at
   least one `origin/` branch), and the intended tag is free locally and remotely
   (`git rev-parse -q --verify refs/tags/<tag>` exits non-zero, and
-  `git ls-remote --exit-code --tags origin refs/tags/<tag>` exits 2).
+  `git ls-remote --exit-code --tags origin refs/tags/<tag>` exits 2). No intended
+  tag: say so and skip the tag check.
 
 ## 2. Scope the change set
 
-- `git log --oneline <prev>..<sha>` and `git diff --stat <prev>..<sha>`.
+- `git log --oneline <prev>..<sha>` and `git diff --stat <prev>..<sha>`. Mark
+  which findings fall in the candidate delta (files in
+  `git diff --name-only origin/<release-branch>..<sha>`).
 - From `git diff --name-status <prev>..<sha>` pick out: new or edited
   **migrations**, **env / settings / feature-flag** additions, **lockfile and
   manifest** changes (note major-version jumps), removed or renamed **public API**
@@ -70,13 +79,13 @@ Give each one a verdict `pass | fail | unknown | waived | n/a`, mark whether you
 | Id | Criterion | How |
 | --- | --- | --- |
 | RR-01 (B) | Candidate identity | Step 1 results |
-| RR-02 (B) | CI green on this SHA | `gh run list --commit <sha> --json name,status,conclusion`, or `gh api repos/{owner}/{repo}/commits/<sha>/check-runs`. A green run on another SHA does not count |
-| RR-03 (B) | Tests pass at this SHA | Run the project's test command only if `HEAD` equals the SHA and `git status --short` is empty; otherwise rely on RR-02 and put a scratch-worktree run in `needs_lead`. Read the exit code directly (`$?` / `$LASTEXITCODE`), not through a pipe |
-| RR-04 | Version and changelog | Version source matches the intended version; changelog has an entry covering the user-visible commits in the range |
+| RR-02 (B) | CI green on this SHA | `gh run list --commit <sha> --json name,status,conclusion`, or `gh api repos/{owner}/{repo}/commits/<sha>/check-runs`. A green run on another SHA does not count. No runs and the SHA is pushed: `fail`; not pushed, or the project has no CI: `unknown` |
+| RR-03 (B) | Tests pass at this SHA | Run the project's test command only if `HEAD` equals the SHA and the tree is clean (contract: tracked files only); otherwise rely on RR-02 and put a scratch-worktree run in `needs_lead`. Read the exit code directly (`$?` / `$LASTEXITCODE`), not through a pipe |
+| RR-04 | Version and changelog | Version source matches the intended version (`n/a` with the reason when none was named or the project derives it from `git describe`); changelog has an entry covering the user-visible commits in the range |
 | RR-05 (B) | Migrations safe | Ordered, unique numbering; a down path or a written forward-only reason; no destructive step without a backup note |
 | RR-06 (B) | Config and env | Every new key has a default, is documented (for example `.env.example`) and risky features ship off |
 | RR-07 | Dependencies | Major bumps named; run the project's audit command (`npm audit`, `pnpm audit`, `pip-audit`) only if installed. Unavailable = `unknown`, not `pass` |
-| RR-08 (B) | No open release blockers | `gh issue list --label <blocker-label> --state open`, `gh issue list --milestone <milestone> --state open`, `gh pr list --base <release-branch> --state open`; added lines in `git diff -U0 <prev>..<sha>` that contain `TODO` or `FIXME` |
+| RR-08 (B) | No open release blockers | Open issues with the step 0 blocker label or milestone; if the project defines none, only open issues and PRs that name the candidate's commits or branch. List other open PRs (`gh pr list --base <release-branch> --state open`) as context, not blockers, with a count taken from the list. Also added lines in `git diff -U0 <prev>..<sha>` that contain `TODO` or `FIXME` |
 | RR-09 | Upstream evidence | `/verify`, `/quality-gate`, `/security-architect-review` reports under `tasks/` that name this SHA. A report for an older SHA is `unknown` |
 | RR-10 (B) | Rollback path | Previous release identifiable and redeployable; migrations reversible or flagged; rollback steps written somewhere the user can find |
 | RR-11 | Window and freeze | Project deploy windows, freezes, required sign-offs from step 0 |
@@ -93,6 +102,9 @@ Mark `n/a` only with a reason (for example "no migrations in range").
   action with an owner.
 - **GO:** every criterion `pass`, `n/a` or `waived`.
 - Never round up. Two `unknown`s are not one `pass`.
+- RR-01 `fail` only because the SHA is not yet on the release branch: add an
+  **If merged** line listing the criteria still failing or unknown once RR-01 and
+  RR-02 clear. The verdict stays NO-GO.
 
 ## 5. Report and hand-offs
 
@@ -168,8 +180,8 @@ log(`${done.length} groups back; disputed or unverified: ${disputed.join(', ') |
 
 ## Output
 
-Lead role, markdown: **Candidate** (ref, SHA, previous release, range, commit
-count) · **Verdict** with one-line reason · **Criteria** table (id, criterion,
+Lead role, markdown: **Candidate** (ref, SHA, previous release, both ranges, commit
+counts) · **Verdict** with one-line reason · **If merged** (when RR-01 failed) · **Criteria** table (id, criterion,
 verdict, observed, source) · **Breaking-change candidates** · **Conditions**
 (action, owner) · **Rollback** · **Unverified** · **Needs you** · **Hand-offs**.
 Worker role: the JSON in [schemas/output.schema.json](schemas/output.schema.json).
@@ -178,7 +190,8 @@ Worker role: the JSON in [schemas/output.schema.json](schemas/output.schema.json
 
 - **No candidate named and no release branch found:** `status: blocked`; show
   the recent tags and branches found and ask which to assess (worker: put the
-  question in `needs_lead`, never ask the user).
+  question in `needs_lead`, never ask the user; an unattended lead assesses the
+  newest release-branch head and says so).
 - **`gh` absent, unauthenticated, or a non-GitHub host:** RR-02 and RR-08 become
   `unknown` with the reason; check the CI provider's UI or CLI only if the user
   names one. `status: partial`; the verdict cannot be GO.

@@ -37,8 +37,13 @@ It follows the [multi-agent contract](references/multi-agent-contract.md).
 
 - Take streams from, in order: the user's or lead's list; a `/parallel-plan`
   file under `tasks/`; `git worktree list --porcelain`; open PRs
-  (`gh pr list --state open --json number,headRefName,baseRefName,headRefOid`).
-- Lead role: `git fetch --all --prune` first, so refs are current. Worker role:
+  (`gh pr list --state open --json number,headRefName,baseRefName,headRefOid,files`).
+  A stream is a branch, worktree or PR, never a step or item inside a plan: count
+  streams from refs you resolved, not from the plan's wording.
+- A list the user or lead gave is the whole scope. Name another open PR in
+  `unverified` only if its `files` overlap the scope's paths; otherwise ignore it.
+- Lead role: `git fetch --all --prune` first, so refs are current (read its exit
+  code directly, not through a pipe). Worker role:
   do not fetch (parallel fetches contend for ref locks); use the refs or SHAs the
   lead gave, and if they look stale put a fetch in `needs_lead`. Record each
   stream's head SHA (`git rev-parse <ref>`) and the base SHA. The review is valid
@@ -46,9 +51,15 @@ It follows the [multi-agent contract](references/multi-agent-contract.md).
 - A PR from a fork has no local branch: compare by its `headRefOid`, made
   reachable with `git fetch origin pull/<n>/head` (lands in `FETCH_HEAD`, creates
   no branch; lead role).
-- A stream with uncommitted work in its worktree (`git -C <path> status --short`)
+- A stream with uncommitted tracked changes in its worktree
+  (`git -C <path> status --short`; untracked reports under `tasks/` do not count)
   cannot be compared honestly. Give it `state: "dirty"`, list it in
   `unverified`, and do not guess its content.
+- A stream cut from another stream's branch (`git merge-base --is-ancestor <other> <S>`
+  exits 0) inherits that branch's commits, and `B...S` lists them as its own. Set
+  `inherited_from` to that ref, put the files of `git diff --name-only B...<other>`
+  in `inherited_files` (they stay in `files_changed`; `<other>...S` is the
+  stream's own work), and order the ancestor first.
 - Streams on different bases: compare each against its own base and flag the
   mismatch as a finding of kind `base-mismatch`.
 
@@ -124,8 +135,8 @@ scratch worktree:
   adapted, or the pair is stacked. State the reason for each position.
 - For each finding give a `reproduce` command and a one-line recommendation
   (rebase S2 on S1, renumber migration, stack, merge as-is and review hunk X).
-- Hand-offs: fixes to the stream owner via `/delegate`; each stream's own output
-  `/agent-review`; the merged result `/verify`; a red CI job `/ci-triage`.
+- Hand-offs: fixes via `/delegate`; each stream's output `/agent-review`; the
+  merged result `/verify`; a red CI job `/ci-triage`.
 
 ## Side effects
 
@@ -134,13 +145,13 @@ scratch worktree:
 - `git merge-tree --write-tree` writes unreferenced objects (collected by `git gc`).
 - Step 4 creates and removes one scratch worktree and runs the project's
   install and test commands (may download packages). Lead-only unless assigned.
-- `gh` calls read PR data from the host. No comments, labels or reviews are posted.
-- Lead role writes the report file under `tasks/integration-review/`.
+- `gh` calls only read PR data. Lead role writes the report under `tasks/integration-review/`.
 
 ## Approval boundaries
 
 - Creating the scratch worktree and running installs/tests needs the user's yes
-  (or an approved `/worktree-manager` run).
+  (or an approved `/worktree-manager` run). A lead with nobody to ask goes ahead
+  (local, reversible), says so, and still removes it.
 - Never merge, rebase, push, stage, comment on a PR, or edit any stream's
   files, in any role. A proposed fix is a recommendation, not an action.
 
@@ -153,9 +164,8 @@ scratch worktree:
 - **Lead:** owns the stream list, the scratch worktree, the integration run and
   the report. Runs as a single agent for up to about four streams (six pairs);
   pairwise git checks are fast and need one consistent view of the refs.
-- **Unit of fan-out:** one stream's footprint (step 2), for larger sets or
-  large diffs. Pipeline: each footprint is useful as it arrives.
-- **Barrier:** pairwise comparison (step 3) and ordering need all footprints.
+- **Unit of fan-out:** one stream's footprint (step 2), for larger sets; a
+  pipeline. **Barrier:** pairwise comparison (step 3) and ordering need all footprints.
 - **Verify:** a second agent re-runs every `blocking` finding's `reproduce`
   command at the recorded SHAs and confirms or rejects it before the lead acts.
 
@@ -190,8 +200,10 @@ Worker role: the JSON in [schemas/output.schema.json](schemas/output.schema.json
 
 ## Failure handling
 
-- **Fewer than two streams:** nothing to compare. Return `status: blocked` and
-  say which input is missing.
+- **One stream:** do steps 1, 2 and 5 (footprint, hotspots, whether it can merge
+  as is); there are no pairs, so say "no pairs to compare" in `unverified` and
+  return `status: ok`. **No stream, or an unreadable base:** `status: blocked`,
+  naming the missing input.
 - **Ref missing or unfetchable, `gh` absent or unauthenticated:** review the
   reachable streams, list the rest in `unverified`, `status: partial`.
 - **Dirty worktree or force-pushed stream mid-review:** re-read the SHA; if it
@@ -205,8 +217,8 @@ Worker role: the JSON in [schemas/output.schema.json](schemas/output.schema.json
   billing removes `getPlan()` that settings newly calls (semantic, blocking);
   auth and billing both add migration `0042` (hotspot, blocking). Order: auth,
   billing (renumber to 0043), settings after it adapts.
-- *Missing context:* "check the parallel work fits" with no list → read
-  `git worktree list` and open PRs, show the set found, ask to confirm it.
+- *Missing context:* no list given → read `git worktree list` and open PRs, show
+  the set found, ask to confirm it.
 - *Unexpected input:* a stream is a tag or a commit on the base already
   (`git merge-base --is-ancestor <ref> <base>` exits 0) → report it with
   `state: "merged"`, drop it from the pairs and the merge order.
@@ -215,4 +227,5 @@ Worker role: the JSON in [schemas/output.schema.json](schemas/output.schema.json
 
 - **Never fabricate.** Every finding carries a command that reproduces it. A
   clean `merge-tree` is not a green build; say which was observed.
+- Say "clean" only for what you checked: name the command and any untracked files.
 - Reviews expire when any head moves. Quote the SHAs beside every verdict.

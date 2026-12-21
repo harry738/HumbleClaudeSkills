@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "switch-project output",
   "type": "object",
   "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
@@ -51,6 +50,7 @@
             "head": { "type": ["string", "null"] },
             "dirty_files": { "type": "array", "items": { "type": "string" } },
             "ahead_behind": { "type": ["string", "null"] },
+            "fetched": { "type": "boolean", "description": "False when ahead_behind comes from local refs without a fetch." },
             "checkpoint_path": { "type": ["string", "null"] },
             "checkpoint_stale": { "type": ["boolean", "null"] },
             "commits_since_checkpoint": { "type": "array", "items": { "type": "string" } },

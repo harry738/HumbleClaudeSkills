@@ -45,7 +45,10 @@ flowchart TD
     class X,Y stop
 ```
 
-A verdict holds for one head SHA. When the head moves, criteria whose files
+Only a `must` criterion that is not met fails the gate. An unmet `should` or
+`may` waits for your acceptance, and a criterion the spec contradicts is
+`untestable`. Re-runs happen in a detached scratch worktree at the head SHA (after your yes),
+so untracked reports never block them. A verdict holds for one head SHA. When the head moves, criteria whose files
 changed are re-graded or the verdict is marked stale.
 
 ## In a multi-agent run

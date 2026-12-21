@@ -42,9 +42,15 @@ List every entry the project has registered, with where it was found. In order:
 1. Task packets and plans (`tasks/delegate/*`, `tasks/parallel-plan/*`, a
    sprint plan or log). Each work item id becomes one entry.
 2. Worktrees: `git worktree list --porcelain`. A worktree with no packet is
-   still an entry; mark it `unregistered` rather than inventing its purpose.
-3. Agent-owned branches matching the project's naming:
-   `git for-each-ref --sort=-committerdate --format="%(refname:short) %(committerdate:iso8601) %(upstream:track)" refs/heads`.
+   still an entry; set `registered` to false rather than inventing its purpose.
+   An entry is registered when a packet, plan or sprint log names it, prose
+   included. An automation branch nobody named is unregistered.
+3. Agent-owned branches matching the project's naming, local
+   (`git for-each-ref --sort=-committerdate --format="%(refname:short) %(committerdate:iso8601) %(upstream:track)" refs/heads`)
+   and remote. If you must cap the remote list, take `refs/remotes/origin/*`
+   minus `HEAD`, the bare `origin` alias and the default branch, newest first,
+   keeping every branch tied at the cutoff. The main checkout on the default
+   branch is not an entry.
 4. Session jobs the current session can see: background tasks and subagents
    the harness lists for this session, and scheduled jobs if a tool for them
    is available. Other sessions only if an available tool lists them; if none
@@ -66,8 +72,10 @@ For each entry, collect only what you can observe:
 - **PR:** `gh pr list --head <branch> --state all --json number,state,isDraft,updatedAt,mergeable,reviewDecision`.
 - **CI:** `gh pr checks <number>` or `gh run list --branch <branch> --limit 3 --json status,conclusion,updatedAt,name`.
   `gh pr checks` exits 1 when a check failed and 8 when checks are pending:
-  that exit code is the CI state, not an unreachable source. Without `gh` or
-  another CI client, mark CI `unknown` and name the gap.
+  that exit code is the CI state, not an unreachable source. Exit 1 with "no
+  checks reported" is CI `none`. Read the code without a pipe:
+  `gh pr checks <n> >/dev/null; echo $?` (`$LASTEXITCODE` in PowerShell). Without `gh` or another CI client,
+  mark CI `unknown` and name the gap.
 - **Worker output:** does the assigned output file exist; does it parse
   against its skill's schema; what are its `status` and `needs_lead`.
 - **Session job:** the state the harness reports for it, and its last output
@@ -78,23 +86,26 @@ about that source, not a reason to stop.
 
 ## 3. Classify
 
-Give each entry exactly one state, using the first rule that matches.
-`unregistered` is checked first, so an active worktree with no packet is
-still flagged; its last activity still goes in the row.
+Registration is a separate flag (`registered`), never a state. Give each entry
+exactly one state from the evidence alone, using the first rule that matches;
+an unregistered PR with red CI is `failed`. Count unregistered entries beside
+the state counts.
 
 | State | Evidence required |
 | --- | --- |
-| `unregistered` | Worktree or branch with no packet or plan entry |
 | `done` | Output file valid with `status: ok`, or PR merged, or job exited 0 |
+| `abandoned` | PR closed unmerged, or a branch a packet, plan, log or its own name (`archive/...`) marks archived or superseded, with nothing uncommitted |
 | `failed` | Job exited non-zero, output `status: failed`, or CI red on the latest head |
 | `blocked` | Output `status: blocked`, or open `needs_lead` items, or PR has conflicts |
 | `needs_review` | PR open and CI green, or output `partial` awaiting the lead |
 | `running` | Activity inside the stale threshold (commit, file write, job heartbeat) |
-| `stale` | Marked running or in progress, but no activity past the threshold |
+| `stale` | Any other entry with work in flight (open PR, uncommitted work, commits not on base, an in-progress claim), quiet past the threshold but under 7 days |
+| `dormant` | Same, quiet 7 days or more; report it without implying an agent should be running |
 | `unknown` | No source for this entry could be reached |
 
-Default stale threshold when the project states none: 2 hours for an
-interactive run, 12 hours for an overnight sprint. Quote the threshold used.
+Stale threshold: the project's, if stated. Otherwise 12 hours when a sprint log
+dated within the last 24 hours exists, else 2 hours. Quote the threshold and
+why.
 
 A claim in a log or handover ("stream B finished") is not evidence of `done`.
 If the log says done but git shows uncommitted work, report the contradiction.
@@ -129,25 +140,29 @@ Follows [the multi-agent contract](references/multi-agent-contract.md).
 
 - **Worker:** given one source (a repository, a worktree set, or the CI view),
   probe it, return one JSON object matching `schemas/output.schema.json`, and
-  write nothing else. No `git fetch`; record it in `unverified`.
+  write nothing else. No `git fetch`; record it in `unverified`. Run the
+  verify step below yourself on your own flagged entries.
 - **Lead:** builds the registry (step 1), merges worker results, runs the
   verify step, renders the report, and owns any file write.
+  A worker given the whole job does these steps too and fills every field;
+  before returning it recounts `counts` from the `agents` rows.
 - **Unit of fan-out:** one registered repository or worktree. Under about five
   entries, run as a single agent: the probes are cheap and a fan-out costs more
   than it saves.
 - **Pipeline:** each source's result is independent, so process them as they
   arrive. Only the final counts table waits for all.
-- **Verify step:** before reporting any entry as `failed`, `blocked` or
-  `stale`, the lead (or a second agent) re-runs that entry's probe command and
-  compares. A mismatch makes the entry `unknown` with both observations quoted.
-  Workers only read, so no worktree isolation is needed.
+- **Verify step:** before reporting any entry as `failed`, `blocked`, `stale`
+  or `dormant`, re-run that entry's probe command a second time and compare; a
+  lead or a second agent does it for a worker's result, and a lone worker does
+  it for its own. A mismatch makes the entry `unknown` with both readings
+  quoted. Workers only read, so no worktree isolation is needed.
 
 ```js
 export const meta = { name: 'agent-status', description: 'Status of registered agents per worktree', phases: [{ title: 'Probe' }, { title: 'Verify' }] }
-const schema = JSON.parse(args.schemaText)
-const flagged = (r) => r.result.agents.some((a) => ['failed', 'blocked', 'stale'].includes(a.state))
+const schema = args.schema
+const flagged = (r) => r.result.agents.some((a) => ['failed', 'blocked', 'stale', 'dormant'].includes(a.state))
 const recheck = (r) => agent(
-  `Use the agent-status skill, role: worker. Scope: ${r.result.scope}. Read only. Independently re-run the probe for every failed, blocked or stale entry below and return your own full result; do not copy its states:\n${JSON.stringify(r)}`,
+  `Use the agent-status skill, role: worker. Scope: ${r.result.scope}. Read only. Independently re-run the probe for every failed, blocked, stale or dormant entry below and return your own full result; do not copy its states:\n${JSON.stringify(r)}`,
   { label: `verify ${r.result.scope}`, phase: 'Verify', schema })
 const results = await pipeline(
   args.sources,
@@ -165,8 +180,8 @@ Lead role renders:
 
 ```markdown
 ## Agent status, <system time> (stale after <threshold>)
-| Agent / job | Work item | State | Last activity | Evidence | Next |
-**Counts:** running n · needs_review n · blocked n · failed n · stale n · done n · unregistered n · unknown n
+| Agent / job | Work item | State | Registered | Last activity | Evidence | Next |
+**Counts:** running n · needs_review n · blocked n · failed n · stale n · dormant n · abandoned n · done n · unknown n (unregistered n, a flag)
 **Needs you:** <needs_lead items and contradictions, one line each>
 **Not reachable:** <source and reason>
 ```
@@ -176,8 +191,8 @@ Worker role returns only the JSON object defined in
 
 ## Failure handling
 
-- **No registry:** status `partial`; report git-visible worktrees as
-  `unregistered` and suggest `/parallel-plan` or `/delegate` to register work.
+- **No registry:** status `partial`; report git-visible worktrees with
+  `registered: false` and their evidence-based states, and suggest `/parallel-plan` or `/delegate` to register work.
 - **Unreachable source** (`gh` missing or unauthenticated, remote down, a
   worktree path deleted): mark its entries `unknown`, list the source and the
   exact error under "Not reachable", carry on with the rest.

@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "skill-builder output",
   "type": "object",
   "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
@@ -18,6 +17,19 @@
         "scope": { "enum": ["project", "user", "collection"] },
         "description": { "type": "string", "description": "Frontmatter description as drafted" },
         "trigger_phrases": { "type": "array", "items": { "type": "string" } },
+        "candidates": {
+          "type": "array",
+          "description": "When asked for the most repeated workflow: at least 3, with counts",
+          "items": {
+            "type": "object",
+            "required": ["workflow", "occurrences", "reason"],
+            "properties": {
+              "workflow": { "type": "string" },
+              "occurrences": { "type": "integer", "minimum": 0 },
+              "reason": { "type": "string", "description": "Why it won or lost" }
+            }
+          }
+        },
         "recurrence": {
           "type": "array",
           "description": "Past occurrences of the workflow; fewer than two means reject or route",
@@ -49,7 +61,7 @@
             "required": ["command", "provenance"],
             "properties": {
               "command": { "type": "string" },
-              "provenance": { "enum": ["observed", "verified", "unverified"] },
+              "provenance": { "enum": ["observed", "verified", "observed_not_rerun", "unverified"] },
               "source": { "type": "string" }
             }
           }
@@ -67,6 +79,7 @@
             "properties": {
               "case": { "enum": ["static", "replay", "normal", "missing_context", "unexpected_input"] },
               "result": { "enum": ["pass", "fail", "not_run"] },
+              "independent": { "type": "boolean", "description": "False when the author ran this check, not a separate agent" },
               "notes": { "type": "string" }
             }
           }

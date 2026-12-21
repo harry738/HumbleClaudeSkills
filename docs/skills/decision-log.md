@@ -68,5 +68,10 @@ flowchart TD
 ## Tips
 
 - Name your decision store and who may decide what in `CLAUDE.md`. Step 0 reads it.
+- With more than one store (say an ADR folder and a decisions table), it picks the one with an
+  index and flags any id that clashes across them.
+- If your project also wants a copy in a memory file or wiki, a run that could
+  not write it reports `partial`, not `ok`.
+- "I decided" in your message counts: you are recorded as the decider.
 - Say the cost out loud when you decide ("we accept the extra ops work"). It
   becomes the consequences line instead of a question.

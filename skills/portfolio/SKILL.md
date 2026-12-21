@@ -57,17 +57,18 @@ A missing path or non-repo is `unknown` with the reason; the run goes on.
 ```sh
 git -C <path> status --porcelain=v1 --branch        # branch, ahead/behind, dirty files
 git -C <path> log -1 --format="%h %cI %s"           # last commit, ISO date
-git -C <path> worktree list --porcelain             # parallel agents' worktrees
+git -C <path> worktree list --porcelain             # parallel agents' worktrees (count linked ones, not the main)
 git -C <path> stash list                            # forgotten stashes
 git -C <path> symbolic-ref --short refs/remotes/origin/HEAD   # default branch, if not in the registry
-git -C <path> rev-parse --git-path FETCH_HEAD       # file whose mtime is the last fetch time
+git -C <path> rev-parse --absolute-git-dir          # append /FETCH_HEAD: its mtime is the last fetch time
 ```
 
-- The last-fetch age is the modification time of the `FETCH_HEAD` file printed
-  above (`stat`, or `(Get-Item <file>).LastWriteTime`); no file means never
-  fetched. The upstream's last *commit* date is not the fetch time.
-- If `symbolic-ref` fails (origin/HEAD unset) and the registry gives no
-  `default_branch`, record the default branch as null and say so; do not guess.
+- The last-fetch age is the modification time of `<that dir>/FETCH_HEAD`
+  (`stat`, or `(Get-Item <file>).LastWriteTime`); no file means never fetched. The upstream's last *commit* date is not the fetch time.
+- `origin/HEAD` can be stale. With no registry `default_branch`, and `repo` set
+  with `gh` working, take it from `gh repo view <repo> --json defaultBranchRef`;
+  if that differs from `symbolic-ref`, use GitHub's and note the mismatch in
+  `evidence`. If neither works, record null and say so; do not guess.
 - Do **not** `git fetch` unless the user (or the lead's prompt) asked for fresh
   remote state. Without it, label ahead/behind "as of last fetch, <age>".
 - Count dirty files; never print their diffs. Note a project sitting on its
@@ -79,23 +80,30 @@ If `repo` is set and `gh auth status` succeeds:
 
 ```sh
 gh pr list --repo <repo> --state open --json number,title,isDraft,headRefName,updatedAt,statusCheckRollup
-gh run list --repo <repo> --branch <default_branch> --limit 3 --json workflowName,status,conclusion,createdAt,headSha
+gh run list --repo <repo> --branch <default_branch> --event push --limit 10 --json workflowName,status,conclusion,createdAt,headSha
 ```
 
-Record open PR count, PRs with failing checks, PRs untouched for 7+ days, and
-the latest default-branch CI conclusion. Normalise `gh` values to the schema's
+`--event push` keeps out bot runs (dependency-update, scheduled scans) that
+fail without meaning CI is broken. Judge CI from the newest run of each
+workflow; if workflows disagree, take the worst and record each in `evidence`.
+Record open PR count, PRs with failing checks (any check `FAILURE`, `ERROR` or
+`TIMED_OUT`; `CANCELLED` and `SKIPPED` do not count), PRs whose `updatedAt` is
+over 7 days before the clock (all open PRs, drafts and bots too), and the
+default-branch CI. Normalise `gh` values to the schema's
 `default_ci`: `conclusion` `success` → success; `failure`, `timed_out`,
 `startup_failure`, `action_required` → failure; `cancelled` → cancelled;
 `skipped`, `neutral`, `stale` → none; a run still running (`status`
 `in_progress`) → in_progress; `queued`, `waiting`, `requested`, `pending` →
 queued; no runs → none. Keep the raw value in `evidence`. If `gh` is missing, unauthenticated,
 rate-limited or the host is not GitHub, mark remote fields `unverified` and go
-on with local state. Do not guess CI from commit messages.
+on with local state. Set `remote_checked` true only when `gh` was read for this project. Do not guess CI from commit messages.
 
 ## 4. Worklog and stated blockers
 
-- If `worklog` is set (or found in step 0), read only the newest entry and take
-  its Next and Open/blockers lines, at most three bullets. Note its date.
+- If `worklog` is set, or the project's instructions name one inside the repo,
+  read only the newest entry and take its Next and Open/blockers lines, at most
+  three bullets. Note its date. A worklog outside the repo is not read: list it
+  in `unverified`.
 - If `blockers` is set, take open items only. If `blockers` is a folder, read only the newest file and only rows with status open.
 - With `visibility: summary`, keep each line to a few words and drop names,
   client identifiers and anything that looks like a credential or a log.
@@ -107,12 +115,12 @@ Assign one value and always give the reason:
 | Health | When |
 | --- | --- |
 | **red** | default-branch CI failing, or a stated blocker with no owner |
-| **amber** | failing PR checks, uncommitted work on the default branch, no commit or worklog entry in 7+ days, or unpushed commits |
+| **amber** | failing PR checks, uncommitted work on the default branch, no commit or worklog entry in 7+ days, unpushed commits, or `default_ci` none or unknown |
 | **green** | none of the above, with local and remote state both read |
 | **unknown** | the path, repo or remote could not be read well enough to decide |
 
-Never mark a project green when its remote state is unverified; use amber with
-"remote not checked", or unknown if nothing could be read.
+Never green when remote state is unverified: amber with "remote not checked",
+or unknown if nothing could be read.
 
 ## 6. Report
 
@@ -146,12 +154,14 @@ Follows [the multi-agent contract](references/multi-agent-contract.md).
 
 - **Worker:** given one registry entry (or a small batch) in the prompt. Runs
   steps 1–5 for those only, returns one JSON object matching
-  `schemas/output.schema.json`, `result.projects` holding its entries,
-  `result.registry` null and `result.needs_attention` holding candidate items
-  for its own projects (the lead builds the final list of five). Never asks the
-  user. Never
-  reads the registry file itself, never fetches unless told, never writes the
-  report. A missing registry or an approval need goes in `needs_lead`.
+  `schemas/output.schema.json`, `result.projects` holding its entries and
+  `result.needs_attention` candidate items for its own projects. If the prompt
+  gives a registry path, it may read that file and set `result.registry` to it;
+  given only entries, `result.registry` is null. Never fetches unless told,
+  never writes the report, and does not re-check its own results (a second agent
+  does, in the verify step). A missing registry or an approval need goes in
+  `needs_lead`. Given the whole registry as one job, it does every step,
+  including the ordering and the final five.
 - **Lead:** reads the registry, fans out, verifies, merges, renders, and is the
   only role that saves the report or touches the registry.
 - **Unit of fan-out:** one registered project. Projects share no files, so
@@ -161,7 +171,7 @@ Follows [the multi-agent contract](references/multi-agent-contract.md).
   arrives; only the final ordering and Needs attention list wait for all.
 - **Verify step:** before a project is reported red or green, an independent
   check re-runs the one command its health rests on (`git -C <path> log -1`,
-  or `gh run list ... --limit 1`) and compares the head SHA and CI conclusion.
+  or the step 3 `gh run list` command) and compares the head SHA and CI conclusion.
   A mismatch downgrades the project to unknown with both observations.
 
 ```js

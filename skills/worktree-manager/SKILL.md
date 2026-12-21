@@ -54,10 +54,11 @@ git merge-base --is-ancestor <branch> origin/<base>            # exit 0 = tip re
 git reflog show --format=%gs <branch>                          # only "branch: Created from ..." = never committed on
 ```
 
-Ancestry alone is not proof of a merge: a branch just created from
+With no upstream, skip the `rev-list` and report `ahead` and `behind` as null.
+`merge_evidence` is null too while the branch has no commits of its own. Ancestry alone is not proof of a merge: a branch just created from
 `origin/<base>` with no commits of its own is also an ancestor. If its reflog
-shows only the `Created from` entry, it is an empty new branch (`active`, owned
-by whoever it was created for), never `merged`.
+shows only the `Created from` entry, it is an empty new branch (`active` even
+with no upstream, owned by whoever it was created for), never `merged`.
 
 Squash merges defeat the ancestry check: if `gh` is available, also run
 `gh pr list --head <branch> --state all --json number,state,headRefOid`. A
@@ -96,10 +97,15 @@ Per work item, plan and show it before running anything:
    already checked out in another worktree (step 1 list).
 2. Path from the convention; it must not exist. If it sits inside the repo,
    `git check-ignore -q <path>` must succeed, or stop: it would be committed.
-3. Base: `origin/<base>` after the fetch, never a stale local branch.
-4. Command: `git worktree add -b <branch> <path> origin/<base>`.
+3. Base: the commit the task or packet pins, if any (check
+   `git rev-parse --verify --quiet '<sha>^{commit}'`; it may not be on
+   `origin/<base>`, so do not swap it for that). Otherwise `origin/<base>` after
+   the fetch, never a stale local branch. Pinned commit not found: refuse that item.
+4. Command: `git worktree add -b <branch> <path> <base-ref>`.
 5. In the new worktree run install, then tests (read the exit code directly).
-   Record a red baseline so the assigned agent knows it starts red.
+   Record a red baseline so the assigned agent knows it starts red. If install
+   or tests are absent or forbidden, record `baseline: not run (<reason>)`. The
+   baseline goes in the register and the worktree's `notes`.
 6. Two work items that touch the same files do not get two worktrees at once:
    stack them and say so (`/parallel-plan` owns that decision).
 
@@ -123,8 +129,9 @@ Per work item, plan and show it before running anything:
 ## 5. Register and report
 
 Lead only: update the register (step 0 path), one row per worktree (path,
-branch, owner/work item, state, created/removed time), re-reading it right
-before writing. Then render the Output below.
+branch, base ref and commit, owner/work item, state, baseline, created/removed
+time), re-reading it right before writing; it stays untracked unless the project says otherwise. Then
+render the Output below.
 
 ## Side effects
 
@@ -140,7 +147,10 @@ before writing. Then render the Output below.
 ## Approval boundaries
 
 - Explicit approval, per batch, with the exact commands shown: every create,
-  remove, prune and local branch delete.
+  remove, prune and local branch delete. For creation only, a task message that
+  says it is approved counts (just asking for worktrees does not): set
+  `approved: true` and quote the words in `purpose`. No approval and nobody to
+  ask: run nothing, put the commands in `needs_lead`.
 - Separate approval: remote branch deletion; removing a `stale` worktree;
   `branch -D` of a squash-merged branch (one at a time, PR quoted); anything
   outside the project's worktree directory.
@@ -154,9 +164,9 @@ Contract: [multi-agent contract](references/multi-agent-contract.md), section 5.
 
 - **Worker role:** read-only. Run steps 0-2 on the worktrees assigned, return
   the schema object with `mode: "audit"`; any create/remove goes in `needs_lead`
-  with its command. Skip `git fetch`: it rewrites shared remote-tracking refs and
-  parallel fetches race on ref locks. The lead fetches once before the fan-out;
-  if the prompt does not say it did, add "refs not fetched" to `unverified`.
+  with its command, even if approved. Skip `git fetch` (parallel fetches race on
+  ref locks); the lead fetches once before the fan-out. If the prompt does not
+  say it did, add "refs not fetched" to `unverified`.
 - **Lead role:** owns every ref and directory change: `create` before a fan-out
   (or the harness's `isolation:'worktree'`), clean-up after the merge.
 - **Unit of fan-out:** one worktree per worker, only for about 8+ worktrees.
@@ -185,7 +195,7 @@ return { rows, candidates }
 Lead role, markdown:
 
 ```text
-Worktrees — <repo> @ <time>   base: origin/<base>
+Worktrees — <repo> @ <time>   base: <origin/<base> or pinned commit>
 | Path | Branch | State | Ahead/Behind | Last commit | Evidence | Recommend |
 Planned commands (awaiting approval): numbered, exact
 Executed: command → exit code
@@ -211,12 +221,10 @@ Worker role: one JSON object matching `schemas/output.schema.json`, nothing else
   re-check, run, report exit codes.
 - *"Worktrees for T-12 and T-13"*, no conventions found: propose
   `../app-wt/t-12` and `../app-wt/t-13` from `origin/main`, state the assumption.
-- *"Delete every worktree"*: offer only the provably safe ones; list the `dirty`
-  and `unpushed` ones with what would be lost.
+- *"Delete every worktree"*: offer only the provably safe ones; list the rest.
 
 ## Notes
 
 - **Never fabricate.** "Merged" needs a command output that shows it; quote it.
   `git branch --merged` alone lies after squash merges.
 - Each worktree needs its own install; a green test in one proves nothing in another.
-- Stage explicit paths in any worktree, never `git add -A`.

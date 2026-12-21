@@ -49,18 +49,27 @@ Accepting or closing a risk is the owner's decision, not the agent's.
 
 Gather from each source that exists; record those skipped.
 
-- **Written concerns:** `git grep -n -i -E "risk|concern|fragile|workaround|hack|until [0-9]{4}-|expires?|deprecated|single point"`
+- **Incidents and backlog:** read the incident log, post-mortems and the
+  roadmap or backlog source file. For each candidate, `git grep` its key term
+  and record the **latest** occurrence and whether the existing control worked
+  that time. A mitigation the backlog marks done that failed again is the finding.
+- **Written concerns:** `git grep -n -i -E "fragile|workaround|hack|until [0-9]{4}-|expires?|deprecated|single point"`
   over docs, worklogs and handovers; `TODO` / `FIXME` near hard-stop code paths.
+  Over ~200 lines? Run `git grep -c` first and read incident logs, runbooks and
+  the newest worklogs before the rest.
 - **Time bombs:** dated ignores and suppressions (advisory ignore files,
   `skip` / `xfail` with dates, certificate or token expiry noted in docs), and
   runtime or framework versions near end of life (read the version, cite the
   vendor's published date only if a source in the repo or docs states it).
-- **Concentration:** `git shortlog -sn --since="6 months ago" HEAD -- <path>`
+- **Concentration:** `git shortlog -sne --since="6 months ago" HEAD -- <path>`
   (the `HEAD` matters: with no revision and no terminal, `git shortlog` reads
-  stdin and prints nothing); one author over ~80% of a critical path's commits
-  is a bus-factor risk.
-- **Delivery health:** `gh run list --limit 50 --json conclusion,name,createdAt`
-  for repeated failures of the same job; `gh pr list --state open --json number,title,createdAt,files`
+  stdin and prints nothing). Before the test, merge names that share an email
+  or an obvious alias and drop bots; list any merge in `unverified` unless a
+  `.mailmap` confirms it. One person over ~80% of a critical path's commits is
+  a bus-factor risk.
+- **Delivery health:** `gh run list --branch <default> --limit 50 --json conclusion,workflowName,event,createdAt`
+  for the same workflow failing 3 or more times (leave out bot housekeeping runs;
+  note how far back the list reaches); `gh pr list --state open --json number,title,createdAt,files`
   for PRs open > 30 days that touch critical paths. Without `gh`, skip and record it.
 - **Dependencies:** missing lockfile, `latest` ranges, git deps on branches. Run
   `npm audit --json` / `pip-audit` / `cargo audit` only if the project uses it (network).
@@ -85,16 +94,23 @@ Gather from each source that exists; record those skipped.
 
 ## 4. Score and review
 
-| Score | Likelihood (in the proximity window) | Impact |
+| Score | Likelihood (within the next 3 months) | Impact |
 | --- | --- | --- |
 | 1 | No sign it is building | Cosmetic, minutes to fix |
 | 2 | Possible, no precedent here | A day lost, no user harm |
 | 3 | Has happened once, or conditions are present | A release slips or a feature breaks |
-| 4 | Has happened more than once, or a dated trigger is set | Data loss, outage, or a hard-stop area affected |
-| 5 | Trigger date passed or imminent | Money, security, legal, or irreversible harm |
+| 4 | Has happened more than once, or a dated trigger falls inside that period but over 2 weeks away | Data loss, outage, or a hard-stop area affected |
+| 5 | Trigger date passed or under 2 weeks away | Money, security, legal, or irreversible harm |
 
+- **Before scoring, re-open every source you cite** (you do this yourself, with
+  or without a verify worker) and check: it is the same event, not a similar
+  one; its recorded outcome matches the impact you claim; the mitigation
+  removes the stated cause (a second runner on the same host does not cover a
+  host outage); a count ("N of M failing") is recounted from the list. Correct
+  or drop what fails.
 - `score = likelihood × impact`. Give one line of rationale per number tied to
-  evidence; with no evidence, cap likelihood at 2 and add to `unverified`.
+  evidence; if nothing observed shows the cause or trigger is present, cap
+  likelihood at 2 and add to `unverified`.
 - Proximity: `now` (< 2 weeks), `soon` (< 3 months), `later`.
 - For every existing open row: re-check its evidence and trigger, compare the
   score with last time (`trend`: up, down, flat; `new` for a first-time row), and check the mitigation
@@ -139,7 +155,8 @@ Follows the [multi-agent contract](references/multi-agent-contract.md).
 - **Worker:** collects and scores (steps 2–4) for its assigned source area or
   project only; gives new rows temporary ids `<scope>/N<n>` and refers to
   existing rows by their `R-` id. Never writes the register; register writes,
-  closures, acceptances and owner assignments go in `needs_lead`.
+  closures, acceptances and owner assignments go in `needs_lead`. A worker given
+  the whole job (no slice named) also does steps 1 and 5 and fills `ranking`.
 - **Lead:** loads the register (step 1), dedupes across workers, ranks, asks the
   user, assigns `R-` ids and writes (steps 5–6).
 - **Unit of fan-out:** one source area (code and dependencies; delivery and CI;
@@ -181,7 +198,10 @@ As a worker, return one JSON object that validates against
 
 ## Failure handling
 
-- **No register:** draft one from step 2–4 results, show it, and ask before creating the file.
+- **No register:** draft one from step 2–4 results and set `register_path` to the
+  proposed path with `register_exists` false. A lead asks before creating the
+  file; a worker or unattended lead puts the request in `needs_lead` and returns
+  `partial`.
 - **Unreachable source** (no `gh` auth, no audit tool, offline): `partial`;
   list each in `unverified` with the error, and score without it.
 - **Register in an unknown format:** read it as-is; propose, don't apply, a migration.
@@ -193,7 +213,7 @@ As a worker, return one JSON object that validates against
 
 - **Normal:** "/risk-register". R-004 (one maintainer owns the billing module)
   rises 8 → 12: `git shortlog` shows 94% of 6-month commits from one author and
-  a second has left. New: an advisory ignore lapses in 9 days (score 16,
+  a second has left. New: an advisory ignore lapses in 9 days (5 × 4 = 20,
   proximity `now`). R-002 proposed closed: the pin landed in PR #311.
 - **Missing context:** no register, no `gh`. Draft 6 risks from code and docs,
   CI under "Not checked", `partial`, ask before creating `tasks/risk-register/register.md`.
@@ -202,6 +222,7 @@ As a worker, return one JSON object that validates against
 
 ## Notes
 
-- **Never fabricate** a score, owner, date or trigger. Leave it `null` and say why.
+- **Never fabricate** a score, owner, date or trigger. An unknown owner, date or
+  trigger is `null`; a candidate you cannot score goes in `unverified`, not `risks`.
 - Scores order the list; never present them as probabilities.
 - A risk with no owner after two reviews goes to "need your decision".

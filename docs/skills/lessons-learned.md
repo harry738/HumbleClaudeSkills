@@ -24,7 +24,7 @@ flowchart TD
     D --> E["4 · Write each lesson<br/>trigger · practice · evidence"]
     E --> F{"Platitude or no evidence?"}
     F -->|Yes| R(["Listed as rejected"])
-    F -->|No| G["5 · Dedupe + recurrence<br/>grep store and instructions"]
+    F -->|No| G["5 · Dedupe + recurrence<br/>grep store, instructions, memory"]
     G --> H{"Seen before?"}
     H -->|Yes| K(["Route to /kaizen"])
     H -->|No| I["6 · Route<br/>store · instructions · check · skill · decision"]
@@ -52,7 +52,8 @@ flowchart TD
 - One worker per slice of evidence: one PR, one sprint day, one incident, or one worker's output from an orchestrated run. For about five PRs or a single day, one agent does it all.
 - Each slice runs extract, then challenge, as a pipeline. The challenger re-reads every evidence reference and rejects lessons it does not show.
 - The lead waits for all slices (a barrier) before consolidating, because the same lesson often appears in several slices.
-- Workers return JSON valid against [the output schema](../../skills/lessons-learned/schemas/output.schema.json). The lessons store is append-only and lead-only.
+- Dedupe searches the store, `CLAUDE.md`/`AGENTS.md` and project memory with synonyms; a lesson is new only after that search.
+- Workers (and a lead given a schema) return JSON valid against [the output schema](../../skills/lessons-learned/schemas/output.schema.json). The lessons store is append-only and lead-only.
 
 ## Install
 

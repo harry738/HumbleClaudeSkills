@@ -46,8 +46,14 @@ flowchart TD
 | Command provenance | Meaning | Allowed in the skill |
 | --- | --- | --- |
 | `observed` | Seen in a commit, log or transcript of a past run | Yes |
-| `verified` | Checked now: `--help`, `package.json` scripts, Makefile | Yes |
+| `verified` | Read now: a script's source, `package.json` scripts, Makefile, or a published CLI's `--help` | Yes |
+| `observed_not_rerun` | A push, delete or deploy seen in a past run, deliberately not run now | Only inside an approval boundary |
 | `unverified` | Plausible but not seen | No |
+
+A project script is never run to learn its flags: it may ignore `--help` and do real work.
+Asked for the most repeated workflow, it lists at least three candidates with counts.
+Cron or script runs do not count as occurrences. If no separate agent can replay the draft,
+the replay is `not_run` and the status is `partial`.
 
 ## In a multi-agent run
 

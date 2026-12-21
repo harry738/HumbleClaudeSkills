@@ -32,7 +32,8 @@ problem (`/kaizen` proposes measured improvements), record a decision
   existing **lessons store** (`LESSONS.md`, `docs/lessons/`, a retro folder, a
   memory index), where **sprint logs, worklogs, judgement logs and RCAs** live,
   commit and PR conventions, and who may edit the project instructions.
-  Project rules win.
+  Project rules win. Note where **project memory** lives (the path the
+  instructions or a memory index name); step 5 searches it too.
 - Defaults if the project has none: report at
   `tasks/lessons-learned/<YYYY-MM-DD>-<slug>.md`, store at
   `tasks/lessons-learned/lessons.md`. A worker writes only the path it was given.
@@ -40,7 +41,10 @@ problem (`/kaizen` proposes measured improvements), record a decision
 ## 1. Scope the episode
 
 - Name it and pin its bounds: a date range, a commit range (`<base>..<head>`),
-  a PR list, a sprint log, or one incident. Record `git rev-parse HEAD`.
+  a PR list, a sprint log, or one incident. Record the last commit inside the
+  bounds (`git rev-list -1 --before="<to> 23:59:59" HEAD`, or `<head>` of a
+  commit range) as `head_sha`, and
+  `git rev-parse HEAD` as `repo_head_sha` only if it differs.
 - No bounds given: since the last store entry, else the last 7 days; say which.
 - Write down the **intended outcome** first (sprint goal, PR body, spec,
   `/build-plan` file). A lesson is a gap between intent and result; without
@@ -48,7 +52,9 @@ problem (`/kaizen` proposes measured improvements), record a decision
 
 ## 2. Gather what happened
 
-Read each source; list any you cannot reach.
+Read each source; list any you cannot reach. In the `git log` commands write
+`<from>` as `"YYYY-MM-DD 00:00"` and `<to>` as `"YYYY-MM-DD 23:59"`: with a bare
+date git uses the current time of day and drops commits at both ends.
 
 - Commits: `git log --since=<from> --until=<to> --format="%h %ad %s" --date=short`.
   For a commit range use `git log <base>..<head> --format=...` instead of the dates.
@@ -58,8 +64,9 @@ Read each source; list any you cannot reach.
   (PowerShell: pipe to `Where-Object { $_ } | Group-Object | Sort-Object Count -Descending | Select-Object -First 10`).
 - PRs: `gh pr list --state all --limit 100 --search "updated:>=<from>" --json number,title,state,mergedAt`,
   then `gh pr view <n> --comments` for review findings and re-requested changes.
-- CI: `gh run list --status failure --created ">=<from>" --limit 100 --json databaseId,name,headBranch,conclusion,createdAt`,
-  then `gh run view <id> --log-failed` for the failing step of any run a lesson cites.
+- CI: `gh run list --status failure --created "<from>..<to>" --limit 100 --json databaseId,name,headBranch,conclusion,createdAt`,
+  then `gh run view <id> --log-failed` for the failing step of any run a lesson
+  cites. Add `-w <workflow>` to narrow to one workflow.
   Both `gh` lists stop at their `--limit`; if the count equals it, say the list may be truncated.
 - The project's own records: sprint and judgement logs, worklog entries,
   handovers, RCAs, and `tasks/` outputs from `/verify`, `/agent-review`,
@@ -82,6 +89,8 @@ unexpected win. Typical sources of lessons:
 
 Each surprise needs at least one evidence item you actually read (a SHA, a PR
 comment, a log line). Without one it goes in `unverified`, not in a lesson.
+A lesson resting only on a log's own account of events (not git, a PR or CI)
+is at most `medium`; say so in `unverified`.
 
 ## 4. Write each lesson
 
@@ -97,11 +106,16 @@ comment, a log line). Without one it goes in `unverified`, not in a lesson.
 
 ## 5. Dedupe and count recurrence
 
-- Search the store and the project instructions for the same trigger:
-  `grep -rniF "<key phrase>" <store> CLAUDE.md AGENTS.md` (PowerShell:
-  `Select-String -SimpleMatch -Pattern "<key phrase>" -Path <store>,CLAUDE.md,AGENTS.md`).
-  Not `git grep`: the store may be untracked, ignored or outside the repository.
+- Search the store, the project instructions and project memory for the same
+  trigger, once per lesson, with two or three synonyms (`line ending`, `CRLF`,
+  `eol`): `grep -rniE "<word>|<synonym>|<synonym>" <store> CLAUDE.md AGENTS.md <memory path>`
+  (PowerShell: `Select-String -Pattern "<word>|<synonym>" -Path <store>,CLAUDE.md,AGENTS.md`).
+  Leave out files that do not exist. Not `git grep`: the store may be untracked, ignored or outside the repository.
   Exit code 1 from `grep` means no match, not an error.
+- Set `seen_before: false` only after that search. A hit in `CLAUDE.md` counts
+  even if the wording differs. If the project has a memory you could not reach,
+  `false` means "not found in what was searched": name the unsearched source in
+  `unverified`.
 - Already recorded: add no new store row; emit the lesson with
   `recurrence.seen_before: true`, `existing_ref` set to the matching entry and
   `count` updated. A rule that exists and was broken again is a stronger
@@ -140,7 +154,8 @@ rewrite past entries), write the report, then hand instruction-file rules to `/r
 
 - **Worker:** given an episode slice and a schema, do steps 2-5 for that slice
   and return one JSON object valid against `schemas/output.schema.json`, no
-  prose. Store appends, instruction edits and hand-offs go in `needs_lead`.
+  prose. Given the whole episode, also do steps 1 and 6 and fill every field.
+  Store appends, instruction edits and hand-offs go in `needs_lead`.
 - **Lead:** scopes the episode and states the intended outcome (step 1),
   merges the workers' lessons, runs step 6 and owns every write.
 - **Unit of fan-out:** one slice of evidence: one PR, one sprint day, one
@@ -172,10 +187,15 @@ log(merged ? `${merged.result.lessons.length} lessons from ${checked.length}/${s
 
 ## Output
 
-Lead role, markdown: **Episode** (bounds, SHA, intended outcome) · **Lessons**
-table (id, kind, trigger, practice, evidence, confidence, destination) ·
-**Recurring** with the existing reference · **Handed to /remember** (instruction-file rules) · **Rejected** with reasons · **Unreachable sources** · **Needs you**.
-Worker role: the JSON in [schemas/output.schema.json](schemas/output.schema.json).
+Lead role: a markdown report with **Episode** (bounds, SHA, intended outcome) ·
+**Lessons** table (id, kind, trigger, practice, evidence, confidence,
+destination) · **Recurring** with the existing reference · **Handed to
+/remember** (instruction-file rules) · **Rejected** with reasons ·
+**Unreachable sources** · **Needs you**. Worker role, or a lead given a schema:
+the JSON in [schemas/output.schema.json](schemas/output.schema.json), with the
+report path in `artifacts`. The sections map onto it: Recurring is each
+lesson's `recurrence`, Handed to /remember is `destination: project-instructions`,
+Needs you is `needs_lead`.
 
 ## Failure handling
 
@@ -184,6 +204,8 @@ Worker role: the JSON in [schemas/output.schema.json](schemas/output.schema.json
 - **Unreachable sources** (`gh` not authenticated, vault not mounted, a CI
   provider without an API): use git and local files, list the rest in
   `unverified`, `status: partial`.
+- **No JSON Schema validator** (the usual case): check required keys by hand
+  and say so in `unverified`.
 - **Unexpected input** (a range with no commits, a PR from another repo, a
   request to blame someone): say so, narrow to what the evidence supports,
   carry on.

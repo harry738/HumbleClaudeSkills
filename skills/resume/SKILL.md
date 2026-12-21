@@ -51,11 +51,13 @@ newest one if they named none):
    `git log --all --oneline -i -20 --grep='^wip' --grep='^checkpoint'` for WIP or
    checkpoint commits (several `--grep` patterns match any of them).
 5. Open PRs by the user: `gh pr list --author @me --state open` (skip if `gh` is
-   missing or unauthenticated, and say so).
+   missing or unauthenticated, and say so). Count a PR only if its title or
+   head branch matches the user's task, or its head is the current branch. Name
+   the others as unrelated in `evidence`; never resume one by default.
 
 If two contexts compete (two checkpoints for the same task, a checkpoint and a
-newer handover), use the newer one and list the other under `unverified`. Never
-merge them silently.
+newer handover), use the newer one and list the other in `source.competing`
+(lead: beside the source line). Never merge them silently.
 
 ## 2. Extract the claims
 
@@ -69,10 +71,11 @@ drifted.
 
 Run from the worktree the context names (`git worktree list` to find it):
 
-- `git fetch --all --prune` first, so remote state is current (it updates
-  remote-tracking refs only; skip and note it if there is no network). In a
-  fan-out the lead fetches once before starting workers and workers skip it:
-  worktrees share one ref store, and concurrent fetches fail on ref locks.
+- `git fetch --all --prune` first, on its own line, and read its exit code (not
+  through a pipe); put the result in `evidence`. It updates remote-tracking refs
+  only; if it fails or there is no network, say so in `unverified`. In a fan-out
+  the lead fetches once and tells workers to skip it: worktrees share one ref
+  store, and concurrent fetches fail on ref locks. A worker not told so fetches.
 - Branch and commit: `git branch --show-current`, `git rev-parse HEAD`,
   `git log --oneline <saved-sha>..HEAD` (work that landed after the checkpoint)
   and `git status --short` (uncommitted work it may not mention). If
@@ -86,18 +89,24 @@ Run from the worktree the context names (`git worktree list` to find it):
   or error). A PR that merged or closed since the checkpoint changes the next
   step completely; a `headRefOid` that differs from local HEAD means someone
   pushed.
+- Every `file:line` the context cites: open it with `cat -n` or `grep -n`. If the
+  line is off, report the real line, and re-read it before you write it down.
+  Mark the claim **drifted** (say "minor"), not holds, even if the rest is true.
 - Tests: if the context claims green or red, re-run the project's test command
   once and read the exit code directly, not through a pipe. Don't run long or
   costly suites as a worker unless the lead asked for it; mark the claim
-  unverifiable instead.
+  unverifiable ("suite not run: too long") instead.
 
-Classify each claim as **holds**, **drifted** (true then, not now — say what
-changed) or **unverifiable** (say why).
+Classify each claim as **holds**, **drifted** (not true now, whether it changed
+or was wrong when written: say what is true) or **unverifiable** (the check
+failed, is out of reach, or is a costly suite as above: say why). Apart from that
+suite, a claim you could check but did not is not unverifiable: check it.
 
 ## 4. Rebuild the next step
 
-- If nothing drifted, the next step is the one the context names.
-- If something drifted, derive the next step from the live state: a merged PR
+- If nothing drifted, or only a line reference did, the next step is the one the
+  context names, with the line corrected.
+- If anything else drifted, derive the next step from the live state: a merged PR
   means the task is done or moves to its follow-up; new commits by someone else
   mean read them before editing; a missing branch means stop and ask.
 - Write the next step as one action a person could start in a minute ("run
@@ -109,7 +118,9 @@ changed) or **unverifiable** (say why).
 
 Show the resume report (see Output) and ask "Continue with this step?" unless
 the user's request already said to carry on. On yes, switch to the branch or
-worktree and start the step. Leave the checkpoint file in place.
+worktree and start the step. Leave the checkpoint file in place. If nobody can
+answer (unattended run), do not start the step: the report is the result, and
+the question goes in `needs_lead`.
 
 ## Side effects
 
@@ -131,10 +142,11 @@ approval into this session — re-ask.
 
 ## Multi-agent use
 
-- **Worker:** read-only. Run steps 0–4 for the one context the lead names,
-  skip step 5, and return the JSON object with `artifacts: []` (it writes
-  nothing). Put "switch to branch X and continue", stash recovery, any approval
-  and any question for the user in `needs_lead`; a worker never asks the user.
+- **Worker:** read-only. Run steps 0–4 for the one context the lead names (or
+  find it, if given the whole job), skip step 5, and return the JSON object with
+  `artifacts: []` (it writes nothing). Put "switch to branch X and continue",
+  stash recovery, any approval and any question for the user in `needs_lead`; a
+  worker never asks the user.
 - **Lead:** shows the report, gets the go-ahead, and continues the work or
   assigns it with `/delegate`.
 - **Unit of fan-out:** one saved context (one checkpoint or worktree). Resuming
@@ -166,7 +178,7 @@ return reports.filter(Boolean)
 
 ## Output
 
-Lead role, markdown:
+Lead role, markdown (if given the schema, return the JSON instead, as the contract says):
 
 ```markdown
 **Resuming:** <task> — from <source path>, written <age> ago

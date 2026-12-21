@@ -56,6 +56,7 @@ flowchart TD
 - Each section runs specify, then verify, as a pipeline. The verifier checks every requirement traces to a quote and every criterion has a check and expected result.
 - One barrier at the end: a reconcile pass looks for conflicts and duplicates across sections. The lead merges the parts and asks the user the open questions.
 - Workers return JSON valid against [the output schema](../../skills/specify/schemas/output.schema.json), write no files unless given a path, and never edit a shared spec.
+- With nobody to ask, the spec is written on the recommended answers, labelled as assumptions, with the questions listed for the lead. Status is `partial` while questions are unanswered. The cold-read also checks requirements against each other and against those recommendations, and the JSON is built from the saved file so the two match.
 
 ## Install
 

@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "prioritise output",
   "type": "object",
   "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
@@ -24,8 +23,8 @@
               "id": { "type": "string" },
               "title": { "type": "string" },
               "project": { "type": "string" },
-              "source": { "type": "string" },
-              "existing_priority": { "type": ["string", "null"] },
+              "source": { "type": "string", "description": "Where it came from; join several with '; '" },
+              "existing_priority": { "type": ["string", "null"], "description": "The project's own value as written (label or score); null if none" },
               "scores": {
                 "type": "object",
                 "required": ["urgency", "value", "risk", "unblocks"],
@@ -42,9 +41,20 @@
               "reason": { "type": "string" },
               "acceptance": { "type": ["string", "null"], "description": "Testable acceptance line copied from the source issue, roadmap row or spec; null if none (/parallel-plan defers such items)" },
               "deadline": { "type": ["string", "null"] },
-              "blocked_by": { "type": "array", "items": { "type": "string" } },
+              "blocked_by": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["item"],
+                  "properties": {
+                    "item": { "type": "string", "description": "Blocking task or decision" },
+                    "owner": { "type": ["string", "null"] }
+                  }
+                }
+              },
               "unblocks_ids": { "type": "array", "items": { "type": "string" } },
-              "needs_user": { "type": "boolean", "description": "Requires a hard-stop action only the user may take" }
+              "needs_user": { "type": "boolean", "description": "Requires a hard-stop action only the user may take" },
+              "needs_user_from": { "type": ["string", "null"], "description": "Who decides, if not the user (owner, council); null if unknown" }
             }
           }
         },
@@ -100,6 +110,6 @@
         }
       }
     },
-    "artifacts": { "type": "array", "items": { "type": "string" } }
+    "artifacts": { "type": "array", "items": { "type": "string" }, "description": "Paths written, repo-relative" }
   }
 }

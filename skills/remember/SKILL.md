@@ -42,9 +42,10 @@ entry, and every store write becomes a `needs_lead` entry with the entry left at
   docs folder, a vault. Note any **dual-write** rule (one fact, two stores),
   size limits on instruction files, entry format, and values that must never be
   written (secrets, client data, personal details).
-- The approved store is the one the project names. If none is named, use the
-  agent's own memory store if one exists; otherwise propose
-  `docs/knowledge/<slug>.md` and ask. **Never create a new store silently**, and
+- The approved store is the one the project names. A store named in the current
+  request wins for the write; still report any dual-write store the project
+  names. If none is named, use the agent's own memory store if one exists;
+  otherwise propose `docs/knowledge/<slug>.md` and ask. **Never create a new store silently**, and
   never keep an in-repo copy of a store the project keeps elsewhere.
 
 ## 1. State the candidate
@@ -77,16 +78,20 @@ this session? If not, route it instead of storing it:
 ## 3. Verify before storing
 
 - **Observed facts:** re-check now. `git grep -n "<symbol>"`, read the file at
-  the line, run the command. If the check fails, do not store it.
+  the line, run the command. If the entry stores a command, run that exact text
+  and quote globs as git pathspecs (`git ls-files -- 'dir/*.sh'`; an unquoted
+  glob skips nested files). If the check fails, do not store it.
 - **User rules:** keep their exact wording; if ambiguous, ask one clarifying
-  question (lead) before writing.
+  question (lead) before writing. `verified: true` here means quoted and dated,
+  not checked against code.
 - **Inferred rules:** store only after the user confirms, or mark the entry
   "inferred, unconfirmed" if the project allows that; otherwise return it as a
   proposal.
 
 ## 4. Deduplicate against the store
 
-Search the store before writing, with two or three distinctive keywords:
+Search the store before writing, with two or three distinctive keywords (never
+the value of a secret; search its label):
 
 ```sh
 grep -rniE "keyword1|keyword2" <store-path>      # bash
@@ -109,11 +114,12 @@ Get-ChildItem -Recurse -File <store-path> | Select-String -Pattern 'keyword1|key
 - Instruction files (`CLAUDE.md`, `AGENTS.md`) get rules only, one line each,
   in the right section; detail goes in the linked doc. Check the size limit
   first (`wc -l CLAUDE.md` or `(Get-Content CLAUDE.md).Count`).
-- Dual-write rule: write every store it names in the same turn, except a decisions register (`stores[].kind` `decisions-register`). That half belongs to `/decision-log`: run its steps 1-4 for it (lead), or put it in `needs_lead` as a `/decision-log` hand-off (worker or no-user write agent). Never append a decision row directly.
+- Dual-write rule: write every store it names in the same turn, except a decisions register (`stores[].kind` `decisions-register`). That half belongs to `/decision-log`: run its steps 1-4 for it (lead), or put it in `needs_lead` as a `/decision-log` hand-off (worker, no-user write agent, or a lead who cannot run it or reach the register: status `partial`). Set `reachable: null` for a store you did not probe. Never append a decision row directly.
 - Re-read the target file immediately before writing; another session or cron
   may have changed it. Append or edit in place; never rewrite the whole file.
 - Never write credentials, tokens, client data or personal details; name the
-  setting key or env var instead.
+  setting key or env var instead. A refused secret goes in `result.refused`
+  (label and reason only), not in `entries`, and its value appears in no field.
 
 ## 6. Read back
 
@@ -136,6 +142,7 @@ uncommitted; say so and point to `/goodnight`.
   project does not name, deleting an entry, or superseding one.
 - Ask before storing an inferred rule as a rule.
 - Never store secrets or client data, even when told to "remember everything".
+  Contract section 2: the value stays out of every field.
 
 ## Multi-agent use
 
@@ -162,7 +169,7 @@ uncommitted; say so and point to `/goodnight`.
 
 ```js
 export const meta = { name: 'remember-harvest', description: 'Harvest durable knowledge from finished streams', phases: [{ title: 'Extract' }, { title: 'Verify' }, { title: 'Write' }] }
-const schema = JSON.parse(args.schema) // skills/remember/schemas/output.schema.json
+const schema = args.schema // skills/remember/schemas/output.schema.json, parsed
 const checked = await pipeline(args.sources,
   (s) => agent(`role: worker. Run /remember over ${s.path}. Store: ${args.store}. Propose entries only; do not write the store.`,
     { label: `extract ${s.id}`, phase: 'Extract', schema }),
@@ -177,7 +184,7 @@ log(`written: ${out ? out.artifacts.length : 0}; waiting on user: ${out ? out.ne
 
 ## Output
 
-Lead: a short markdown reply — for each entry, the action (created / updated /
+Lead: a short markdown reply (the schema JSON too, if given one) — for each entry, the action (created / updated /
 superseded / routed), the one-line statement, and the path written; then
 anything rejected and where it was routed, and any question waiting on the user.
 Worker: one JSON object valid against [`schemas/output.schema.json`](schemas/output.schema.json).

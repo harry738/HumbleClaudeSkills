@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/parallel-plan/schemas/output.schema.json",
   "title": "parallel-plan output",
   "type": "object",
@@ -21,7 +20,7 @@
             "sha": { "type": ["string", "null"], "description": "Base commit the footprints were taken against; null when there is no git base" }
           }
         },
-        "max_parallel": { "type": "integer", "minimum": 1 },
+        "max_parallel": { "type": "integer", "minimum": 1, "description": "Builders given, or the lower of agent cap and CI capacity if the project states them" },
         "items": {
           "type": "array",
           "items": {
@@ -62,7 +61,7 @@
               "wave": { "type": "integer", "minimum": 1 },
               "items": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
               "owned_paths": { "type": "array", "items": { "type": "string" } },
-              "branch": { "type": "string" },
+              "branch": { "type": "string", "description": "Proposed branch name unless the project has a naming rule" },
               "worktree": { "type": "boolean" },
               "verify_command": { "type": "string" },
               "after_streams": { "type": "array", "items": { "type": "string" } }
@@ -71,6 +70,7 @@
         },
         "serial_lane": {
           "type": "array",
+          "description": "Low-confidence items with no clean area, and items that write nothing (verification, release checks)",
           "items": {
             "type": "object",
             "required": ["id", "reason"],

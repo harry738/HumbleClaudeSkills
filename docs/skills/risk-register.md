@@ -21,12 +21,12 @@ flowchart TD
     A["0 · Clock + conventions<br/>register path, hard stops, decision log"] --> B["1 · Load the register"]
     B --> C{"Register found?"}
     C -->|No| C2["Draft a new one<br/>created only on approval"]
-    C -->|Yes| D["2 · Collect signals<br/>concerns · time bombs · bus factor · CI · deps · other skills' reports"]
+    C -->|Yes| D["2 · Collect signals<br/>incidents + backlog · concerns · time bombs · bus factor · CI · deps · other skills' reports"]
     C2 --> D
     D --> E["3 · Write as cause → event → impact<br/>dedupe against existing rows"]
     E --> F{"Already happened?"}
     F -->|Yes| F2["Issue: hand to /blockers<br/>mark row realised"]
-    F -->|No| G["4 · Score L × I + review<br/>re-check evidence, trend, mitigation done?"]
+    F -->|No| G["4 · Re-open cited sources, then score L × I<br/>same event? outcome matches? mitigation removes the cause?"]
     F2 --> G
     G --> H["5 · Rank + propose<br/>mitigation and proposed owner"]
     H --> I{"Close, accept, owner<br/>or new register?"}
@@ -47,10 +47,10 @@ flowchart TD
 | --- | --- | --- |
 | 1 | No sign it is building | Cosmetic |
 | 3 | Has happened once, or conditions are present | A release slips or a feature breaks |
-| 5 | Trigger date passed or imminent | Money, security, legal or irreversible harm |
+| 5 | Trigger date passed or under 2 weeks away | Money, security, legal or irreversible harm |
 
-Score = likelihood × impact (1–25). A row with no evidence has its likelihood
-capped at 2 and is listed as unverified. Scores order the list; they are not
+Likelihood looks three months ahead. Score = likelihood × impact (1–25). A row where nothing
+observed shows the cause or trigger is present has its likelihood capped at 2 and is listed as unverified. Scores order the list; they are not
 probabilities.
 
 ## In a multi-agent run
@@ -67,6 +67,7 @@ probabilities.
 
 ## Tips
 
+- Run alone or unattended, it drafts a missing register and records the request to create it for you instead of asking.
 - Name your hard stops in `CLAUDE.md`. Risks touching them score highest impact.
 - Put an expiry date on every ignore or suppression. Dated triggers are the
   easiest risks to find and the most often missed.

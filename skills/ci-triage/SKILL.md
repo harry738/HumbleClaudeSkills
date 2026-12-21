@@ -43,9 +43,13 @@ workflows on its own. It follows the [multi-agent contract](references/multi-age
   (`--required` for required checks only), or
   `gh run list --branch <b> --limit 10 --json databaseId,workflowName,status,conclusion,headSha,event,createdAt,url`.
   Jobs of one run: `gh run view <run-id> --json jobs`.
-- Record the head SHA and base branch: `git rev-parse HEAD`, or for a PR
-  `gh pr view <n> --json headRefOid,baseRefName`. A run whose `headSha` differs
-  is **stale**: report it, do not triage it as current.
+- Record the head SHA and base branch. PR: `gh pr view <n> --json headRefOid,baseRefName`.
+  Branch: `git rev-parse <branch>`. Run id or URL:
+  `gh run view <id> --json headSha,headBranch,event,attempt,status,conclusion,jobs`,
+  then `gh pr list --head <headBranch> --json number,headRefOid`. A run is
+  **stale** only when its `headSha` is behind that PR head or branch tip:
+  report it, do not triage it as current. Never compare with the local
+  checkout's HEAD. Add `--repo <owner/repo>` if the clone's remote is not the CI repo.
 - Without `gh` (or on another provider): use `glab ci status` and
   `glab ci trace <job-id>` if installed (`glab ci view` is an interactive TUI,
   unusable in worker role), else ask for the job URL and the pasted log. Never
@@ -84,12 +88,20 @@ Report the queue age (now minus `createdAt`) and the class: `not-triggered`,
 
 ## 4. Failed: find the first real error
 
-- Pull only failing output: `gh run view <run-id> --log-failed`, or one job:
-  `gh run view --job <job-id> --log`. Search for the **first** error, not the
-  last line: `grep -n -m 5 -E "error|Error|FAIL|failed|exit code"` (PowerShell:
-  `Select-String -Pattern 'error|FAIL|failed|exit code' | Select-Object -First 5`).
+- Pull only failing output into a scratch file outside the tree: `gh run view <run-id> --log-failed > run.log`
+  (or one job: `gh run view --job <job-id> --log`). Search for the **first**
+  error, not the last line. Lines containing `36;1m` are the step's script
+  echoed back, not output, so ignore them. Take the first `##[error]` line and
+  read the 30 lines above it for the tool's own message. Keep the file's own
+  line numbers by putting `-n` on the first filter:
+  `grep -n -v "36;1m" run.log | grep -m 3 "##\[error\]"` (PowerShell:
+  `Select-String -Path run.log -Pattern '36;1m' -NotMatch | Where-Object { $_.Line -match '##\[error\]' } | Select-Object -First 3`).
   Later errors are often cascades of the first.
-- Quote the line, its step and log line number as `first_error`. Classify:
+- Quote the line, its step and log line number as `first_error`, with secrets
+  redacted. If the log says `UNKNOWN STEP`, read the step from
+  `gh run view <id> --json jobs --jq '.jobs[]|{name,steps:[.steps[]|select(.conclusion=="failure")|.name]}'`;
+  if that is empty too, omit `step`.
+  Classify:
 
 | Class | Signs |
 | --- | --- |
@@ -97,7 +109,7 @@ Report the queue age (now minus `createdAt`) and the class: `not-triggered`,
 | `flaky` | Timing or order dependent; passed on an earlier attempt at the same SHA; on the project's flaky list |
 | `infra` | Disk full, OOM kill, runner lost, network or registry 5xx, service container never healthy |
 | `config` | Workflow YAML error, missing secret (fork PRs get none), token permission, wrong runner image |
-| `dependency` | Fresh install pulls a new upstream version; lockfile drift; yanked package |
+| `dependency` | Fresh install pulls a new upstream version; lockfile drift; yanked package; or the PR itself bumps a tool or library and code it did not touch now fails |
 | `quota` | Rate limit or plan quota of a scanner or API used by the job |
 | `cancelled` | Superseded by a newer run, or timeout set by the workflow |
 
@@ -115,6 +127,9 @@ Report the queue age (now minus `createdAt`) and the class: `not-triggered`,
   project's install step first. Read the exit code directly (`echo $?` /
   `$LASTEXITCODE`), not through a pipe. Local pass plus CI fail points at the
   environment: diff versions, env vars, OS, services.
+- **Bump PR** (the change only moves a version or lockfile): base passing shows
+  the bump is the trigger. Set `on_base: passes`, say so in `diagnosis`, and
+  prefer fixing the code on base first, then rebasing the bump.
 
 ## 6. One next action per job, then the report
 
@@ -148,9 +163,11 @@ collects the green evidence; a tree that only fails once streams combine goes to
 - **Worker:** given one job (or a run), do steps 1-5 for it, return one JSON
   object valid against `schemas/output.schema.json`, no prose. Reruns, cancels,
   local runs outside an assigned path and the report write go in `needs_lead`.
-  Parallel workers never run installs or tests in the shared checkout: a local
-  repro needs its own worktree (`/worktree-manager`, or `isolation: 'worktree'`
-  in a workflow), otherwise it is `reproduced: not_run` plus a `needs_lead` row.
+  A worker handed the whole triage (not one job) does step 5 itself. Where other agents share the
+  checkout, never run installs or tests in it: a local repro needs a clean
+  worktree of its own (`/worktree-manager`, or `isolation: 'worktree'`),
+  otherwise it is `reproduced: not_run` plus a `needs_lead` row. A failing run
+  outside the target goes in `unverified`.
 - **Lead:** fixes the target and SHA, groups root causes, asks for approvals,
   writes the report. Runs as a single agent for up to about three failing jobs:
   the logs are small and one view keeps the grouping honest.

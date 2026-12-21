@@ -44,18 +44,20 @@ flowchart TD
 | Verdict | Means | Example |
 | --- | --- | --- |
 | Holds | Re-checked and still true | HEAD is still `a1b2c3d`, the same two tests fail |
-| Drifted | True when saved, not now | "PR #42 awaiting review" but it is now merged |
-| Unverifiable | Could not be checked | `gh` not authenticated, worklog on another machine |
+| Drifted | Not true now: it changed, or was wrong when saved | "PR #42 awaiting review" but it is now merged |
+| Unverifiable | The check failed, is out of reach, or is a costly test suite a worker was not asked to run | `gh` not authenticated, worklog on another machine |
 
 ## In a multi-agent run
 
 - One worker per saved context. Resuming a single task runs as one agent; fan out only when several tasks were cut off together, such as a usage limit across worktrees.
 - Results flow through a pipeline: each report is usable as it arrives. A second agent independently re-checks the claims marked "holds", PR and test claims first, before the lead acts on the report.
-- The lead runs `git fetch` once before starting workers; workers skip it, because worktrees share one ref store.
+- The lead runs `git fetch` once and tells workers to skip it, because worktrees share one ref store. A worker not told so fetches.
+- An unattended lead shows the report, does not start the step, and lists the "continue?" question in `needs_lead`.
 - Workers never switch branches, pop stashes, ask you questions or continue the work. Those go in `needs_lead`, and the lead does them after you approve.
 - Output schema: [`skills/resume/schemas/output.schema.json`](../../skills/resume/schemas/output.schema.json).
 
 ## Tips
 
+- A `file:line` in the saved context that points at the wrong line counts as minor drift; the report gives the real line.
 - Run `/checkpoint` before compacting or switching. Resume works without one, but it can only report the live state and ask.
 - Put the checkpoint location in `CLAUDE.md` if it is not `tasks/checkpoint/`.

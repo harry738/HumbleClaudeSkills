@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/remember/schemas/output.schema.json",
   "title": "Remember output",
   "type": "object",
@@ -26,7 +25,7 @@
               "path": { "type": "string" },
               "kind": { "enum": ["instruction-file", "memory-dir", "decisions-register", "docs", "vault", "other"] },
               "named_by": { "type": "string", "description": "Where the project names this store (file:line), or 'default' / 'proposed'" },
-              "reachable": { "type": "boolean" },
+              "reachable": { "type": ["boolean", "null"], "description": "null when the store was not probed" },
               "index_file": { "type": ["string", "null"] }
             }
           }
@@ -53,8 +52,8 @@
                   "ref": { "type": "string", "description": "Quoted words + date, or command / file:line / URL" }
                 }
               },
-              "verified": { "type": "boolean", "description": "True only if the evidence check was re-run and passed" },
-              "duplicate_search": { "type": "string", "description": "The grep or search run against the store" },
+              "verified": { "type": "boolean", "description": "True only if the evidence check was re-run and passed. For user_stated: the words are quoted and dated" },
+              "duplicate_search": { "type": "string", "description": "The grep or search run against the store. Never contains a secret value; use its label" },
               "duplicate_of": { "type": ["string", "null"], "description": "Existing entry path if this updates it" },
               "supersedes": { "type": ["string", "null"], "description": "Existing entry path this contradicts and replaces" },
               "action": { "enum": ["created", "updated", "superseded", "proposed", "skipped"] },
@@ -75,6 +74,16 @@
               "reason": { "type": "string" },
               "route_to": { "type": "string", "description": "A skill name such as /checkpoint or /decision-log, or 'not stored'" }
             }
+          }
+        },
+        "refused": {
+          "type": "array",
+          "description": "Items refused, such as a secret. Label and reason only, never the value",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "reason"],
+            "properties": { "label": { "type": "string" }, "reason": { "type": "string" } }
           }
         },
         "questions": { "type": "array", "items": { "type": "string" }, "description": "Approvals or clarifications waiting on the user" }

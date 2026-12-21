@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "weekly-review output",
   "type": "object",
   "additionalProperties": false,
@@ -33,6 +32,7 @@
                 "description": "Where last week's commitments came from, or 'none'",
                 "type": "string"
               },
+              "baseline_in_window": { "description": "True when the baseline was written inside the review window", "type": "boolean" },
               "planned_vs_done": {
                 "type": "array",
                 "items": {
@@ -40,8 +40,8 @@
                   "required": ["item", "state", "ref"],
                   "properties": {
                     "item": { "type": "string" },
-                    "state": { "enum": ["done", "partial", "slipped", "dropped"] },
-                    "ref": { "description": "PR number, commit hash or decision pointer", "type": "string" },
+                    "state": { "enum": ["done", "superseded", "partial", "unverifiable", "slipped", "dropped"] },
+                    "ref": { "description": "PR number, commit hash, decision pointer or, for unverifiable, where the deliverable lives", "type": "string" },
                     "reason": { "type": "string" }
                   }
                 }
@@ -63,11 +63,11 @@
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "required": ["item", "weeks_carried"],
+                  "required": ["item"],
                   "properties": {
                     "item": { "type": "string" },
                     "ref": { "type": "string" },
-                    "weeks_carried": { "type": "integer", "minimum": 1 }
+                    "weeks_carried": { "description": "Omit when no earlier review exists", "type": "integer", "minimum": 1 }
                   }
                 }
               },
@@ -88,7 +88,7 @@
           }
         },
         "next_week_priorities": {
-          "description": "Empty in worker role; the lead fills it after merging all projects",
+          "description": "Empty when the worker was given one project as its slice; filled by the lead, or by a worker given the whole job",
           "type": "array",
           "maxItems": 5,
           "items": {

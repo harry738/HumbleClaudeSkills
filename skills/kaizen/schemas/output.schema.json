@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "kaizen output",
   "type": "object",
   "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
@@ -17,7 +16,8 @@
           "required": ["from", "to"],
           "properties": {
             "from": { "type": "string", "description": "YYYY-MM-DD" },
-            "to": { "type": "string", "description": "YYYY-MM-DD, today from the system clock" }
+            "to": { "type": "string", "description": "YYYY-MM-DD, today from the system clock" },
+            "measured_from": { "type": "string", "description": "YYYY-MM-DD, when the source is younger than the window" }
           }
         },
         "problems": {
@@ -49,9 +49,11 @@
                 "required": ["metric", "value", "unit", "measure_command"],
                 "properties": {
                   "metric": { "type": "string" },
+                  "unit_of_count": { "type": "string", "description": "What one occurrence is: failing run, failing day, advisory" },
+                  "window_weeks": { "type": "number", "description": "Weeks divided by to get value" },
                   "value": { "type": ["number", "null"], "description": "null when no command can measure it yet" },
                   "unit": { "type": "string", "description": "e.g. occurrences/week, rerun rate" },
-                  "measure_command": { "type": "string", "description": "Exact command that reproduces value; empty if instrumentation is needed" }
+                  "measure_command": { "type": "string", "description": "Exact command whose output is value (division included, fixed dates); empty if instrumentation is needed" }
                 }
               },
               "root_cause": {
@@ -72,7 +74,7 @@
                     }
                   },
                   "confidence": { "enum": ["high", "medium", "low"] },
-                  "explains": { "type": "integer", "minimum": 0, "description": "Occurrences this cause accounts for" }
+                  "explains": { "type": "integer", "minimum": 0, "description": "Occurrence rows (same unit as occurrences) this cause accounts for" }
                 }
               },
               "countermeasures": {
@@ -86,7 +88,7 @@
                     "change": { "type": "string" },
                     "hypothesis": { "type": "string", "description": "If X, the metric falls because Y" },
                     "target": { "type": "string", "description": "Target value of the baseline metric" },
-                    "check_command": { "type": "string", "minLength": 1 },
+                    "check_command": { "type": "string", "minLength": 1, "description": "Baseline command with its dates and weeks set to the period since the change landed" },
                     "review_on": { "type": "string", "description": "YYYY-MM-DD" },
                     "effort": { "enum": ["S", "M", "L"] },
                     "risk": { "type": "string" },

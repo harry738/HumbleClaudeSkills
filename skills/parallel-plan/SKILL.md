@@ -32,12 +32,16 @@ serial lane, not in a parallel stream. Contract:
   agents, and files the project treats as shared or owner-only (registries,
   migrations, lockfiles, generated code, a changelog). Project rules win.
 - Plan files go to `tasks/parallel-plan/<YYYY-MM-DD>-<slug>.md` unless the
-  project has its own place for plans.
+  project has its own place for plans; create the directory if missing.
+- No branch naming rule found: propose `<prefix>/<stream-id>-<slug>` and say in
+  `unverified` that the names are proposed.
 
 ## 1. Collect the work items
 
 - Sources, in order: items the user or lead passed in; a `/prioritise` output;
-  the project's backlog (`gh issue list --state open --json number,title,body,labels`
+  a `/build-plan` output (each step is an item: its Files are the writes, its
+  Depends are `dependency` edges, its Verify or Expected text the acceptance
+  line); the project's backlog (`gh issue list --state open --json number,title,body,labels`
   if GitHub and `gh` are available; otherwise the roadmap file or `tasks/`).
 - Give each item an `id` (issue number or short slug), a one-line goal and an
   **acceptance line**. An item with no testable acceptance goes to `deferred`
@@ -81,18 +85,23 @@ Add an edge between two items when any of these holds:
    `unknown` edges become one **stream**; its items are stacked in dependency
    order. (An `unknown` edge is treated as a conflict: stack, never race.)
 2. Try a cheap split first: an interface change two items share can become its
-   own item in wave 1, after which the rest may run in parallel.
+   own item in wave 1, after which the rest may run in parallel. A split that
+   only separates files an item already writes is not a scope change: make it
+   and record it; each part keeps the item's acceptance line. A split that
+   changes acceptance is one (see Approval boundaries).
 3. `dependency` edges set **waves**: a stream starts only after every stream
    it depends on, or shares a path with in an earlier wave, has merged. List
    those in the stream's `after_streams`.
-4. Cap each wave at the smaller of the agent cap and CI capacity; overflow
-   waits for the next wave, in `/prioritise` order if known.
-5. `low`-confidence items with no clean area go to the **serial lane**, run by
-   the integration owner after the parallel waves.
+4. Cap each wave at `max_parallel` (item 6); overflow waits for the next wave,
+   in `/prioritise` order if known.
+5. The **serial lane**, run by the integration owner after the parallel waves,
+   takes `low`-confidence items with no clean area, and items that write
+   nothing (verification, release checks).
 6. Per stream: id, items in order, **owned paths** (union of its writes;
    nothing else may change), branch, worktree yes/no, wave, `after_streams`,
    verify command (the project's test command scoped to the owned paths where
-   it supports that).
+   it supports that). `max_parallel` is the number of builders given, or the
+   lower of agent cap and CI capacity if the project states them.
 7. Name **one integration owner** (normally the lead) and the merge order.
 
 ## 5. Check the plan before handing it over
@@ -107,7 +116,9 @@ Add an edge between two items when any of these holds:
 
 Lead writes the plan file, prints the summary, and hands streams to `/delegate`
 (task packets) and `/worktree-manager` (worktrees); `/integration-review` later
-checks streams kept to their owned paths. Worker returns the JSON only.
+checks streams kept to their owned paths. The plan file is uncommitted, so a
+worktree cannot see it: put each stream's items and owned paths in its packet.
+Worker returns the JSON only.
 
 ## Side effects
 
@@ -120,7 +131,9 @@ checks streams kept to their owned paths. Worker returns the JSON only.
 
 - Ask before exceeding the project's concurrency cap, or planning work that
   touches a hard stop (park it in `deferred`).
-- Ask before a split that changes an item's scope or acceptance.
+- Ask before a split that changes an item's acceptance. With nobody to ask,
+  plan the conservative way and put the split in `needs_lead` (lead: under
+  "Variants" in the output) as a ready-made alternative.
 - The plan is a proposal. Starting agents on it needs the user's go.
 
 ## Multi-agent use
@@ -173,7 +186,8 @@ Lead renders markdown in this shape:
 Serial lane: <ids + why> · Deferred: <ids + why>
 Conflicts that shaped the plan: <a–b kind paths>
 Integration owner: <who> · Merge order: <streams>
-Unverified: <low-confidence footprints, unreachable sources>
+Unverified: <low-confidence footprints, unreachable sources, proposed branch names>
+Variants / needs the user: <alternative plans and what each needs approved>
 ```
 
 Worker returns one object valid against

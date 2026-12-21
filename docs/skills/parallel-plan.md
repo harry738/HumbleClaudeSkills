@@ -9,6 +9,7 @@
 | **Command** | `/parallel-plan`, or "what can run in parallel?" |
 | **Purpose** | Split a backlog into streams that never edit the same file, stacked where they would |
 | **Changes** | One plan file, `tasks/parallel-plan/<date>-<slug>.md` (lead only). Nothing else |
+| **Sources** | Items given, a `/prioritise` or `/build-plan` output, or the backlog |
 | **Stops when** | No items or no acceptance lines, or a hard stop is in scope (parked in deferred). Asks before exceeding the agent or CI cap; otherwise overflow waits for the next wave |
 | **Never** | Creates branches or worktrees, starts agents, or forces parallelism on items that share files |
 | **Pairs with** | `/prioritise` before it; `/delegate` and `/worktree-manager` after it; `/integration-review` checks the result |
@@ -59,6 +60,7 @@ flowchart TD
 
 ## Tips
 
+- With nobody to ask, the skill plans the conservative way and lists any split that changes acceptance as a variant for you to approve.
 - Name your shared files (registries, migrations, generated code) in `CLAUDE.md` so step 2 treats them as hot.
-- State your agent cap and CI capacity. The skill caps each wave at the smaller of the two.
+- State your agent cap and CI capacity. The skill caps each wave at the number of builders you give it, or at the smaller of the two if you give none.
 - A plan is valid for one base SHA. Re-plan the next wave after each merge.

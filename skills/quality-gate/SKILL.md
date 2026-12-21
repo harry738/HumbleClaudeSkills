@@ -34,8 +34,8 @@ the [multi-agent contract](references/multi-agent-contract.md).
   **test, typecheck and lint commands**, rules every change must meet (for
   example "every guard change needs a pass and a block test"), and who may
   **waive** a criterion. Project rules are criteria too; add them to the list.
-- Artifacts go to `tasks/quality-gate/<YYYY-MM-DD>-<target>.md` unless the
-  project keeps them elsewhere. Read earlier `/verify` reports from
+- Artifacts go to `tasks/quality-gate/<YYYY-MM-DD>-<target>.md` (lower-case the
+  target, `/` and spaces become `-`) unless the project keeps them elsewhere. Read earlier `/verify` reports from
   `tasks/verify/`. A worker writes only the path it was given.
 
 ## 1. Fix the target and the criteria
@@ -46,10 +46,13 @@ the [multi-agent contract](references/multi-agent-contract.md).
 - **Criteria**, in order of preference: the lead's or user's list; a `/specify`
   spec (`R1.1`-style ids); the issue or PR body (`gh issue view <n>`,
   `gh pr view <n> --json body`); a `/build-plan` file. Keep each criterion's id
-  and exact wording; never paraphrase a criterion into an easier one.
+  and exact wording; never paraphrase a criterion into an easier one. Record
+  its **priority** (`must`, `should`, `may`) as the source words it ("shall",
+  "should"); with no wording, `must`. A criterion with several conditions is
+  split into sub-ids (`R4.2a`, `R4.2b`), each with its own clause quoted.
 - Add the project's standing criteria from step 0 with ids `DoD-1`, `DoD-2`.
 - A criterion that cannot be checked as written ("should be fast", "clean
-  code") is graded `untestable`. Say what wording would make it testable and
+  code"), or that the spec contradicts elsewhere, is graded `untestable`. Say what wording would make it testable and
   hand that to `/specify`. Do not invent a threshold.
 
 ## 2. Collect the offered evidence
@@ -67,11 +70,14 @@ the [multi-agent contract](references/multi-agent-contract.md).
 - Gathering missing evidence is `/verify`'s job. The gate may re-run a recorded,
   read-only check command itself only to settle freshness or provenance
   (step 3); it does not design new tests.
-- **Re-run only on the gated commit.** First check `git rev-parse HEAD` equals
-  the head SHA and `git status --porcelain` is empty. If not, the result would
-  describe other code: do not run it here. Use a scratch worktree at the head
-  SHA (lead, with approval), or hand the check to `/verify`; until then the
-  item stays `insufficient`.
+- **Re-run only on the gated commit.** `git rev-parse HEAD` must equal the head
+  SHA and `git status --porcelain --untracked-files=no` must be empty
+  (untracked files the check does not read, such as reports, do not count). If
+  not, the result would describe other code. The default is a detached scratch
+  worktree at the head SHA (`git worktree add --detach <dir> <sha>`, removed
+  afterwards), made after the user's yes (an unattended lead takes it, as the
+  contract says; a worker puts it in `needs_lead`). Or hand the check to
+  `/verify`. Until it runs, the item stays `insufficient`.
 
 ## 3. Grade each criterion
 
@@ -96,10 +102,14 @@ the user gave, quoted with who and when).
 
 ## 4. Verdict
 
-- `fail`: any criterion `not_met`, or a required CI check failing at the head SHA.
-- `insufficient_evidence`: none `not_met`, at least one `insufficient` or
-  `untestable`, or a required check `pending`, `missing` or `unknown` at the head SHA.
-- `pass_with_waivers`: everything else `met`, at least one `waived`.
+- `fail`: any `must` criterion `not_met`, or a required CI check failing at the
+  head SHA.
+- `insufficient_evidence`: no `must` criterion `not_met`, and at least one
+  `insufficient` or `untestable`, a `should` or `may` criterion `not_met` that
+  the user has not yet accepted (put it in Needs you), or a required check
+  `pending`, `missing` or `unknown` at the head SHA.
+- `pass_with_waivers`: everything else `met`, at least one `waived` (the user's
+  acceptance of an unmet `should` or `may` counts as a waiver).
 - `pass`: every criterion `met`.
 - For every grade below `met`, give the cheapest next action and its owner
   skill: missing evidence `/verify`, a failing check `/ci-triage`, a code fix
@@ -113,7 +123,9 @@ the user gave, quoted with who and when).
 - Reads git, files and CI data (`gh` calls are read-only: no comments, labels,
   reviews or check re-runs are posted).
 - Re-running a recorded check runs the project's own test command locally; it
-  may build or download packages. Note each run in `evidence`.
+  may build or download packages, and may add then remove a scratch worktree
+  (with the user's yes).
+  Note each run in `evidence`.
 - Lead role writes the verdict file under `tasks/quality-gate/`. Workers write
   only an assigned path, or nothing.
 
@@ -142,7 +154,10 @@ the user gave, quoted with who and when).
   worker failed (null) counts as `insufficient`, never as `met`.
 - **Verify:** a second agent tries to *refute* every `met` grade: it re-reads
   the cited test for relevance and re-checks the SHA. A refuted grade drops to
-  `insufficient` before the lead decides.
+  `insufficient` before the lead decides. A single agent does the same re-read
+  itself before returning.
+
+The sketch assumes the Workflow script globals (`agent`, `pipeline`, `phase`, `log`, `args`).
 
 ```js
 export const meta = { name: 'quality-gate', description: 'Assess acceptance criteria and evidence', phases: [{ title: 'Grade' }, { title: 'Refute' }, { title: 'Verdict' }] }
@@ -178,8 +193,9 @@ table (id, criterion, grade, evidence with provenance and SHA, gap, next action)
   you made up.
 - **No evidence:** grade everything `insufficient`, verdict
   `insufficient_evidence`, next action `/verify`. That is a result, not a failure.
-- **`gh` absent, unauthenticated or no CI:** gate on local evidence, list
-  required checks as `unverified`, `status: partial`.
+- **`gh` absent, unauthenticated, no PR, or no CI run for the head SHA:** gate
+  on local evidence, mark required checks `missing` (or list them as
+  `unverified`), `status: partial`.
 - **Head moved mid-gate:** re-read the SHA; re-grade criteria whose paths changed
   or mark the verdict stale.
 

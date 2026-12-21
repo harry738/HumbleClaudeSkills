@@ -8,9 +8,9 @@
 | --- | --- |
 | **Command** | `/build-plan`, or "how should we implement this?" |
 | **Purpose** | Turn one specified item into small, ordered steps, each with its files, test, verify command and the acceptance criteria it proves |
-| **Changes** | One plan file, `tasks/build-plan/<date>-<item-id>.md` (lead only). Nothing else |
+| **Changes** | One plan file, `tasks/build-plan/<date>-<item-id>.md` (lead only). Commits it, on a new local branch, only if asked |
 | **Stops when** | The item has no testable acceptance criteria, or a step would cross a hard stop |
-| **Never** | Edits code, creates branches, commits, or invents acceptance criteria |
+| **Never** | Edits code, pushes, or invents acceptance criteria |
 | **Pairs with** | `/specify` before it; `/parallel-plan` for many items; `/verify` checks the same criteria after the build |
 | **Multi-agent role** | Lead or worker. One read-only worker per item, piped straight to an independent challenger |
 
@@ -56,7 +56,8 @@ flowchart TD
 - Each plan goes straight to a challenger (pipeline, no barrier): it looks for a criterion with no real check, a missing path, or a command the project cannot run.
 - Any defect sends the plan back to step 3.
 - Overlap between items is not checked here. Use `/parallel-plan` for that.
-- Only the lead writes plan files and decides to start the build.
+- Only the lead writes plan files and decides to start the build. With nobody to ask, open spec questions go in `questions`, the plan uses the spec's recommended answers, and status is `partial`.
+- A single worker given the whole job also runs the baseline.
 
 ## Tips
 

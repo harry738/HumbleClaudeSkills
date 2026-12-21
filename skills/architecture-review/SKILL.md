@@ -22,7 +22,7 @@ re-check. It does not redesign or refactor: it reports, and hands decisions,
 risks and fixes to the skills that own them. It follows the
 [multi-agent contract](references/multi-agent-contract.md).
 
-**Announce at start:** "I'm using the architecture-review skill to assess <N> decisions in <subject>."
+**Announce at start (lead only):** "I'm using the architecture-review skill to assess <N> decisions in <subject>."
 
 ## 0. Learn the conventions
 
@@ -40,9 +40,11 @@ risks and fixes to the skills that own them. It follows the
 
 - **Mode:** `proposal` (a doc, RFC, ADR draft or chat description, nothing
   built), `change` (a branch or PR: `git diff --stat <base>...<ref>`, or
-  `gh pr diff <n>`), or `as-built` (a named subsystem or path set).
+  `gh pr diff <n>`), or `as-built` (a named subsystem or path set, or an
+  accepted ADR that already has code: `ref` is the ADR, `paths` the code).
 - Record `git rev-parse HEAD` (and for a PR its head SHA,
-  `gh pr view <n> --json headRefOid --jq .headRefOid`): the review holds only there.
+  `gh pr view <n> --json headRefOid --jq .headRefOid`): the review holds only
+  there. No repository: leave `sha` null and quote the document version.
 - List the decisions under review (`AD-01`...) as one-liners ("orders are written
   through a queue, not directly"). If the user named none, extract them and show
   the list first. More than about eight: ask which matter (a worker groups them
@@ -67,8 +69,10 @@ Read the code before judging the picture of it. Use the evidence the repo gives:
 
 - Shape: `git ls-files <paths>`, manifests (`package.json`, `pyproject.toml`,
   `go.mod`, `*.csproj`), entry points, deploy and compose files.
-- Dependencies across boundaries: `git grep -n -E "^(import|from) |require\(" -- <path>`
-  and note imports that cross a boundary the project declares. A cycle between
+- Dependencies across boundaries, including lazy imports and re-exports (this
+  covers JS/TS and Python; use the language's own form elsewhere):
+  `git grep -n -E '^[[:space:]]*(import|from) |^export .* from |^} from |require\(|import\(' -- <path>`.
+  Note imports that cross a boundary the project declares. A cycle between
   modules is a finding, not a style note.
 - Call sites of the thing being changed: `git grep -n -w <identifier>`. A comment
   or doc saying "X calls Y" is a claim until the call site is found.
@@ -78,7 +82,9 @@ Read the code before judging the picture of it. Use the evidence the repo gives:
   (PowerShell: `git log --since=<date> --format= --name-only -- <path> | Where-Object { $_ } | Group-Object | Sort-Object Count -Descending | Select-Object -First 30`).
   Then, for two suspect modules, list the commits that touch either
   (`git log --since=<date> --format=%h --name-only -- <pathA> <pathB>`) and count
-  the commits whose file list includes both. That count is the coupling.
+  the commits whose file list includes both. That count is the coupling. With
+  only a few commits, or one squash that created everything, say "too little
+  history" rather than "no coupling".
 - Proposal mode: map the current code the proposal touches, so the migration
   path is judged against reality.
 
@@ -88,8 +94,11 @@ For each decision:
 
 - At least two alternatives, one of them **status quo / do nothing**. Use the
   ones the author considered; add the obvious missing one and say you added it.
-- For each driver: `helps`, `hurts`, `neutral` or `unknown`, with one line of why.
-  `unknown` is honest; a guessed `helps` is not.
+- Score the chosen option on every driver, and the strongest other option on
+  every driver where it differs: `helps`, `hurts`, `neutral` or `unknown`, with
+  one line of why. Name the option in `alternative`, spelled as in
+  `alternatives`. Score the option as designed; code that falls short of it is
+  conformance (step 6). `unknown` is honest; a guessed `helps` is not.
 - **Reversibility:** `two-way` (a PR or config flip undoes it), `one-way` (data
   model, public API, storage, vendor lock) or `unknown`, plus what moves if it
   proves wrong (`cost_of_change`).
@@ -109,15 +118,23 @@ Look for each and record what was seen, with its source:
 - Speculative generality: an abstraction, plugin layer or service split with one
   user and no driver asking for it. Simpler is a valid recommendation.
 - No way to observe, configure or test the new boundary in isolation.
+- Code that departs from the decision under review (kind `nonconformance`).
 - Security design (auth boundaries, secrets, tenancy): hand to `/security-architect-review`.
 
 Severity: `blocking` (breaks a driver or binding decision, or a one-way door
-with no rollback), `major`, `minor`, `info`.
+with no rollback), `major`, `minor`, `info`. In as-built mode, `blocking` is only
+for a break that affects something running now. For code that is switched off or
+not yet fed, use `major` and say what must be fixed before it is switched on.
 
 ## 6. Verdict and hand-offs
 
 - Per decision: `endorse`, `endorse-with-conditions` (list them), `revise`
   (say what), `reject` (say what instead), or `insufficient-evidence`.
+- **Does the code follow it?** The verdict judges the decision, not the code. In
+  as-built mode, or for a change that implements a recorded decision, also set
+  `conformance` from the step 3 call sites: `follows`, `partial`, `violates`,
+  `not-built` or `not-assessed`, with file:line in `conformance_evidence`. State
+  any gap next to the verdict, so an `endorse` never hides code that ignores it.
 - Every verdict states **what would change it**: the measurement, spike or fact
   that would flip it.
 - Hand-offs, as recommendations: decisions to record `/decision-log`; risks
@@ -140,19 +157,20 @@ with no rollback), `major`, `minor`, `info`.
 
 ## Multi-agent use
 
-- **Worker:** given a subject, drivers, the structure map and one or more decisions, do steps 4-6
-  for those decisions and return one JSON object valid against
-  `schemas/output.schema.json`, no prose. Unconfirmed drivers, spikes and the
-  report write go in `needs_lead`.
-- **Lead:** owns steps 1-3, the cross-decision pass and the report. Runs as a
-  single agent for up to about three decisions: one shared map is cheap to hold.
+- **Worker:** handed drivers, a map and named decisions, do steps 4-6 for those.
+  Handed only a subject, do steps 1-6 and the cross-decision pass. Return the
+  schema's JSON; unconfirmed drivers and spikes go in `needs_lead`.
+- **Lead:** in a fan-out, owns steps 1-3, the cross-decision pass and the report.
+  Up to about three decisions need no fan-out: one shared map is cheap to hold.
 - **Unit of fan-out:** one decision, with the shared drivers and structure map
   passed in. Pipeline: each assessment is useful as it arrives.
 - **Barrier:** the cross-decision pass needs all results, because decisions
   interact (a queue plus a sync API can contradict each other).
 - **Verify:** a second agent argues for the strongest rejected alternative of
   each `revise`, `reject` or `blocking` result and re-checks its cited evidence.
-  The lead keeps a verdict only if it survives.
+  The lead keeps a verdict only if it survives. With no second agent, do both
+  yourself, list each such verdict or finding in `unverified` as "not
+  independently challenged", and return `status: partial`.
 
 ```js
 export const meta = { name: 'architecture-review', description: 'Assess design decisions and trade-offs', phases: [{ title: 'Assess' }, { title: 'Challenge' }, { title: 'Combine' }] }
@@ -174,8 +192,8 @@ log(`${decisions.length} decisions assessed, ${review ? review.result.findings.l
 ## Output
 
 Lead role, markdown: **Subject, mode and SHA** · **Drivers** (id, kind, source,
-assumed) · **Decisions** table (id, statement, reversibility, verdict, what would
-change it) · per decision **Alternatives and trade-offs** · **Findings** (id,
+assumed) · **Decisions** table (id, statement, reversibility, verdict,
+conformance if set, what would change it) · per decision **Alternatives and trade-offs** · **Findings** (id,
 severity, kind, evidence, recommendation) · **Hand-offs** · **Unverified** ·
 **Needs you**. Worker role: the JSON in
 [schemas/output.schema.json](schemas/output.schema.json).
@@ -199,6 +217,9 @@ severity, kind, evidence, recommendation) · **Hand-offs** · **Unverified** ·
   "shared events table read by two services" revised: two owners for one table.
 - *Missing context:* "is this the right architecture?" in a repo with no docs →
   map `src/`, infer four quality attributes, mark them assumed, ask to confirm.
+- *As built:* "is the order-queue ADR sound, and does the code follow it?" →
+  `endorse`, conformance `partial`: one of three writers bypasses the queue
+  (`major`, because that writer is still switched off).
 - *Unexpected input:* a PR that only renames files → zero decisions, `status: ok`, suggest `/pr-review`.
 
 ## Notes

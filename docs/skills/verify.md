@@ -46,6 +46,8 @@ flowchart TD
 | Inconclusive | The criterion is vague, the result flaked, or the check cannot tell met from not met |
 | Not checked | It could not be run here (a manual UI check, an unreachable system). The steps are listed |
 
+A tree counts as dirty only for modified or staged tracked files. Untracked files the checks never read are listed, not counted. "Could it fail?" compares against the merge base; when the check's own test is new on the branch, its absence at base is the evidence.
+
 ## In a multi-agent run
 
 - One worker per criterion, or per group of criteria one command decides. Below about five criteria, one agent does it all.

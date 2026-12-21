@@ -25,7 +25,7 @@ It follows the [multi-agent contract](references/multi-agent-contract.md).
 
 ## 0. Learn the conventions
 
-- Read the clock (`date`, or `Get-Date` in PowerShell). The report is filed under it.
+- Read the clock (`date` / `Get-Date`); the lead's report is filed under it.
 - Read `CLAUDE.md` / `AGENTS.md` / `CONTRIBUTING` / `README` for: the **test,
   typecheck and lint commands**, **review rules** (required reviewers, commit
   prefixes, "every X needs a test"), **forbidden patterns** and **protected
@@ -36,8 +36,10 @@ It follows the [multi-agent contract](references/multi-agent-contract.md).
 ## 1. Fix the target and its SHAs
 
 - **PR:** `gh pr view <n> --json number,title,body,baseRefName,headRefName,headRefOid,files`
-  then `gh pr diff <n>`, and `git fetch origin pull/<n>/head` (GitHub) so the
-  head commit exists locally for `git grep` and `git diff`. **Branch:**
+  then `gh pr diff <n>`, and `git fetch origin <baseRefName> pull/<n>/head`
+  (GitHub) so the base and the head commit exist locally. `<head>` is
+  `headRefOid`, `<base>` is `origin/<baseRefName>`, in every command below
+  (a stale local branch gives the wrong merge base). **Branch:**
   `git fetch --all --prune`, then `git diff <base>...<ref>`. **Local:**
   `git diff HEAD` plus `git status --short` (untracked files are part of the
   change; read them whole).
@@ -46,6 +48,7 @@ It follows the [multi-agent contract](references/multi-agent-contract.md).
   against. The review holds only for those SHAs; a push after this point makes
   it stale.
 - A worker given SHAs by the lead skips the fetch and uses them as given.
+  Finding ids are `PR-001`, `PR-002`, and so on.
 - No target given: use the current branch's open PR (`gh pr view`), else the
   local diff against the default branch. Say which you picked.
 
@@ -53,19 +56,24 @@ It follows the [multi-agent contract](references/multi-agent-contract.md).
 
 - PR body, linked issue, commit subjects (`git log --oneline <base>..<head>`),
   and any spec or plan under `tasks/` (`/specify`, `/build-plan` output).
+- `gh pr list --state open --json number,title,headRefName,headRefOid`: if
+  another open PR's head is an ancestor of `<head>` (`git merge-base
+  --is-ancestor`), or a commit subject names its branch, read its title and
+  body. A duplicate or a merge condition stated there ("do not merge until...")
+  is a finding.
 - Write down in one or two lines what the change claims to do and any
   acceptance criteria. A finding is often "does not do what it says".
 - No stated intent: infer it from the diff, mark it `inferred`, review anyway.
 
 ## 3. Size the change
 
-- `git diff --stat <base>...<head>` and `git diff --numstat <base>...<head>`.
-  Compare with `git diff -w --numstat <base>...<head>` — a large gap is whitespace or line-ending churn; say
-  so and review the `-w` diff.
-- Skip generated files, lockfiles and vendored code for line review, but note
-  lockfile changes (new dependency = a finding to check).
-- Over about 400 changed lines or 15 files: group files by concern (one module
-  plus its tests) for fan-out, and recommend splitting the PR.
+- Sum the added and deleted columns of `git diff --numstat <base>...<head>` and
+  of `git diff -w --numstat <base>...<head>`. A large gap is whitespace or
+  line-ending churn; say so and review the `-w` diff.
+- Skip generated, lockfile and vendored code for line review, but a new
+  dependency in a lockfile is a finding to check.
+- Over about 400 changed lines or 15 files: group files by concern (module plus
+  tests) for fan-out; recommend splitting the PR.
 
 ## 4. Review each file group
 
@@ -111,6 +119,12 @@ it to `needs_lead` (that skill is manual-trigger only; never invoke it yourself)
   independent agent in a run) tries to **refute** it: re-read the code at the
   head SHA, look for a guard upstream, a caller that already handles it, a test
   that covers it. Keep it as `confirmed` or `plausible`; drop it if refuted.
+  Also re-read the cited line of every `nit` and `question`. Use `question`
+  only when the code cannot settle the point; if you can trace it, grade it
+  `should-fix` or `blocking` and verify it. Before claiming something is
+  missing, silent or "never" handled, search the file, its docs and its callers
+  for the counter-example (a control, a fallback, a README line) and quote
+  what you found.
   An independent verifier replies as a structured object (`$defs/refutation`
   in `schemas/output.schema.json`): `{id, verdict: confirmed|plausible|refuted,
   evidence: [file:line], reason}`. Refuted findings move to `result.refuted`.
@@ -119,17 +133,18 @@ it to `needs_lead` (that skill is manual-trigger only; never invoke it yourself)
 
 ## 7. Verdict and report
 
-- `request-changes` if any confirmed `blocking`; `comment` if only `should-fix`,
-  `question` or plausible findings; `approve` only when checks were observed
-  green or are absent by design. Rank findings most severe first. A worker that
-  reviewed one file group returns `verdict: "none"`; only the lead decides.
-- Hand-offs: acceptance against criteria is `/agent-review` or `/verify`;
-  cross-branch conflicts are `/integration-review`; design-level doubts are
-  `/architecture-review`; fixes go back via `/delegate`.
+- `request-changes` if any confirmed `blocking`; `comment` if any `should-fix`,
+  `question` or plausible finding remains; otherwise `approve` when checks are
+  green, observed or read from CI at the recorded head SHA (say which), or
+  absent by design. Nits do not prevent `approve`. Rank findings most severe
+  first. A worker given one file group returns `verdict: "none"` and
+  `checks.result: "not_run"`; a worker given the whole PR gives a real verdict.
+- Hand-offs: acceptance is `/agent-review` or `/verify`; cross-branch conflicts
+  `/integration-review`; design doubts `/architecture-review`; fixes `/delegate`.
 
 ## Side effects
 
-- `git fetch --all --prune` updates remote-tracking refs; `gh pr view/diff/checks`
+- `git fetch` updates remote-tracking refs; `gh pr view/diff/checks/list`
   read PR data. No local branch moves, nothing is posted.
 - Step 5 runs the project's test, typecheck and lint commands (may download
   packages, may need a DB). Only in a clean or assigned tree.
@@ -141,21 +156,20 @@ it to `needs_lead` (that skill is manual-trigger only; never invoke it yourself)
 
 - Posting a review, comment or approval to the PR host needs the user's explicit
   yes for that PR, with the text shown first.
-- Never push, merge, edit the PR's files, re-run CI, or change labels. A
-  suggested fix is a recommendation. Switching the user's checkout needs a yes.
+- Never push, merge, edit the PR's files, re-run CI or change labels; a fix is
+  a recommendation. Switching the user's checkout needs a yes.
 
 ## Multi-agent use
 
-- **Worker:** given a target, SHAs and (optionally) a file group, do steps 2-4
-  for that group and return one JSON object valid against
-  `schemas/output.schema.json`, no prose. Posting and report writes go to `needs_lead`.
+- **Worker:** given a file group, do steps 2-4 for it; given the whole PR, do
+  steps 1-7. Return one JSON object valid against `schemas/output.schema.json`,
+  no prose. Posting and report writes go to `needs_lead`.
 - **Lead:** owns target, SHAs, check run, verification, verdict and any post.
   Runs as a single agent below about 400 lines: one reader keeps the whole
   change in mind, which is where contract breaks are found.
 - **Unit of fan-out:** one file group (a module plus its tests). Pipeline: each
   group's findings go straight to its verifier as they arrive.
-- **Barrier:** dedupe (same root cause found by two groups), rank and verdict
-  need all verified findings.
+- **Barrier:** dedupe, rank and verdict need all verified findings.
 - **Verify:** an independent agent per `blocking`/`should-fix` finding, told to
   refute it at the head SHA, never the agent that raised it.
 
@@ -185,7 +199,8 @@ Lead role, markdown: **Target** (base and head SHA) · **Intent** (stated or
 inferred) · **Verdict** · **Findings** table (id, severity, confidence,
 file:line, scenario, fix) · **Checks** (command, exit code, or CI as reported) ·
 **Not reviewed** · **Unverified** · **Needs you**. Worker role: the JSON in
-[schemas/output.schema.json](schemas/output.schema.json).
+[schemas/output.schema.json](schemas/output.schema.json), with all of `skill,
+status, summary, result, evidence, unverified, needs_lead, artifacts` (`[]` when empty).
 
 ## Failure handling
 
@@ -194,19 +209,16 @@ file:line, scenario, fix) · **Checks** (command, exit code, or CI as reported) 
 - **`gh` absent or unauthenticated:** review from git alone
   (`git fetch origin pull/<n>/head` on GitHub), mark PR body and CI as
   `unverified`, `status: partial`.
-- **Host is not GitHub:** fetch the source branch by name (`pull/<n>/head` is a
-  GitHub ref), review from git, mark PR body and CI `unverified`, `status: partial`.
-- **Checks cannot run** (missing deps, DB, network): report `checks.result:
-  "error"` with the cause; never present it as a code failure.
-- **Head moved mid-review:** re-review the changed files or mark the review stale.
+- **Host is not GitHub:** fetch the source branch by name; otherwise as above.
+- **Checks cannot run** (missing deps, DB, network): `checks.result: "error"`
+  with the cause, never as a code failure.
+- **Head moved mid-review:** re-review the changed files or mark it stale.
 
 ## Examples
 
 - *Normal:* "/pr-review 214" → intent "retry failed uploads". Blocking: retry
   re-sends after a 409 and duplicates the upload (`upload.ts:88`). Should-fix:
   `parseSize()` duplicates `utils/bytes.ts`. Tests observed green; `request-changes`.
-- *Missing context:* "review this" on a branch with no PR → review
-  `git diff main...HEAD`, intent inferred from commits, CI `unverified`.
 - *Unexpected input:* the PR is 3,000 lines of which 2,800 are a lockfile and
   line-ending churn → review the `-w` diff of the 200 real lines, report the
   churn as a finding, recommend a split.
@@ -215,4 +227,4 @@ file:line, scenario, fix) · **Checks** (command, exit code, or CI as reported) 
 
 - **Never fabricate.** No finding without a file:line at the recorded head; no
   "tests pass" unless you saw the exit code. Fewer, defended findings beat many guesses.
-- Reviews expire when the head moves. Quote the SHA beside the verdict.
+- Quote the head SHA beside the verdict; a push makes it stale.

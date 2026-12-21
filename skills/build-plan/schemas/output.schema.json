@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/build-plan/schemas/output.schema.json",
   "title": "build-plan output",
   "type": "object",
@@ -92,6 +91,7 @@
           }
         },
         "gaps": { "type": "array", "items": { "type": "string" } },
+        "questions": { "type": "array", "items": { "type": "string" }, "description": "Open spec questions the plan assumed an answer to (the recommended one); each has a matching line in gaps." },
         "risks": { "type": "array", "items": { "type": "string" } },
         "needs_approval": {
           "type": "array",

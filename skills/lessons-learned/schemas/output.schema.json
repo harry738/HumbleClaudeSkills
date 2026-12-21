@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/lessons-learned/schemas/output.schema.json",
   "title": "lessons-learned output",
   "type": "object",
@@ -20,7 +19,8 @@
             "slice": { "type": "string", "description": "Worker role: the slice id this output covers" },
             "from": { "type": "string", "description": "Start date or base ref" },
             "to": { "type": "string", "description": "End date or head ref" },
-            "head_sha": { "type": "string" },
+            "head_sha": { "type": "string", "description": "Last commit inside the episode bounds" },
+            "repo_head_sha": { "type": "string", "description": "Current HEAD, only if it differs from head_sha" },
             "intended_outcome": { "type": ["string", "null"], "description": "Goal the episode was meant to reach, and where it was found; null if none was found" },
             "defaulted": { "type": "boolean", "description": "true if the bounds were a default, not given" },
             "sources_read": { "type": "array", "items": { "type": "string" } },
@@ -49,7 +49,7 @@
                 "type": "object",
                 "required": ["seen_before"],
                 "properties": {
-                  "seen_before": { "type": "boolean" },
+                  "seen_before": { "type": "boolean", "description": "false = not found in the store, instructions or memory searched; list an unsearched one in unverified" },
                   "existing_ref": { "type": "string", "description": "Store entry or instruction line that already holds it" },
                   "count": { "type": "integer", "minimum": 1 }
                 }

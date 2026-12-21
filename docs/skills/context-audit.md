@@ -18,13 +18,13 @@
 
 ```mermaid
 flowchart TD
-    A["0 · Clock + conventions<br/>precedence, line budget, report home"] --> B["1 · Inventory sources<br/>CLAUDE.md, AGENTS.md, skills, settings, memory"]
-    B --> C["2 · Extract claims<br/>paths, commands, settings, rules, dates"]
+    A["0 · Clock + conventions<br/>precedence, line budget, report home"] --> B["1 · Inventory sources<br/>CLAUDE.md, AGENTS.md, agents, skills, settings, memory"]
+    B --> C["2 · Extract claims<br/>paths, commands, settings, rules, coverage, dates"]
     C --> D["3 · Check against the repo<br/>git ls-files · git grep · git log"]
-    D --> E["4 · Compare across sources<br/>conflict · duplicate · superseded · oversize"]
+    D --> E["4 · Compare across sources<br/>conflict · duplicate · superseded · gap · oversize"]
     E --> F{"Conflict with no<br/>stated precedence?"}
     F -->|Yes| X(["Mark needs_ruling<br/>ask you"])
-    F -->|No| G["5 · Report<br/>file:line evidence + proposed fix"]
+    F -->|No| G["5 · Report<br/>file:line evidence + checked fix"]
     X --> G
     G --> H{"Fixes approved<br/>by id?"}
     H -->|Yes| I["6 · Apply those edits only<br/>lead, explicit paths"]
@@ -41,20 +41,22 @@ flowchart TD
 
 | Type | Means | Typical severity |
 | --- | --- | --- |
-| conflict | Two live sources say different things; an agent cannot obey both | high |
-| stale | A path, command, setting or dated rule no longer matches the repository | medium (high on a hard stop) |
+| conflict | Two live sources say different things; an agent cannot obey both | high if obeying one loosens a safety rule or breaks an everyday command, otherwise medium |
+| stale | A path, command, setting or dated rule no longer matches the repository | medium (high on the same test) |
 | superseded | An entry marked superseded or corrected is still loaded or indexed | medium |
+| gap | A list that claims to be complete but is not, or a CI check no instruction mentions | medium |
 | duplicate | The same rule in several places with drifting wording | low |
 | oversize | A file over the project's line budget | low |
 
-An old rule is not stale. Stale means it no longer matches the code, or its own stated condition has passed.
+An old rule is not stale. Stale means it no longer matches the code, or its own stated condition has passed. For a setting or limit, the audit compares the stated value with the code and looks for overrides, and it checks its own proposed wording the same way.
 
 ## In a multi-agent run
 
-- The lead inventories sources and hands one instruction file to each worker.
+- A single worker given the whole audit runs every analysis step itself.
+- In a fan-out, the lead inventories sources and hands one instruction file to each worker.
 - Workers extract and check claims for their file only and return JSON valid against [the output schema](../../skills/context-audit/schemas/output.schema.json). They never ask you, edit instructions, fetch or decide conflicts; those steps come back in `needs_lead`.
 - Per-file checks run as a pipeline. Cross-file comparison is a barrier: it needs every claim at once.
-- A second agent re-runs the evidence for each high-severity finding before the lead reports it.
+- A second agent re-runs the evidence and checks the proposed wording for each high-severity finding before the lead reports it. If a high finding goes without that check, the status is `partial`.
 - Only the lead writes the report and, after your approval, edits instruction files.
 
 ## Install

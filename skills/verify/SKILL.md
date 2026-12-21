@@ -21,16 +21,15 @@ observed. It does not judge readiness (`/quality-gate`) or review the code
 (`/pr-review`); it supplies the evidence they rely on. It follows the
 [multi-agent contract](references/multi-agent-contract.md).
 
-**Announce at start:** "I'm using the verify skill to check <N> criteria against <ref> at <short SHA>."
+**Announce at start (lead only; a worker has no one to tell):** "I'm using the verify skill to check <N> criteria against <ref> at <short SHA>."
 
 ## 0. Learn the conventions
 
 - Read the clock (`date`, or `Get-Date` in PowerShell). Every run is stamped with it.
-- Read `CLAUDE.md` / `AGENTS.md` / `README` for: the **test, typecheck, lint
-  and build commands**, how to start the app or service locally, which
-  **environment** checks may touch (never production unless the project says
-  so), test data or fixtures, and any rule about where evidence is filed.
-  Project rules win.
+- Read `CLAUDE.md` / `AGENTS.md` / `README` for the **test, typecheck, lint and
+  build commands**, how to start the app locally, which **environment** checks
+  may touch (never production unless the project says so), fixtures, and where
+  evidence is filed. Project rules win.
 - Artifacts go to `tasks/verify/<YYYY-MM-DD>-<slug>.md` unless the project keeps
   them elsewhere. A worker writes only the path it was given.
 
@@ -45,8 +44,10 @@ observed. It does not judge readiness (`/quality-gate`) or review the code
   differ, do not switch the user's checkout; verify in a scratch worktree at that
   SHA (same approval as step 5; worker role: an assigned path, else `needs_lead`),
   or return `blocked` naming the mismatch.
-- `git status --short` not empty: verify the tree as it is, but mark the target
-  `dirty: true` and say the result does not describe any commit.
+- Modified or staged tracked files: verify the tree as it is, but mark the target
+  `dirty: true` and say the result does not describe any commit. Untracked
+  files the checks never read (reports under `tasks/`, scratch scripts) leave
+  `dirty: false`; list them in `environment`.
 - If the head moves during the run, stop, re-pin, and re-run what ran before.
 
 ## 2. Collect the criteria
@@ -56,9 +57,12 @@ observed. It does not judge readiness (`/quality-gate`) or review the code
   linked issue (`gh pr view <n> --json body`, `gh issue view <n>`).
 - Number them `AC-01`, `AC-02`... and keep the source of each. Quote the
   wording; do not soften or widen it.
-- Split a criterion that states two outcomes into two. A vague one ("fast",
+- Split a criterion that states two outcomes into two, and keep the source's own
+  id (such as `REQ-4`) in `source_id`. A vague one ("fast",
   "works on mobile") stays as written with verdict `inconclusive` and a note on
   what number or behaviour would make it checkable.
+- A criterion the source itself contradicts is graded as written; put the
+  conflict in `needs_lead`.
 - No criteria anywhere: do not invent a bar. Return `blocked`, or in lead role
   ask the user, and suggest `/specify`. You may list proposed criteria, marked
   `source: "proposed"`, but they are not verified until the user accepts them.
@@ -87,7 +91,13 @@ person would take. Never mark it met.
 - Read the exit code directly, not through a pipe: bash `cmd; echo "exit=$?"`,
   PowerShell `cmd; "exit=$LASTEXITCODE"`. Keep the output lines that decide the
   verdict (counts, the assertion, the response body), not the whole log.
-- Record per run: command, working directory, exit code, observed excerpt, time.
+- Record per run: command, working directory, exit code, time, and the excerpt
+  that decides this criterion (the test name or assertion, not another
+  criterion's). `result` is the outcome against the expected result, so exit 0
+  with the wrong output is `fail`. One suite run serving many criteria is
+  recorded once in full; the others point to it with `shared_run`.
+- `checked_at` and `at` are ISO 8601 with offset (`date -Iseconds`;
+  PowerShell `Get-Date -Format o`).
 - A failure that looks environmental (port in use, DB down, missing secret):
   record the run as `error`, say why, and do not count it as `not_met`. If no
   run of that criterion succeeded, its verdict is `not_checked` with the cause.
@@ -101,10 +111,15 @@ For each criterion marked met, confirm the evidence can tell met from not met:
 
 - The assertion actually tests the criterion's outcome (not a mock returning
   the expected value, not a `skip`, not a matcher too loose to fail).
-- Where cheap and approved: run the same check at the base commit in a scratch
-  worktree (`git worktree add --detach <scratch> <base-sha>`, then
-  `git worktree remove <scratch>`). It should fail there if the criterion is new
-  behaviour. Worker role: only with an assigned scratch path, else `needs_lead`.
+- Base is `git merge-base <default-branch> <target>` (the PR's `baseRefName`, or
+  `git symbolic-ref --short refs/remotes/origin/HEAD`). If the check's own test
+  or script is new on the branch, `git ls-tree <base> <path>` printing nothing
+  is the evidence; never copy the new files into a base tree, that proves
+  nothing. Otherwise, where cheap and approved, run the check at base in a
+  scratch worktree (`git worktree add --detach <scratch> <base-sha>`, then
+  `git worktree remove <scratch>`); it should fail there if the criterion is
+  new behaviour. Worker role: only with an assigned scratch path, else
+  `needs_lead`. Record what you found in `can_fail`.
 
 ## 6. Verdicts and report
 
@@ -150,8 +165,6 @@ For each criterion marked met, confirm the evidence can tell met from not met:
 - **Unit of fan-out:** one criterion, or a group that one command decides. Read
   and inspection checks share a checkout safely; checks that build, bind ports
   or write a database each get `isolation: 'worktree'` or run one after another.
-- **Pipeline:** check then verify per criterion; no barrier until the lead
-  compiles the verdict table.
 - **Verify:** a second agent, given only each criterion's id, text, check
   (method, steps, expected) and the recorded commands, never the first verdict,
   observed excerpt or reasoning, re-runs the commands independently at the same
@@ -182,11 +195,14 @@ return verdicts
 
 ## Output
 
-Lead role, markdown: **Target** (ref, SHA, dirty, time) · **Verdicts** table
+Lead role, markdown, for the user: **Target** (ref, SHA, dirty, time) · **Verdicts** table
 (id, criterion, verdict, check, exit code, observed) · **Not met** with the
 reproduce command · **Inconclusive / not checked** with what would settle it ·
 **Environment** · **Unverified** · **Needs you**.
-Worker role: the JSON in [schemas/output.schema.json](schemas/output.schema.json).
+Worker role, or any run given the schema: the JSON in
+[schemas/output.schema.json](schemas/output.schema.json), saying the same as the
+report, with the report's path in `artifacts`. `evidence` lists the runs and reads
+behind each verdict, with `observed` as what was seen.
 
 ## Failure handling
 
@@ -196,8 +212,6 @@ Worker role: the JSON in [schemas/output.schema.json](schemas/output.schema.json
   mark behaviour criteria `not_checked`.
 - **`gh` missing or unauthenticated, CI unreachable:** verify locally, list the
   unreachable sources in `unverified`, `status: partial`.
-- **Unexpected input** (a criterion about a different repo, a target that is
-  already on the base): say so, drop or flag it, carry on with the rest.
 
 ## Examples
 
@@ -205,8 +219,6 @@ Worker role: the JSON in [schemas/output.schema.json](schemas/output.schema.json
   (`pnpm test src/auth` exit 0, the new test fails at base); AC-03 not met
   (`curl -s localhost:3000/health` lacks the `version` field); AC-04 "mobile
   layout" not checked, steps listed.
-- *Missing context:* "prove it works" on a branch with no spec or PR → no
-  criteria found; ask for them, offer three proposed ones and `/specify`.
 - *Unexpected input:* criteria list names `AC-07`, which the spec does not
   contain → list it in `unverified` as unknown (not in `criteria`), verify the
   rest, `status: partial`.
@@ -215,6 +227,4 @@ Worker role: the JSON in [schemas/output.schema.json](schemas/output.schema.json
 
 - **Never fabricate.** No exit code, count or output you did not see. A claimed
   result stays a claim (`observed: false`).
-- Evidence expires when the SHA moves or a suite reads the clock; re-run rather
-  than reuse yesterday's green.
 - Stage nothing, commit nothing, in any role.

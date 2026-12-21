@@ -54,7 +54,9 @@ flowchart TD
     class X,Y stop
 ```
 
-A verdict is valid only for the SHA it was read at. A new push makes it stale.
+A verdict is valid only for the SHA it was read at. A new push makes it stale. For a run id, the run's own head SHA is compared with its PR or branch tip, never with your local checkout.
+
+When a PR only bumps a tool or library and untouched code now fails, the class is `dependency`: base passes because it has the old version, so fix the code on base first, then rebase the bump.
 
 ## In a multi-agent run
 

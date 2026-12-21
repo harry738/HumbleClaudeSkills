@@ -21,7 +21,7 @@ turns each concrete statement into a checkable claim, and checks it against the
 repository as it is now. It reports; it does not rewrite rules on its own.
 Contract: [multi-agent contract](references/multi-agent-contract.md).
 
-**Announce at start:** "I'm using the context-audit skill to check the project's instructions for conflicts and stale rules."
+**Announce at start (lead only):** "I'm using the context-audit skill to check the project's instructions for conflicts and stale rules."
 
 ## 0. Learn the conventions
 
@@ -40,18 +40,20 @@ List everything an agent in this project would load, and record path, kind,
 line count and last change (`git log -1 --format=%cs -- <path>`):
 
 ```sh
-git ls-files -- 'CLAUDE.md' '**/CLAUDE.md' 'AGENTS.md' '**/AGENTS.md' \
-  '.claude/**' '.cursorrules' '.cursor/rules/**' '.github/copilot-instructions.md' \
-  'CONTRIBUTING.md' 'README.md'
+git ls-files -- 'CLAUDE.md' '**/CLAUDE.md' 'AGENTS.md' '**/AGENTS.md' 'GEMINI.md' \
+  'REVIEW.md' '.mcp.json' 'agents/*.md' '**/agents/*.md' '.claude/**' '.cursorrules' \
+  '.cursor/rules/**' '.github/copilot-instructions.md' 'CONTRIBUTING.md' 'README.md'
 ```
 
-Many projects git-ignore `.claude/`, so also list it on disk, not only from git
-(`ls -a .claude .claude/skills` / `Get-ChildItem -Force .claude`): untracked
-skills, `settings.local.json` and hooks still load. Also check untracked sources
-that still load: `CLAUDE.local.md`, the user's
-`~/.claude/CLAUDE.md`, and the project memory directory under
-`~/.claude/projects/<project>/memory/` if it exists. Mark these `private`. Follow
-links an instruction file says to read ("see docs/agent/x.md"), one level deep.
+Many projects git-ignore `.claude/`, so also list it on disk (`ls -a .claude
+.claude/skills` / `Get-ChildItem -Force .claude`): untracked skills,
+`settings.local.json` and hooks still load. So do `CLAUDE.local.md`, the user's
+`~/.claude/CLAUDE.md` and the project memory directory
+(`~/.claude/projects/<project>/memory/`): mark these `private`. Then
+search the files found for others they name or say to read ("see docs/agent/x.md",
+agent definitions, rule files) and add those, one level deep from any file above.
+Read instructions and agent definitions first, long linked docs last; a source
+read only in part goes in `unverified`.
 
 ## 2. Extract claims
 
@@ -61,9 +63,10 @@ Read each source and pull out statements an agent would act on, with file:line:
 | --- | --- | --- |
 | path | "settings live in `src/config.ts`" | the path exists |
 | command | "run `pnpm test:unit`" | the script/target/binary exists |
-| setting / env | "`FEATURE_X` defaults to off" | the key is defined in code or config |
+| setting / env | "`FEATURE_X` defaults to off" | the key exists in code or config with that value |
 | branch / process | "never push to `develop`" | the branch exists; matches other sources |
-| rule | "always", "never", "must", thresholds, limits | compare across sources |
+| rule | "always", "never", "must", thresholds, limits | the code enforces it as stated; matches other sources |
+| coverage | "every setting is listed in `docs/settings.md`" | the listed set equals the real set |
 | dated | "until 2026-03", "as of last sprint", "temporary" | the date or condition has passed |
 | marker | SUPERSEDED, DEPRECATED, CORRECTED, "no longer", TODO | still indexed or still loaded |
 
@@ -72,8 +75,11 @@ Skip prose that asserts nothing checkable. Never strengthen a rule when restatin
 ## 3. Check each claim against the repository
 
 - Paths: `git ls-files --error-unmatch <path>` (tracked) or `test -e` /
-  `Test-Path`. If missing, find what happened:
-  `git log --diff-filter=DR --format='%h %cs %s' -1 -- <path>`.
+  `Test-Path`; loop over long lists. If missing, find what happened:
+  `git log --diff-filter=DR --format='%h %cs %s' -1 -- <path>`. Empty output means
+  no deletion in this history: probably a wrong name, so search by file name. Not
+  findings: templates (`<date>-x.md`), files created at run time, paths outside the
+  repo (`unverified`), and lines that say the path does not exist.
 - Commands: look for the script before calling it stale — `package.json`
   `scripts`, `Makefile` targets (`grep -n '^<target>:' Makefile`),
   `pyproject.toml`, `justfile`, `scripts/`, `ops/`. For an installed binary,
@@ -81,37 +87,42 @@ Skip prose that asserts nothing checkable. Never strengthen a rule when restatin
   suite or anything with side effects to prove a command exists.
 - Settings and env vars: `git grep -n '<KEY>' -- . ':(exclude)*.md'` so the
   instruction files do not count as their own proof. A key named only in docs is
-  stale or unimplemented — say which you can prove.
+  stale or unimplemented — say which you can prove. Existence is not enough: read
+  the default in the code and compare it with the stated value.
+- Limits, and any "only", "never" or "every": start at the line that enforces the
+  value and trace each input back to every place that sets it (defaults, modes,
+  per-adapter overrides, caller arguments). One uncovered case makes the claim false.
+- Coverage: list the real set from its source (registry, seed file, directory) and
+  diff it with the listed set in both directions. Report the count missing and examples.
 - Branches: `git branch -a --list '<name>' '*/<name>'` (the second pattern
   catches `remotes/origin/<name>`; the first alone matches local branches only).
-  This reads local refs, which may lag the remote: say so in `observed`. A
-  `git fetch --prune` first is a network call — lead asks the user; a worker
-  records it in `needs_lead` instead.
-- Read each check's exit code directly (`--error-unmatch`, `test -e`), never
-  through a pipe.
-- Dated claims: compare against today's date from step 0.
+  Local refs may lag the remote: say so in `observed`. `git fetch --prune` is a
+  network call: a lead asks the user, a worker records it in `needs_lead`.
+- Read each check's exit code directly, never through a pipe.
 - Pinned docs: if a test pins an instruction file (`git grep -n 'CLAUDE.md' -- '*test*'`),
   the fix must keep it green.
 
 ## 4. Compare across sources
 
-Group claims by subject (the test command, the default branch, a threshold, a
-path). For each group:
+Group claims by subject (the test command, the default branch, a threshold):
 
 - **conflict** — two live sources say different things, and an agent cannot
   obey both. Record both locations. If the project states a precedence, say
-  which one wins; otherwise do not guess — mark `needs_ruling`.
+  which one wins; otherwise do not guess — mark `needs_ruling`. A newer dated
+  ruling quoted by one source, or what the code does, is evidence, not precedence.
 - **duplicate** — same rule in several places with drifting wording. Not wrong
   yet, but the next edit will make it a conflict. Propose one home and pointers.
 - **superseded** — an entry marked superseded or corrected that is still loaded
   or still listed in an index (for example a memory index line).
+- **gap** — a list that claims to be complete but is not, or a check CI enforces
+  that no instruction mentions (read the CI config, e.g. `.github/workflows/`).
 - **oversize** — a file over the project's line budget, or so long that rules
   sit far below where an agent stops reading closely. Propose what to move out.
 
-Severity: **high** — a conflict or stale claim on a hard stop, a safety rule, a
-protected branch, or a command agents run every session. **medium** — a stale
-path, command, setting or dated rule, or a superseded entry still loaded.
-**low** — duplication, wording, size.
+Severity, by what happens to an agent that obeys the text: **high** — it breaks or
+loosens a hard stop, safety rule or protected branch, or a command run every
+session fails. **medium** — any other conflict, gap or stale claim, or a
+superseded entry still loaded. **low** — duplication, wording, size.
 
 ## 5. Report
 
@@ -119,6 +130,7 @@ Write the report to the step-0 path (lead) or return it (worker). Each finding:
 id (`CA-001`), type, severity, exact locations, what was observed, and a
 **proposed fix** as a concrete edit ("delete line 42", "replace `pnpm test:unit`
 with `pnpm test`", "keep the rule in `CLAUDE.md`, link to it from `AGENTS.md`").
+Put the replacement text through step 3 as if it were a claim before reporting it.
 Hand off: conflicts needing a ruling → the user, then `/decision-log`; wider doc
 drift → `/documentation-sync`; a rule that keeps going stale → `/kaizen`.
 
@@ -144,21 +156,23 @@ file and getting a yes for it.
 
 ## Multi-agent use
 
-- **Worker:** runs steps 2–3 on the files it was given only; returns claims and
-  single-file findings as JSON. Never asks the user, edits instructions, fetches,
-  or decides a conflict; each such step (an approval, a `git fetch`, a ruling, an
-  edit) goes in `needs_lead` with the reason, and the worker finishes the rest.
+- **Worker given files:** runs steps 2–3 on those only; returns claims and
+  single-file findings as JSON. **Worker given the whole audit:** runs steps 0–5
+  and returns the report as JSON. Neither asks the user, edits instructions,
+  fetches, or picks a winner without a stated precedence; each such step goes in
+  `needs_lead` with the reason, and the worker finishes the rest.
 - **Lead:** owns step 1 (it may delegate the read-only listing), assigns files,
-  owns step 4 over all claims (a workflow may hand the comparison to one agent
-  that only reads and returns), writes the report, and is the only role that
-  asks the user or runs step 6.
+  owns step 4 over all claims (or hands it to one read-only agent), writes the
+  report, and is the only role that asks the user or runs step 6.
 - **Unit of fan-out:** one instruction file (or one linked doc set). Fan out only
   past about eight sources; below that, run as a single agent — the cost is in
   cross-file comparison, which cannot split.
 - **Pipeline then barrier:** per-file checks pipeline; conflict and duplicate
   detection is a barrier, because it needs every claim together.
 - **Verify:** a second agent re-runs the cited command for each high-severity
-  finding and confirms or rejects it before the lead reports it.
+  finding, checks the proposed wording too, and confirms, corrects or rejects it
+  before the lead reports it. If there are high findings and no second agent,
+  status is `partial` and `needs_lead` asks for the check.
 
 ```js
 export const meta = { name: 'context-audit', description: 'Audit project instructions for conflicts and stale claims', phases: [{ title: 'Inventory' }, { title: 'Check files' }, { title: 'Compare' }, { title: 'Verify' }] }
@@ -169,11 +183,11 @@ phase('Check files')
 const perFile = (await pipeline(inv.result.sources_scanned, (s) =>
   agent(`role: worker. /context-audit steps 2-3 on ${s.path} only. Return claims and single-file findings.`, { label: `check ${s.path}`, phase: 'Check files', schema }))).filter(Boolean)
 phase('Compare')
-const merged = await agent(`role: worker. /context-audit step 4 over these claims, no file reads beyond cited lines: ${JSON.stringify(perFile.map((r) => r.result))}`, { label: 'compare', phase: 'Compare', schema })
+const merged = await agent(`role: worker. /context-audit step 4 over these claims; read only cited lines and the CI config: ${JSON.stringify(perFile.map((r) => r.result))}`, { label: 'compare', phase: 'Compare', schema })
 phase('Verify')
 const high = merged.result.findings.filter((f) => f.severity === 'high')
 const checked = (await pipeline(high, (f) =>
-  agent(`role: worker. Independently re-check finding ${JSON.stringify(f)} by re-running its read-only evidence. Return result.findings with this finding only if confirmed, empty if not; say why in summary.`, { label: `verify ${f.id}`, phase: 'Verify', schema }))).filter(Boolean)
+  agent(`role: worker. Independently re-check finding ${JSON.stringify(f)} by re-running its read-only evidence, and check its proposed_fix wording against the code. Return result.findings with this finding only if confirmed (proposed_fix corrected if wrong), empty if not; say why in summary.`, { label: `verify ${f.id}`, phase: 'Verify', schema }))).filter(Boolean)
 const confirmed = checked.flatMap((c) => c.result.findings)
 log(`${confirmed.length}/${high.length} high findings confirmed`)
 return { merged, confirmed } // the lead writes the report; workers wrote nothing
@@ -184,8 +198,9 @@ return { merged, confirmed } // the lead writes the report; workers wrote nothin
 Lead renders markdown: a one-line verdict (`3 conflicts, 5 stale, 2 duplicates
 across 11 sources`), a sources table (path, kind, lines, last changed), findings
 grouped by severity (id, type, locations, observed, proposed fix), then
-**Needs a ruling** and **Unverified**. Worker returns one JSON object valid
-against [schemas/output.schema.json](schemas/output.schema.json), nothing else.
+**Needs a ruling** and **Unverified**. Worker returns one JSON object valid against
+[schemas/output.schema.json](schemas/output.schema.json): every claim that fails,
+conflicts or is unchecked, with `claims_complete` false if any that hold are left out.
 
 ## Failure handling
 
@@ -210,7 +225,6 @@ against [schemas/output.schema.json](schemas/output.schema.json), nothing else.
 
 - **Never fabricate.** Every finding cites a file:line and an observed result.
   If a claim could not be checked, it goes in `unverified`, not in findings.
-- A rule that is old is not stale. Stale means it no longer matches the code,
-  or its own stated condition has passed.
-- Do not soften a safety rule while "fixing" duplication. Keep the strictest
-  wording and flag the difference for the user.
+- Old is not stale. Stale means it no longer matches the code, or its own condition passed.
+- Do not soften a safety rule while "fixing" duplication: keep the strictest
+  wording. If a stated precedence picks the looser one, follow it and flag that.

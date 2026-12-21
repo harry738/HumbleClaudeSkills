@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/documentation-sync/schemas/output.schema.json",
   "title": "documentation-sync skill output",
   "type": "object",
@@ -21,7 +20,7 @@
           "properties": {
             "ref": { "type": "string", "description": "Branch or ref the docs and code were read at, e.g. the current branch or origin/main" },
             "commit": { "type": "string", "description": "SHA of ref at read time" },
-            "read_at": { "type": "string", "description": "System clock time the snapshot was taken" },
+            "read_at": { "type": "string", "description": "System clock time the snapshot was taken, as the clock command printed it" },
             "mode": { "enum": ["report", "apply"] },
             "worktree": { "type": "string", "description": "Worktree path, when the worker ran isolated" }
           }
@@ -48,10 +47,10 @@
             "required": ["id", "doc_ref", "claim", "kind", "verdict", "actual", "source", "fix"],
             "properties": {
               "id": { "type": "string", "description": "Stable id, e.g. <doc-slug>-<n>" },
-              "doc_ref": { "type": "string", "description": "Doc file:line" },
-              "claim": { "type": "string", "description": "Claim quoted exactly from the doc" },
+              "doc_ref": { "type": "string", "description": "Doc file:line; for undocumented, the line where the item belongs" },
+              "claim": { "type": "string", "description": "Claim quoted exactly from the doc; for undocumented, the item the doc omits" },
               "kind": { "enum": ["command", "path", "link", "anchor", "env", "setting", "version", "count", "status", "example", "other"] },
-              "verdict": { "enum": ["current", "stale", "broken", "unverifiable", "skipped"] },
+              "verdict": { "enum": ["current", "stale", "broken", "undocumented", "unverifiable", "skipped"] },
               "actual": { "type": "string", "description": "What the repository actually says or contains; empty when current" },
               "source": { "type": "string", "description": "The authority read: file:line, command run, or URL" },
               "fix": {
@@ -60,13 +59,13 @@
                 "required": ["action"],
                 "properties": {
                   "action": { "enum": ["none", "edit_doc", "regenerate", "owner_decides", "drift_check", "decision_log"], "description": "decision_log: an approved /drift-check spec fix whose spec is an ADR; /decision-log writes a superseding record instead of an edit" },
-                  "replacement": { "type": "string", "description": "Exact new text for edit_doc" },
+                  "replacement": { "type": "string", "description": "Exact new text for edit_doc, or the options when the right place is unknown" },
                   "command": { "type": "string", "description": "Regenerate command" },
                   "reason": { "type": "string" }
                 }
               },
               "applied": { "type": "boolean", "description": "True only when the edit was written and re-checked" },
-              "verified": { "type": "boolean", "description": "True once an independent verify pass reproduced the verdict" }
+              "verified": { "type": "boolean", "description": "True once an independent verify pass reproduced the verdict, false if it did not; absent means no verify pass ran" }
             }
           }
         },
@@ -90,13 +89,14 @@
         "counts": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["docs", "claims", "current", "stale", "broken", "unverifiable", "skipped", "applied"],
+          "required": ["docs", "claims", "current", "stale", "broken", "undocumented", "unverifiable", "skipped", "applied"],
           "properties": {
             "docs": { "type": "integer", "minimum": 0 },
-            "claims": { "type": "integer", "minimum": 0 },
+            "claims": { "type": "integer", "minimum": 0, "description": "Doc claims checked; undocumented items are counted apart" },
             "current": { "type": "integer", "minimum": 0 },
             "stale": { "type": "integer", "minimum": 0 },
             "broken": { "type": "integer", "minimum": 0 },
+            "undocumented": { "type": "integer", "minimum": 0 },
             "unverifiable": { "type": "integer", "minimum": 0 },
             "skipped": { "type": "integer", "minimum": 0 },
             "applied": { "type": "integer", "minimum": 0 }

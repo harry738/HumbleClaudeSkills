@@ -21,7 +21,7 @@ flowchart TD
     A["0 · Clock + conventions<br/>spec location, owner, test command"] --> B{"One spec named?"}
     B -->|No| X(["Blocked: list candidates, ask"])
     B -->|Yes| C["1 · Fix the snapshot<br/>spec + code at origin/main, record SHA"]
-    C --> D["2 · Extract clauses<br/>behaviour · interface · default · constraint · error"]
+    C --> D["2 · Extract clauses<br/>behaviour · interface · default · constraint · error · process"]
     D --> E["3 · Locate the code per clause<br/>git grep · caller · test and its mocks"]
     E --> F["4 · Classify<br/>match · divergent · missing · partial"]
     F --> G["Undocumented behaviour<br/>in the modules the spec covers"]
@@ -39,20 +39,20 @@ flowchart TD
 
 | Verdict | Means |
 | --- | --- |
-| Match | The code does what the clause says, wired and tested |
-| Divergent | The code does something different: another value, field, order or error |
+| Match | The code does what the clause says, wired and tested. For limits it follows the value through every override and clamp to the effective figure |
+| Divergent | The code does something different: another value, field, order or error, or the spec says "only/never/every" and one counterexample exists |
 | Missing | No implementation for the clause |
-| Partial | Some cases only, or behind a switch that is off |
+| Partial | Some cases only, behind a switch that is off, or right by default but replaced by an override |
 | Untestable | The clause is too vague to check |
-| Unverifiable | A source it needed, such as live config, was out of reach |
+| Unverifiable | A source it could not reach, such as live config. Code it can read is always read first |
 
 ## In a multi-agent run
 
 - The lead reads the spec and the code once at a fixed SHA and gives each
   worker one section (10-25 clauses), that SHA and the module paths.
 - Each section moves through check, then verify, as soon as it is ready. The
-  verifier re-reads every cited `file:line` behind a `divergent` or `missing`
-  verdict and downgrades anything it cannot reproduce.
+  verifier re-checks the evidence behind every `divergent`, `missing` or
+  `partial` verdict and corrects any it cannot reproduce.
 - Undocumented behaviour is found once, after all sections are merged (by the
   lead or one merge-step agent), because that needs every clause. Workers
   never fetch; they all read the one SHA the lead recorded. Only the lead can

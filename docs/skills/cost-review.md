@@ -18,7 +18,7 @@
 
 ```mermaid
 flowchart TD
-    A["0 · Clock + conventions<br/>budgets, currency, spend records, billing owner"] --> B["1 · Inventory sources<br/>project records · exports · CI · cloud"]
+    A["0 · Clock + conventions<br/>budgets, currency, spend records, billing owner"] --> B["1 · Inventory sources<br/>project records · figures quoted in docs · exports · CI · cloud"]
     B --> C{"Any data reachable?"}
     C -->|No| X(["Blocked: ask which export or table to use"])
     C -->|Yes| D{"Source needs a billing API call?"}
@@ -44,12 +44,14 @@ flowchart TD
 | Overlap and double counting | The same spend in two sources is counted once, using the provider figure. A higher provider figure means untracked spend; a source that sums the same spend twice is double counting |
 | Budgets | Spent, percent used, and a month-end projection labelled as a projection, with its formula |
 | Spikes | Jumps above 50% (or your threshold) against the previous period |
+| Budget conflicts | Caps that disagree between documents are all listed with `file:line`; code defaults and the env example outrank prose |
 | Idle resources | Spend with no recent use, such as a runner with zero jobs |
 | Coverage gaps | Sources that cover only part of the period. Gaps are reported, never scaled up |
 
 ## In a multi-agent run
 
-- One worker per data source (provider export, spend table, CI host, cloud
+- A single worker holding every source fills totals, budgets and anomalies too.
+  Otherwise one worker per data source (provider export, spend table, CI host, cloud
   account) collects and normalises line items.
 - A second worker re-runs each query or re-sums each export as results arrive
   (pipeline). Reconciliation waits for every source (barrier), because double
@@ -62,6 +64,7 @@ flowchart TD
 
 ## Tips
 
+- Figures quoted in committed logs and plans count as `low`-confidence sources when the ledger is a database the run cannot query.
 - State budgets and the reporting currency in `CLAUDE.md`. Step 0 reads them.
 - Drop provider billing exports in a known folder and name it. Invoices beat
   derived estimates every time.

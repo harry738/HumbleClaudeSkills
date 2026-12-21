@@ -31,9 +31,11 @@ behalf.
   ticket id or a falsifiable thesis, and where decisions are recorded.
 - Find where specs already live: `git ls-files -- '*.md' | grep -iE 'spec|rfc|adr|prd'`
   (PowerShell: `git ls-files -- '*.md' | Select-String -Pattern 'spec|rfc|adr|prd'`).
-  Limiting to markdown keeps `*.spec.ts` test files out of the list.
-  A project location and template override the defaults below.
-- Default path: `tasks/specify/<YYYY-MM-DD>-<slug>.md`.
+  Limiting to markdown keeps `*.spec.ts` test files out of the list. A file
+  whose name merely contains "spec" is not a spec home; only a directory that
+  holds specs, or a template, overrides the default.
+- Default path: `tasks/specify/<YYYY-MM-DD>-<slug>.md`. Create the directory
+  (`mkdir -p`) before writing.
 
 ## 1. Gather the source, verbatim
 
@@ -51,7 +53,9 @@ behalf.
   `git grep -n "<symbol or route>"`, the relevant tests, the current config
   defaults. Note `file:line` for each fact.
 - Record which requirements are already met (cite the test) so the spec only
-  asks for the change, and `/build-plan` does not rebuild what exists.
+  asks for the change, and `/build-plan` does not rebuild what exists. Checked
+  and not met: `already_met: "none: <where you looked>"`; null only if you did
+  not check.
 
 ## 3. Bound the scope
 
@@ -79,7 +83,11 @@ behalf.
   Then form, plus **check** (the test name to write, a command, or an
   inspection) and **expected** result (`exit 0`, `HTTP 429`, `row count 0`).
 - Use the project's real test command from step 0. Not knowing it is a gap:
-  write `check: unknown — test command not found` rather than guessing `npm test`.
+  write `verification: unknown`, `check: unknown - test command not found`
+  rather than guessing `npm test`.
+  If it exists but does not cover the path, or is unsafe here (needs a
+  database, a network), name the closest safe command, record it as an
+  assumption and add a line to `unverified`.
 - Mark how it is verified: `automated-test`, `command`, `manual-inspection`.
   A requirement whose only check is manual says why automation is not possible.
 - A requirement with no possible check is not a requirement yet: move it to
@@ -95,6 +103,9 @@ behalf.
   five at a time.
 - A requirement that would cross a hard stop is not specified as buildable; it
   becomes a question for the user.
+- Nobody to ask (unattended lead, or a worker): write each requirement on the
+  recommended answer, label it an assumption, and list the question in
+  `needs_lead`.
 
 ## 7. Write the spec, then cold-read it
 
@@ -102,12 +113,18 @@ Headings in this order (unless the project has a template): `Summary · Sources 
 Current behaviour · Scope (in / out) · Requirements (with criteria) · Non-functional ·
 Assumptions · Conflicts · Open questions · Traceability (R → source → check)`.
 
-Cold-read as a test author: every criterion has an observable result; no "as
-discussed", "etc.", "appropriately", "should work"; every path cited as existing
-is tracked (`git ls-files --error-unmatch <path>`, exit 0); paths the build will
-create are labelled "new". Lead role: save the file and show the summary.
-Worker role: write only the path you were given, or, with no path, write nothing
-and return the spec inline (`spec_path: null`).
+Cold-read as a test author, sentence by sentence: every criterion has an
+observable result; no "as discussed", "etc.", "appropriately", "should work"; no
+garbled or half-edited sentence; every path cited as existing is tracked
+(`git ls-files --error-unmatch <path>`, exit 0); paths the build will create
+are labelled "new". Then compare every requirement with every other one and
+with the recommended answer of each question that blocks it. A mismatch (one
+says fail, the other says pass; a summary line no requirement defines) is a
+conflict: list it, do not leave both.
+Lead role: save the file and show the summary. Worker role: write only the path
+you were given, or, with no path, write nothing and return the spec inline
+(`spec_path: null`). When a file was saved, build the JSON from it, never from
+memory, so the two cannot differ.
 
 ## Side effects
 
@@ -123,7 +140,9 @@ and return the spec inline (`spec_path: null`).
 - Overwriting an existing spec someone else wrote: show the diff and ask; prefer
   a new revision file or an appended section.
 - Choosing an answer to an open question is the user's call. The spec may adopt
-  the recommended answer only when the user says so, and records that they did.
+  the recommended answer when the user says so, and records that they did. With
+  nobody to ask, it adopts it as an assumption (step 6) and the user can still
+  overturn it.
 
 ## Multi-agent use
 
@@ -167,8 +186,11 @@ return { parts: ok, merged }
 Lead role, for the user: the spec path, then counts (`requirements · criteria ·
 automated / manual / unknown checks`), **Conflicts**, **Open questions** (each
 with its recommended answer), **Assumptions** to veto, and **Next** (usually
-`/build-plan`, or `/delegate` for small work). Worker role: one JSON object
-valid against [schemas/output.schema.json](schemas/output.schema.json).
+`/build-plan`, or `/delegate` for small work). Worker role, or a lead that is
+given the schema: one JSON object valid against
+[schemas/output.schema.json](schemas/output.schema.json), with `spec_path` set
+when a file was written. A complete spec whose open questions are still
+unanswered is `partial`, not `ok`.
 
 ## Failure handling
 

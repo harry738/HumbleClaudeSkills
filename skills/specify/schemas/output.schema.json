@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Specify output",
   "description": "Output contract for the specify skill: a testable specification inside the shared multi-agent envelope (docs/multi-agent-contract.md section 2).",
   "type": "object",
@@ -17,6 +16,11 @@
         "title": { "type": "string", "minLength": 1 },
         "section": { "type": ["string", "null"], "description": "Section id when this is one part of a fanned-out spec; null for a whole spec." },
         "spec_path": { "type": ["string", "null"], "description": "Where the spec was written; null if returned inline only." },
+        "current_behaviour": {
+          "type": "array",
+          "description": "Facts about what the code does now (step 2), each with file:line.",
+          "items": { "type": "object", "required": ["fact", "ref"], "additionalProperties": false, "properties": { "fact": { "type": "string" }, "ref": { "type": "string" } } }
+        },
         "sources": {
           "type": "array",
           "items": {
@@ -51,7 +55,7 @@
               "type": { "enum": ["functional", "non-functional", "constraint"] },
               "strength": { "enum": ["must", "should", "may"] },
               "source": { "type": "string", "description": "Source id plus the quoted sentence, or 'assumption'." },
-              "already_met": { "type": ["string", "null"], "description": "Test or file:line showing current code already satisfies it; null if not." },
+              "already_met": { "type": ["string", "null"], "description": "Test or file:line showing current code already satisfies it; 'none: <where you looked>' if checked and not met; null if not checked." },
               "acceptance": {
                 "type": "array",
                 "minItems": 1,

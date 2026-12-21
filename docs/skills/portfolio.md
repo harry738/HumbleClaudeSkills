@@ -46,11 +46,18 @@ flowchart TD
 | Health | When |
 | --- | --- |
 | Red | Default-branch CI failing, or a stated blocker with no owner |
-| Amber | Failing PR checks, uncommitted work on the default branch, unpushed commits, or nothing new in 7+ days |
+| Amber | Failing PR checks, uncommitted work on the default branch, unpushed commits, nothing new in 7+ days, or no CI result for the default branch |
 | Green | None of the above, with local and remote state both read |
 | Unknown | Not enough could be read to decide |
 
 A project whose remote state was not checked is never green.
+
+Default-branch CI is read from push-triggered runs only, so bot and scheduled
+runs do not turn a project red; the newest run of each workflow counts, worst
+wins. The default branch comes from GitHub when it disagrees with a stale local
+`origin/HEAD`. "Failing" means a `FAILURE`, `ERROR` or `TIMED_OUT` check;
+cancelled and skipped checks do not count. A worklog outside the repo is not
+read and is listed as unverified.
 
 ## The registry
 

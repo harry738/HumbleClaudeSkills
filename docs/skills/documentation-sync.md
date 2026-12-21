@@ -23,7 +23,8 @@ flowchart TD
     B -->|Yes| C["1 · Fix the snapshot<br/>branch + SHA, classify each file"]
     C --> D["2 · Extract claims<br/>command · path · link · env · setting · count · status"]
     D --> E["3 · Check against the authority<br/>manifest · git ls-files · git grep · registry"]
-    E --> F{"Doc wrong, or code?"}
+    E --> E2["Reverse check<br/>items in the code the doc omits"]
+    E2 --> F{"Doc wrong, or code?"}
     F -->|Code may be wrong| Y(["Hand to /drift-check"])
     F -->|Doc stale| G["4 · Propose exact edits<br/>worst first"]
     G --> H{"Approved?"}
@@ -34,7 +35,7 @@ flowchart TD
     classDef know fill:#dcfce7,stroke:#16a34a,color:#14532d
     classDef gate fill:#f1f5f9,stroke:#64748b,color:#334155
     classDef stop fill:#fde8e8,stroke:#dc2626,color:#7f1d1d
-    class A,C,D,E,G,I,J,R know
+    class A,C,D,E,E2,G,I,J,R know
     class B,F,H gate
     class X,Y stop
 ```
@@ -46,7 +47,8 @@ flowchart TD
 | Current | The claim matches the repository |
 | Stale | It was true once; the repository has moved on |
 | Broken | A dead link, missing path or missing anchor |
-| Unverifiable | The source it needed, such as live config or an external URL, was out of reach |
+| Undocumented | The code has it (a setting, an env var) and the doc omits it |
+| Unverifiable | The source it needed, such as live config or an external URL, was out of reach. A source that was reachable but not opened is not this; it is opened, or listed as unchecked |
 | Skipped | A historical record (changelog entry, ADR, journal); never rewritten |
 
 ## In a multi-agent run
@@ -54,8 +56,8 @@ flowchart TD
 - The lead fixes the scope and a SHA, then gives each worker one doc file and
   a mode: `report` (read-only, shared checkout) or `apply` (own worktree).
 - Each file moves through check, verify, then apply as soon as it is ready. The
-  verifier re-runs the authority check for every `stale` and `broken` verdict
-  and downgrades anything it cannot reproduce, so it is never edited.
+  verifier re-runs the authority check for every `stale`, `broken` and
+  `undocumented` verdict and corrects any it cannot reproduce. Those are not edited.
 - Apply workers edit only their own file and may commit on their own branch.
   The lead merges the branches one at a time, then fixes anchor links that
   cross files.

@@ -41,23 +41,36 @@ worktrees or send messages.
   `/parallel-plan` instead of guessing the split.
 - Write the goal as one sentence starting with a verb, plus why it matters in
   one more.
+- No packet for a plan's serial lane (the integration owner runs it) or for a
+  variant the plan says needs approval. List them in `needs_lead` (lead: Gaps).
 
 ## 2. Pin the base
 
 - `git rev-parse --abbrev-ref HEAD` and `git rev-parse HEAD`: the packet names
   the branch and the full commit the recipient must start from.
+- If a `/parallel-plan` names a base other than HEAD, pin the plan's base. Pin
+  HEAD instead only when the work needs a commit made after that base and
+  `git merge-base --is-ancestor <plan-base> HEAD` exits 0; list the extra commits
+  (`git log --oneline <plan-base>..HEAD`) in the packet. If the work needs
+  commits from both and neither contains the other, write no packet: return
+  `blocked` with a gap.
 - `git status --short`: a worktree is cut from a commit, so uncommitted changes
   are **invisible** to the recipient. If the work depends on them, say so and ask
   the lead to commit first (a `needs_lead` item in worker role). Never paste a
-  dirty diff into the packet as a substitute.
+  dirty diff into the packet as a substitute. `base.dirty` is true only when the
+  work depends on such changes; unrelated untracked files do not count.
 
 ## 3. Fix the scope by evidence, not memory
 
-- Find the real files: `git ls-files <path>`, `git grep -n "<symbol>"`. Every
+- Find the real files at the base, not in your working tree:
+  `git ls-tree -r --name-only <base> -- <path>` (no output = not there),
+  `git grep -n "<symbol>" <base>`. Every
   path in the packet must exist at the base commit, or be listed as **create**.
-- Four lists: **edit** (may change), **create** (new files, exact paths),
-  **read** (context it should open), **off-limits** (shared registers, lockfiles,
-  generated files, other packets' files, anything a hard stop covers).
+- Four lists: **edit** (may change; empty is fine for purely additive work),
+  **create** (new files, exact paths), **read** (context it should open),
+  **off-limits** (shared registers, lockfiles, generated files, other packets'
+  files, anything a hard stop covers). The recipient's return file is in none of
+  them; the scope check ignores it.
 - Keep **edit + create** as small as the outcome allows. A packet whose edit list
   is "the `src/` folder" is not scoped; narrow it or split it.
 - Name the isolation: `worktree` (edits code alongside other agents),
@@ -69,13 +82,13 @@ worktrees or send messages.
   the **expected** result: `pnpm test src/auth` → exit 0; `git diff --name-only
   <base>` plus `git ls-files --others --exclude-standard` (new files are
   untracked until committed, so `git diff` alone misses them) → only files from
-  the edit/create lists; `grep -c "TODO(auth)" src/auth/login.ts` → prints 0
+  the edit/create lists and the return file; `grep -c "TODO(auth)" src/auth/login.ts` → prints 0
   (and exits 1, which is the pass here).
 - Use the project's own test command from step 0. Not knowing it is a gap: write
   "test command unknown — recipient must report how it verified" rather than
   inventing `npm test`.
 - Include at least one check that the scope held (diff against the base touches
-  nothing outside edit + create).
+  nothing outside edit + create, apart from the return file).
 
 ## 5. Give context as pointers
 
@@ -83,8 +96,11 @@ worktrees or send messages.
   why they matter. Quote only the few lines that are load-bearing.
 - State the binding rules from the project instructions verbatim when they apply
   (a hard stop, a never-commit value, a commit prefix). Paraphrased rules drift.
-- Never include credentials, tokens, private logs or client data. If the work
-  needs a secret, the packet says where the recipient's environment provides it.
+  If no convention covers this kind of change, say so in the packet, ask for a
+  plain imperative subject, and add it to `gaps`.
+- Never include credentials, tokens, private logs or client data; write
+  `[redacted]` in any field. If the work needs a secret, the packet says where
+  the recipient's environment provides it.
 
 ## 6. Set constraints and stop conditions
 
@@ -95,8 +111,14 @@ worktrees or send messages.
 - Budget: say roughly how big the change should be ("one module, under ~200
   changed lines"). Overshooting is a signal to stop and report, not to push on.
 - Return contract: the schema the recipient's skill ships (for example
-  `skills/verify/schemas/output.schema.json`) or the contract envelope, and the
-  one output path it may write.
+  `skills/verify/schemas/output.schema.json`) or, when none fits, the envelope in
+  contract §2 (`return.schema: "envelope"`). The recipient may not have this
+  contract or that skill, so the packet's Return section lists the required
+  fields: for the envelope `skill`, `status` (`ok | partial | blocked | failed`),
+  `summary`, `result`, `evidence`, `unverified`, `needs_lead`, `artifacts`.
+- Return file: one path, `tasks/delegate/results/<date>-<id>.json` by default, in
+  the recipient's own checkout, never committed. The recipient also gives the
+  same JSON as its final answer, so the lead need not open its worktree.
 
 ## 7. Write the packet, then cold-read it
 
@@ -105,7 +127,9 @@ Template (headings in this order):
 Acceptance · Constraints · Stop conditions · Return · Depends on`.
 
 Cold-read before saving: read it as a stranger. Remove "as discussed", "the bug",
-"same as before"; define every term; check every path with `git ls-files`.
+"same as before"; define every term; check every path with step 3's
+`git ls-tree`.
+Recount any number in your summary from the rows it describes.
 Lead role: save to the packet path. Worker role: write only the path you were
 given, or return the packet in the output object.
 
@@ -132,14 +156,15 @@ given, or return the packet in the output object.
 Follows [the multi-agent contract](references/multi-agent-contract.md).
 
 - **Worker:** drafts packets for the items it was given, read-only except its
-  output path. Overlaps it notices go in `result.overlaps`; anything needing a
-  commit or approval goes in `needs_lead`. It never dispatches a packet.
+  output path. Given a whole plan with no stream named, it writes every packet
+  itself. Overlaps it notices go in `result.overlaps`; anything needing a commit
+  or approval goes in `needs_lead`. It never dispatches a packet.
 - **Lead:** owns the packet files, resolves overlaps, and decides dispatch.
 - **Unit of fan-out:** one work item (one `/parallel-plan` stream) per worker.
   Single items run as a single agent; fan out only at three or more.
 - **Pipeline, then one barrier:** each packet goes draft → verify as it arrives.
   The cross-packet overlap check needs every packet, so it waits at a barrier.
-- **Verify step:** a second agent re-runs `git ls-files` on every path, runs or
+- **Verify step:** a second agent re-runs `git ls-tree` on every path, runs or
   dry-reads each acceptance command, and cold-reads for undefined terms. Edit
   sets that intersect across packets are stacked, never dispatched in parallel.
 
@@ -165,8 +190,11 @@ return { packets, clashes }
 Lead role, for the user: one line per packet (`id · goal · isolation · edit
 count · packet path`), then **Overlaps** (files claimed twice and the proposed
 order), **Gaps** (unknown test command, dirty base, missing issue text) and
-**Next** (usually `/worktree-manager`, then dispatch). Worker role: the final
-answer is exactly one JSON object valid against
+**Next** (usually `/worktree-manager`, then dispatch). Packet files are
+untracked, so a worktree cannot read them: Next says to paste the packet text
+into the recipient's prompt. (Committing it does not help a worktree cut from the
+pinned base, which is older than that commit.) Worker role: the final answer is
+exactly one JSON object valid against
 [schemas/output.schema.json](schemas/output.schema.json), with no prose around it.
 
 ## Failure handling

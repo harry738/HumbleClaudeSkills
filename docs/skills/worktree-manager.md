@@ -22,7 +22,7 @@ flowchart TD
     B --> C["2 · Classify<br/>main · dirty · unpushed · active · merged · stale · prunable · locked · detached"]
     C --> D{"Request?"}
     D -->|Inventory| R["5 · Report"]
-    D -->|Create| E["3 · Plan create<br/>free branch, ignored path, origin/base"]
+    D -->|Create| E["3 · Plan create<br/>free branch, ignored path, pinned commit or origin/base"]
     D -->|Clean up| F["4 · Propose merged + prunable<br/>exact commands, ignored files listed"]
     E --> G{"Approved?"}
     F --> G
@@ -51,6 +51,16 @@ flowchart TD
 | `MERGED` but the local tip differs | No: commits added after the merge would be lost |
 | `git branch --merged` alone | No: squash merges defeat it |
 | No `gh`, no ancestry | No: status is unknown, the worktree is kept |
+
+## Which base a new worktree uses
+
+The commit the task or packet pins, when there is one (it may sit on an unmerged
+branch, so it is checked with `rev-parse` and never swapped for `origin/<base>`).
+Otherwise `origin/<base>` after a fetch. The base used goes in the register and
+in `base_commit` of the output.
+
+A task message that says the creation is approved counts as approval for it; one
+that only asks for worktrees does not. Removals always need your yes.
 
 ## In a multi-agent run
 

@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/checkpoint/schemas/output.schema.json",
   "title": "Checkpoint output",
   "type": "object",
@@ -30,8 +29,8 @@
         "context_gaps"
       ],
       "properties": {
-        "checkpoint_path": { "type": ["string", "null"], "description": "File written, or null when the worker returned JSON only" },
-        "captured_at": { "type": "string", "description": "System clock reading, with timezone" },
+        "checkpoint_path": { "type": ["string", "null"], "description": "File written, relative to repo_root (absolute when repo_root is null), or null when no file was written" },
+        "captured_at": { "type": "string", "description": "System clock reading with numeric UTC offset, e.g. 2026-01-05 09:30 +0000" },
         "task_id": { "type": "string", "description": "Project task id, or the slug used in the file name" },
         "goal": { "type": "string" },
         "acceptance": { "type": ["string", "null"] },
@@ -42,6 +41,7 @@
         "pr": { "type": ["string", "null"], "description": "PR URL, or null if none or gh unavailable" },
         "dirty_files": {
           "type": "array",
+          "description": "Files git reports as changed, read before the checkpoint was written; never the checkpoint file itself",
           "items": {
             "type": "object",
             "additionalProperties": false,

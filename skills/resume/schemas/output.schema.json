@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/resume/schemas/output.schema.json",
   "title": "resume output",
   "type": "object",
@@ -22,7 +21,7 @@
           "properties": {
             "kind": { "type": "string", "enum": ["checkpoint", "handover", "worklog", "git", "pull_request", "user", "none"] },
             "path": { "type": ["string", "null"], "description": "File path, ref, or PR URL the context was read from" },
-            "written_at": { "type": ["string", "null"], "description": "ISO 8601 time the context was written, if known" },
+            "written_at": { "type": ["string", "null"], "description": "ISO 8601 time the context was written; if it gives no usable zone, copy its text as written and do not guess one" },
             "competing": { "type": "array", "items": { "type": "string" }, "description": "Other contexts found for the same task and not used" }
           }
         },

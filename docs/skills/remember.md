@@ -63,3 +63,5 @@ flowchart TD
 
 - Name your knowledge store, its format and any dual-write rule in `CLAUDE.md`; step 0 reads them.
 - Store the command that prints a number, never the number itself.
+- A secret you ask it to remember is refused and reported by label only; its value appears nowhere in the output.
+- A store named in your request wins for the write; dual-write stores the project names are still reported.

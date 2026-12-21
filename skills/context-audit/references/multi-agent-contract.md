@@ -32,13 +32,29 @@ When a worker reaches a step that needs the lead (an approval, a shared write, a
 push), it **does not do it**. It records the step in `needs_lead` in its output
 and finishes the rest.
 
+**A worker given the whole job.** The split into lead and worker steps describes
+a fan-out. A single worker handed the whole task, with no slice named, does every
+analysis step itself and fills every field, including totals and rankings. Only
+the lead-only *actions* (asking, shared writes, refs, pushes) stay in `needs_lead`.
+
+**A lead with nobody to ask** (an unattended run) takes the recommended option
+when it is local and reversible, says so, and carries on. Anything else goes in
+`needs_lead`, which for a lead means "needs the user". It never treats silence as
+approval, and a skill's own stricter approval boundary still wins. A detached
+scratch worktree made and removed for a read-only check counts as local and
+reversible.
+
+Lines a skill tells you to announce are for the lead. A worker returns JSON only.
+
 ## 2. Output contract
 
-Every skill ships `schemas/output.schema.json` (JSON Schema 2020-12) beside its
-SKILL.md. In worker role the skill's final answer **is** one JSON object that
+Every skill ships `schemas/output.schema.json` beside its SKILL.md. The schema has
+no `$schema` line: the Workflow tool rejects the 2020-12 one, and with it every
+`agent()` call that uses the schema. In worker role the skill's final answer **is** one JSON object that
 validates against that schema, with no prose around it, so a workflow can pass
 the schema straight to `agent(prompt, {schema})`. In lead role the skill renders
-the same content as readable markdown for the user.
+the same content as readable markdown for the user. A lead that is given the
+schema returns the JSON too; the file and the JSON must say the same thing.
 
 All schemas share this envelope; skills add their own fields under `result`:
 
@@ -55,7 +71,10 @@ All schemas share this envelope; skills add their own fields under `result`:
 }
 ```
 
-- `status: partial` means some sources were unreachable; list them in `unverified`.
+- `ok` means every required step was done. `partial` means the result is usable
+  but something is missing: a source was unreachable, a required step (a mirror
+  write, an independent check) was not done, or it rests on an unanswered
+  question. List what in `unverified` or `needs_lead`.
 - `blocked` means a hard stop or missing input stopped the work; say which.
 - `failed` means the skill could not do its core job at all (every source
   unreachable, the checks could not run). Prefer `partial` when anything useful
@@ -64,6 +83,15 @@ All schemas share this envelope; skills add their own fields under `result`:
   `args` (for example `args.schema`) and the sketch uses it as `{ schema }`.
 - Never report a test result, push, or file write in `evidence` that was not
   actually observed.
+- **Check before returning.** Recount every number in the summary from the rows it
+  describes. Re-open every `file:line` you cite and read the line number from the
+  file. Make sure "none found" names where you looked. When a claim says "only",
+  "never", "all" or "missing", look for the counter-example first. A list as long
+  as its `--limit` was cut off: raise the limit or narrow the query.
+- If no JSON Schema validator is at hand, check required keys, enums and patterns
+  by hand. A failed or skipped validator is not a reason for `partial`.
+- A secret never appears in any field, including search patterns, quoted requests
+  and commands. Write `[redacted]`.
 
 ## 3. Files and state
 
@@ -75,6 +103,14 @@ All schemas share this envelope; skills add their own fields under `result`:
 - Shared, append-only stores (decision log, risk register, lessons, worklog) are
   **lead-only writes**. Workers return the rows; the lead appends them, re-reading
   the file right before writing.
+- Write files as UTF-8.
+- An uncommitted artifact is invisible in another worktree. Commit it on the
+  branch the worktree is cut from (and move any pinned base commit to include
+  it), or put its content in the prompt.
+- **Clean tree** means no modified tracked files, and no untracked files that the
+  check could read. Untracked reports under `tasks/` do not make a tree dirty.
+- Write timestamps as ISO 8601 with a numeric offset. Give `git log --since` and
+  `--until` a time as well as a date; a bare date uses the current time of day.
 - Read the clock from the system (`date` / `Get-Date`); never trust your own sense
   of the date.
 
@@ -94,6 +130,9 @@ Review's `schemas/findings.schema.json` is its machine-readable output.
 - Git commands that change shared refs (`push`, `merge`, `rebase` of a shared
   branch, `reset --hard`, `branch -D`) are lead-only and follow the project's
   rules.
+- `git fetch` is the lead's job, once, before a fan-out: parallel fetches race on
+  ref locks. A lone worker may fetch if its skill allows it and nobody shares the
+  checkout. The host's default branch beats a stale local `origin/HEAD`.
 - Stage explicit paths, never `git add -A`, in any role.
 
 ## 5. Fan-out guidance

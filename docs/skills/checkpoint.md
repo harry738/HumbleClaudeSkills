@@ -23,7 +23,7 @@ flowchart TD
     B -->|Yes| C["1 · Mechanical state<br/>branch · HEAD · status · diff --stat · stashes · worktrees · PR"]
     Q --> D
     C --> D["2 · Reasoning<br/>goal · done · in progress · next steps · decisions · dead ends · open questions"]
-    D --> E{"Context missing?"}
+    D --> E{"Goal or next step unknown?"}
     E -->|Yes| G["Record context gaps<br/>status: partial"]
     E -->|No| F["3 · Write a new checkpoint file<br/>never overwrite an earlier one"]
     G --> F
@@ -58,9 +58,11 @@ flowchart TD
 - Before pausing a multi-stream run, the lead asks each live worker to checkpoint itself into its own worktree, named with its work-item id. Workers never write shared logs; those go in `needs_lead`.
 - For streams whose agents have ended, one agent per worktree can rebuild the git state; reasoning fields are marked unverified.
 - Verify: a second agent reads only the file, runs a `/resume` dry-run, and must name the same branch and next step.
+- Any role returns the JSON object when the caller asks for it. `checkpoint_path` is relative to `repo_root`, and `dirty_files` never lists the checkpoint file itself.
 - Output schema: [`skills/checkpoint/schemas/output.schema.json`](../../skills/checkpoint/schemas/output.schema.json).
 
 ## Tips
 
 - Name your checkpoint home and task-id style in `CLAUDE.md`; step 0 reads them.
 - Checkpoint before `/compact`, not after: after compaction the reasoning is already gone.
+- Every `path:line` in the file is read from `grep -n` or `cat -n` at write time; without a look, only the path and function name are given. The time carries a numeric UTC offset.
