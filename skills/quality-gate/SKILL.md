@@ -22,7 +22,7 @@ proof on their own. The gate reads each criterion, reads the evidence offered
 for it, and asks three questions: does this evidence test *this* criterion, was
 it produced at the commit being gated, and did anyone actually see it. It never
 fixes the gap, writes the missing test or waives a criterion itself. It follows
-the [multi-agent contract](../../docs/multi-agent-contract.md).
+the [multi-agent contract](references/multi-agent-contract.md).
 
 **Announce at start:** "I'm using the quality-gate skill to gate <target> against <N> criteria."
 
@@ -67,6 +67,11 @@ the [multi-agent contract](../../docs/multi-agent-contract.md).
 - Gathering missing evidence is `/verify`'s job. The gate may re-run a recorded,
   read-only check command itself only to settle freshness or provenance
   (step 3); it does not design new tests.
+- **Re-run only on the gated commit.** First check `git rev-parse HEAD` equals
+  the head SHA and `git status --porcelain` is empty. If not, the result would
+  describe other code: do not run it here. Use a scratch worktree at the head
+  SHA (lead, with approval), or hand the check to `/verify`; until then the
+  item stays `insufficient`.
 
 ## 3. Grade each criterion
 

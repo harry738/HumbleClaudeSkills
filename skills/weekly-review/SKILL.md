@@ -130,7 +130,7 @@ work is a finding, not a failure; name what pulled the time.
 
 ## Multi-agent use
 
-Follows [the multi-agent contract](../../docs/multi-agent-contract.md).
+Follows [the multi-agent contract](references/multi-agent-contract.md).
 
 - **Worker:** runs steps 0 to 4 for the one project it was given and returns
   the JSON envelope with `result.projects` holding that single project. It does

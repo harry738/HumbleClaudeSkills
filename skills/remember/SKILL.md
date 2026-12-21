@@ -23,7 +23,7 @@ reads. This skill guards against all four.
 **Announce at start:** "I'm using the remember skill to capture this in the project's knowledge store."
 
 Shared rules (roles, output envelope, files, parallel safety):
-[multi-agent contract](../../docs/multi-agent-contract.md).
+[multi-agent contract](references/multi-agent-contract.md).
 
 **Role.** Worker if the prompt says `role: worker` or hands you a schema or
 output path with no user conversation; otherwise lead. In worker role every

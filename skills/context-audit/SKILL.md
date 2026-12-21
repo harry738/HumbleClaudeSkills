@@ -19,7 +19,7 @@ Agents obey whatever their instructions say, including the parts that stopped
 being true. This skill reads every instruction source an agent would load,
 turns each concrete statement into a checkable claim, and checks it against the
 repository as it is now. It reports; it does not rewrite rules on its own.
-Contract: [multi-agent contract](../../docs/multi-agent-contract.md).
+Contract: [multi-agent contract](references/multi-agent-contract.md).
 
 **Announce at start:** "I'm using the context-audit skill to check the project's instructions for conflicts and stale rules."
 

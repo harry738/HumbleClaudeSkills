@@ -21,7 +21,7 @@ facts, keeps the author's prose and structure, and leaves records of the past
 
 **Announce at start:** "I'm using the documentation-sync skill to reconcile the docs with the repository."
 
-Contract for roles, output and parallel safety: [multi-agent contract](../../docs/multi-agent-contract.md).
+Contract for roles, output and parallel safety: [multi-agent contract](references/multi-agent-contract.md).
 
 ## 0. Learn the conventions
 

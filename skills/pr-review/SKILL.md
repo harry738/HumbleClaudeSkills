@@ -19,7 +19,7 @@ A review that lists twenty style nits and misses the null dereference has failed
 This skill reads the change against its stated intent, hunts for defects that
 break on real inputs, checks every caller of what changed, and reports only
 findings it can point at and defend. It does not fix or merge: it reports.
-It follows the [multi-agent contract](../../docs/multi-agent-contract.md).
+It follows the [multi-agent contract](references/multi-agent-contract.md).
 
 **Announce at start:** "I'm using the pr-review skill to review <target> against <base>."
 

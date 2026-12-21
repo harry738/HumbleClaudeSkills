@@ -127,7 +127,7 @@ and return the spec inline (`spec_path: null`).
 
 ## Multi-agent use
 
-Follows [the multi-agent contract](../../docs/multi-agent-contract.md).
+Follows [the multi-agent contract](references/multi-agent-contract.md).
 
 - **Worker:** specifies the one section or feature it was given, read-only except
   its output path. Cross-section conflicts it notices go in `result.conflicts`;

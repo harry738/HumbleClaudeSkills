@@ -130,7 +130,7 @@ land above its dependency? Fix, then present.
 
 ## Multi-agent use
 
-Follows [the multi-agent contract](../../docs/multi-agent-contract.md).
+Follows [the multi-agent contract](references/multi-agent-contract.md).
 
 - **Worker role** — score the tasks of the one scope it was given (one project
   or one repo) through steps 1–3, set a provisional `bucket` per item using the

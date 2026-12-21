@@ -129,7 +129,7 @@ Ask the user first before:
 
 ## Multi-agent use
 
-Follows the [multi-agent contract](../../docs/multi-agent-contract.md).
+Follows the [multi-agent contract](references/multi-agent-contract.md).
 
 - **Worker:** only the source (or project) it was given; runs steps 1–3 for it,
   returns `sources` and `line_items` with `evidence_refs`, and leaves `totals`,

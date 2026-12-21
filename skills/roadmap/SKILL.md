@@ -23,7 +23,7 @@ satisfies is the second.
 
 **Announce at start:** "I'm using the roadmap skill to compare roadmap commitments with what was built."
 
-Contract for roles, output and parallel safety: [multi-agent contract](../../docs/multi-agent-contract.md).
+Contract for roles, output and parallel safety: [multi-agent contract](references/multi-agent-contract.md).
 
 ## 0. Learn the conventions
 

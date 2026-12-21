@@ -18,7 +18,7 @@ description: >-
 A red check is a symptom. This skill finds the cause per job, proves it with the
 log line or command that shows it, and separates "our code broke" from "CI broke"
 so nobody fixes the wrong thing. It does not fix code, rerun jobs or edit
-workflows on its own. It follows the [multi-agent contract](../../docs/multi-agent-contract.md).
+workflows on its own. It follows the [multi-agent contract](references/multi-agent-contract.md).
 
 **Announce at start:** "I'm using the ci-triage skill to triage <N> jobs on <PR / branch / run>."
 

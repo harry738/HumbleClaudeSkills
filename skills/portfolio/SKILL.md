@@ -142,7 +142,7 @@ wants them ranked, /blockers when items span projects.
 
 ## Multi-agent use
 
-Follows [the multi-agent contract](../../docs/multi-agent-contract.md).
+Follows [the multi-agent contract](references/multi-agent-contract.md).
 
 - **Worker:** given one registry entry (or a small batch) in the prompt. Runs
   steps 1–5 for those only, returns one JSON object matching

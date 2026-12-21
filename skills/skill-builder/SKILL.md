@@ -23,7 +23,7 @@ single occurrence or a wish.
 
 **Announce at start:** "I'm using the skill-builder skill to package this workflow."
 
-Shared rules (roles, output envelope, files, parallel safety): [multi-agent contract](../../docs/multi-agent-contract.md).
+Shared rules (roles, output envelope, files, parallel safety): [multi-agent contract](references/multi-agent-contract.md).
 
 ## 0. Learn the conventions
 

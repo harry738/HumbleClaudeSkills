@@ -129,7 +129,7 @@ given, or return the packet in the output object.
 
 ## Multi-agent use
 
-Follows [the multi-agent contract](../../docs/multi-agent-contract.md).
+Follows [the multi-agent contract](references/multi-agent-contract.md).
 
 - **Worker:** drafts packets for the items it was given, read-only except its
   output path. Overlaps it notices go in `result.overlaps`; anything needing a

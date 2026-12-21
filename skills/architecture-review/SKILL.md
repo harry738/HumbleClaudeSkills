@@ -20,7 +20,7 @@ pins the drivers first, maps the structure that actually exists, then judges
 each decision against the drivers and its alternatives, with evidence anyone can
 re-check. It does not redesign or refactor: it reports, and hands decisions,
 risks and fixes to the skills that own them. It follows the
-[multi-agent contract](../../docs/multi-agent-contract.md).
+[multi-agent contract](references/multi-agent-contract.md).
 
 **Announce at start:** "I'm using the architecture-review skill to assess <N> decisions in <subject>."
 

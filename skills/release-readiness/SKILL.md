@@ -20,7 +20,7 @@ This skill pins the candidate SHA, checks it against a fixed list of criteria,
 records what was observed versus what was only claimed, and returns a verdict
 the user can act on. It never deploys, tags, bumps a version or publishes: the
 release itself stays with the user. It follows the
-[multi-agent contract](../../docs/multi-agent-contract.md).
+[multi-agent contract](references/multi-agent-contract.md).
 
 **Announce at start:** "I'm using the release-readiness skill to assess <candidate> against <previous release>."
 

@@ -134,7 +134,7 @@ the project does not already use; reading outside the project or registry.
 
 ## Multi-agent use
 
-Follows the [multi-agent contract](../../docs/multi-agent-contract.md).
+Follows the [multi-agent contract](references/multi-agent-contract.md).
 
 - **Worker:** collects and scores (steps 2–4) for its assigned source area or
   project only; gives new rows temporary ids `<scope>/N<n>` and refers to

@@ -23,7 +23,7 @@ whoever owns the spec.
 
 **Announce at start:** "I'm using the drift-check skill to compare the specification with the implementation."
 
-Contract for roles, output and parallel safety: [multi-agent contract](../../docs/multi-agent-contract.md).
+Contract for roles, output and parallel safety: [multi-agent contract](references/multi-agent-contract.md).
 
 ## 0. Learn the conventions
 

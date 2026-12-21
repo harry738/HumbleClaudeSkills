@@ -131,7 +131,7 @@ Ask the user before:
 
 ## Multi-agent use
 
-Follows the [multi-agent contract](../../docs/multi-agent-contract.md). The
+Follows the [multi-agent contract](references/multi-agent-contract.md). The
 decision store is a shared append-only file: **only the lead writes it.**
 
 - **Worker:** given one source, runs steps 1–3 and returns records with

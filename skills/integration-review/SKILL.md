@@ -19,7 +19,7 @@ Each stream can be green on its own and the set still breaks on merge. This
 skill compares every pair of streams against their common base, proves each
 conflict with a command anyone can re-run, and proposes the merge order that
 needs the fewest rebases. It does not merge, rebase or fix anything: it reports.
-It follows the [multi-agent contract](../../docs/multi-agent-contract.md).
+It follows the [multi-agent contract](references/multi-agent-contract.md).
 
 **Announce at start:** "I'm using the integration-review skill to check <N> streams against <base>."
 

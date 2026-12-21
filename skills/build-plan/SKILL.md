@@ -19,7 +19,7 @@ A build plan is the bridge between a spec and a diff. Each step is small enough
 to build and verify on its own, names the files it touches, and ends in a
 command whose output proves it worked. Every acceptance criterion maps to at
 least one step's check; a criterion with no check is a gap, not a detail.
-Contract: [multi-agent contract](../../docs/multi-agent-contract.md).
+Contract: [multi-agent contract](references/multi-agent-contract.md).
 
 This skill plans **one work item**. Splitting many items across agents is
 `/parallel-plan`; turning vague requirements into acceptance criteria is

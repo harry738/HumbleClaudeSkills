@@ -18,7 +18,7 @@ The read side of `/checkpoint`. A saved context is a **report about** the work,
 written before the interruption; the repository is the work. This skill finds
 the report, checks it against the repository, and restarts from what is true now,
 not from what was true when it was written. Contract:
-[multi-agent contract](../../docs/multi-agent-contract.md).
+[multi-agent contract](references/multi-agent-contract.md).
 
 **Announce at start:** "I'm using the resume skill to recover <task or 'the last task'>."
 

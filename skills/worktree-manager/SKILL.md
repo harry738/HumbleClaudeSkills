@@ -15,7 +15,7 @@ description: >-
 # Worktree Manager — isolated checkouts, explicit approval
 
 One agent per checkout is the rule that keeps parallel work from silently
-overwriting itself (see [multi-agent contract](../../docs/multi-agent-contract.md),
+overwriting itself (see [multi-agent contract](references/multi-agent-contract.md),
 section 4). This skill keeps the worktree set honest: it knows what exists, what
 each one holds, what is safe to create, and what is safe to remove. It never
 deletes work it cannot prove is preserved elsewhere.
@@ -150,7 +150,7 @@ before writing. Then render the Output below.
 
 ## Multi-agent use
 
-Contract: [multi-agent contract](../../docs/multi-agent-contract.md), section 5.
+Contract: [multi-agent contract](references/multi-agent-contract.md), section 5.
 
 - **Worker role:** read-only. Run steps 0-2 on the worktrees assigned, return
   the schema object with `mode: "audit"`; any create/remove goes in `needs_lead`

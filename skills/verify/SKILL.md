@@ -19,7 +19,7 @@ worker's summary is not evidence. This skill turns each criterion into a check
 that could fail, runs it against one pinned commit, and records what was
 observed. It does not judge readiness (`/quality-gate`) or review the code
 (`/pr-review`); it supplies the evidence they rely on. It follows the
-[multi-agent contract](../../docs/multi-agent-contract.md).
+[multi-agent contract](references/multi-agent-contract.md).
 
 **Announce at start:** "I'm using the verify skill to check <N> criteria against <ref> at <short SHA>."
 
@@ -155,8 +155,8 @@ For each criterion marked met, confirm the evidence can tell met from not met:
 - **Verify:** a second agent, given only each criterion's id, text, check
   (method, steps, expected) and the recorded commands, never the first verdict,
   observed excerpt or reasoning, re-runs the commands independently at the same
-  SHA, re-reads the assertion, and returns confirm or reject. A rejected `met`
-  becomes `inconclusive`.
+  SHA, re-reads the assertion, and returns its own verdict. The lead keeps both: if
+  they differ, the criterion is `inconclusive` and the report shows each run.
 
 ```js
 export const meta = { name: 'verify', description: 'Collect evidence against acceptance criteria', phases: [{ title: 'Check' }, { title: 'Confirm' }] }
@@ -167,11 +167,17 @@ phase('Check')
 const results = (await pipeline(criteria,
   c => agent(`role: worker. /verify criterion ${c.id} "${c.text}" at ${sha}. Steps 1-6, read-only on code.`,
     { label: `check-${c.id}`, phase: 'Check', schema, isolation: c.writes ? 'worktree' : undefined }),
-  r => r && agent(`role: worker. You are the second verifier. Re-run each check independently at ${sha}; you are not told the first verdict, its observed output or its reasoning, so do not assume any. For each criterion return your own verdict (met, not_met, inconclusive or not_checked) from your own runs and re-read the assertion. Criteria and recorded commands: ${JSON.stringify(blind(r.result.criteria))}`,
-    { label: `confirm-${r.result.criteria.map(x => x.id).join('-')}`, phase: 'Confirm', schema, isolation: 'worktree' })
+  async r => r && { first: r, second: await agent(`role: worker. You are the second verifier. Re-run each check independently at ${sha}; you are not told the first verdict, its observed output or its reasoning, so do not assume any. For each criterion return your own verdict (met, not_met, inconclusive or not_checked) from your own runs and re-read the assertion. Criteria and recorded commands: ${JSON.stringify(blind(r.result.criteria))}`,
+    { label: `confirm-${r.result.criteria.map(x => x.id).join('-')}`, phase: 'Confirm', schema, isolation: 'worktree' }) }
 )).filter(Boolean)
+// Keep both verdicts: a disagreement, or no second verdict, is inconclusive, never a silent overwrite
+const verdicts = results.flatMap(({ first, second }) => first.result.criteria.map(c => {
+  const other = second && second.result.criteria.find(x => x.id === c.id)
+  return { id: c.id, verdict: other && other.verdict === c.verdict ? c.verdict : 'inconclusive', first: c, second: other || null }
+}))
 // criteria items: { id, text, writes } — writes: true when the check builds, binds a port or writes a DB
-log(`${results.length}/${criteria.length} criteria checked and confirmed; lead compiles the report`)
+log(`${verdicts.filter(v => v.verdict !== 'inconclusive').length}/${criteria.length} criteria settled; lead compiles the report`)
+return verdicts
 ```
 
 ## Output

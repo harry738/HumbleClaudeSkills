@@ -19,7 +19,7 @@ a disjoint set of paths, runs on its own branch and worktree, and items that
 share files are **stacked** inside one stream instead of racing. When the
 footprint of an item cannot be predicted with confidence, the item goes in the
 serial lane, not in a parallel stream. Contract:
-[multi-agent contract](../../docs/multi-agent-contract.md).
+[multi-agent contract](references/multi-agent-contract.md).
 
 **Announce at start:** "I'm using the parallel-plan skill to split this work into independent streams."
 

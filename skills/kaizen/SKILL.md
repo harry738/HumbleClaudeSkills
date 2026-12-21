@@ -21,7 +21,7 @@ the system, not the person. This skill proves a problem recurs, measures how
 often and how costly it is, finds the cause the occurrences share, and proposes
 the smallest change that should move the number, with a date to check it did.
 It does not implement the change. Contract:
-[multi-agent contract](../../docs/multi-agent-contract.md).
+[multi-agent contract](references/multi-agent-contract.md).
 
 **Announce at start:** "I'm using the kaizen skill to measure this recurring problem and propose improvements."
 

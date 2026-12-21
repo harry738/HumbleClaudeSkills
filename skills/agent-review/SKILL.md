@@ -20,7 +20,7 @@ submission (a branch, worktree or PR plus the agent's returned summary), the
 packet or criteria it was given, and checks the work itself: every criterion is
 re-observed, every claim is reproduced or marked, and the scope is measured
 from the diff. It does not fix, merge or push. It follows the
-[multi-agent contract](../../docs/multi-agent-contract.md).
+[multi-agent contract](references/multi-agent-contract.md).
 
 **Announce at start:** "I'm using the agent-review skill to review <submission> against <packet or criteria>."
 

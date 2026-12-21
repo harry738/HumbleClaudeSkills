@@ -21,7 +21,7 @@ finds where it diverged from the plan, and writes each divergence as
 **when <trigger>, do <practice>, because <evidence>**. It does not fix the
 problem (`/kaizen` proposes measured improvements), record a decision
 (`/decision-log`) or store plain facts (`/remember`). It follows the
-[multi-agent contract](../../docs/multi-agent-contract.md).
+[multi-agent contract](references/multi-agent-contract.md).
 
 **Announce at start:** "I'm using the lessons-learned skill on <episode>, <from> to <to>."
 

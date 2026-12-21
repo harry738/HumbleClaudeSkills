@@ -17,7 +17,7 @@ description: >-
 `/switch-project` is `/checkpoint` on the project you leave plus `/resume` on the
 project you enter, with one extra rule: **the two contexts stay separate**. The
 goal is that nothing in flight is lost here, and the first move there is chosen
-from that project's own state. Contract: [multi-agent contract](../../docs/multi-agent-contract.md).
+from that project's own state. Contract: [multi-agent contract](references/multi-agent-contract.md).
 
 **Announce at start:** "I'm using the switch-project skill to park <from> and prepare <to>."
 

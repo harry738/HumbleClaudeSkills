@@ -125,7 +125,7 @@ role, never ask: record the step in `needs_lead` and finish the rest.
 
 ## Multi-agent use
 
-Follows [the multi-agent contract](../../docs/multi-agent-contract.md).
+Follows [the multi-agent contract](references/multi-agent-contract.md).
 
 - **Worker:** given one source (a repository, a worktree set, or the CI view),
   probe it, return one JSON object matching `schemas/output.schema.json`, and

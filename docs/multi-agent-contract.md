@@ -9,7 +9,8 @@ Every skill in this repository is written to run in two places:
 
 This file is the contract that makes the second case safe and predictable. Each
 SKILL.md links here instead of repeating it, and adds only what is specific to
-that skill.
+that skill. `docs/multi-agent-contract.md` is the source; each skill bundles a copy
+in `references/`, kept identical by `scripts/sync-contract.sh`.
 
 ## 1. Roles
 
@@ -78,9 +79,9 @@ All schemas share this envelope; skills add their own fields under `result`:
   of the date.
 
 Exceptions: Handover keeps its shared exchange folder (a partner reads it, so
-the project names the path). The five skills that predate this contract
-(GoodMorning, GoodNight, Handover, Weekend Sprint, Security Architect Review)
-run as lead only and have no `output.schema.json` yet; Security Architect
+the project names the path). The skills written outside this contract
+(GoodMorning, GoodNight, Handover, Weekend Sprint, Security Architect Review,
+Decision Paper, Articulation Check) run as lead only and have no `output.schema.json` yet; Security Architect
 Review's `schemas/findings.schema.json` is its machine-readable output.
 
 ## 4. Parallel safety

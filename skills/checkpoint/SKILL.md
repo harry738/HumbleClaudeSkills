@@ -23,7 +23,7 @@ file alone. This skill saves context; it does not save code. Committing is
 **Announce at start:** "I'm using the checkpoint skill to save the working context."
 
 Shared rules (roles, output envelope, files, parallel safety):
-[multi-agent contract](../../docs/multi-agent-contract.md).
+[multi-agent contract](references/multi-agent-contract.md).
 
 ## 0. Learn the conventions
 
