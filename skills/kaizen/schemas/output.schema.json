@@ -25,12 +25,15 @@
           "description": "In rank order (highest cost relieved per effort first) once ranked",
           "items": {
             "type": "object",
-            "required": ["id", "title", "symptom", "recurring", "occurrences"],
+            "required": ["id", "title", "symptom", "recurring", "occurrences", "recent_count", "blocks_work", "recommended"],
             "properties": {
               "id": { "type": "string", "pattern": "^KZ-[0-9]{3,}$" },
               "title": { "type": "string", "minLength": 1 },
               "symptom": { "type": "string", "description": "Observable effect, not a cause" },
               "recurring": { "type": "boolean", "description": "At least two occurrences on different days" },
+              "recent_count": { "type": "integer", "minimum": 0, "description": "Occurrences in the last 28 days" },
+              "blocks_work": { "type": "boolean", "description": "A required check, failed deploy or lost time" },
+              "recommended": { "type": ["string", "null"], "description": "Countermeasure id to do first; null if none can proceed" },
               "occurrences": {
                 "type": "array",
                 "items": {
@@ -47,19 +50,21 @@
               },
               "baseline": {
                 "type": "object",
-                "required": ["metric", "value", "unit", "measure_command"],
+                "required": ["metric", "value", "current_value", "unit", "measure_command"],
                 "properties": {
                   "metric": { "type": "string" },
                   "unit_of_count": { "type": "string", "description": "What one occurrence is: failing run, failing day, advisory" },
                   "window_weeks": { "type": "number", "description": "Weeks divided by to get value" },
                   "value": { "type": ["number", "null"], "description": "null when no command can measure it yet" },
+                  "current_value": { "type": ["number", "null"], "description": "Same command over the last 28 days (divisor 4), or since the last fix if 7 to 27 days ago (divisor days/7); null when value is null" },
+                  "current_from": { "type": "string", "description": "YYYY-MM-DD start of the current_value period" },
                   "unit": { "type": "string", "description": "e.g. occurrences/week, rerun rate" },
                   "measure_command": { "type": "string", "description": "Exact command whose output is value (division included, fixed dates); empty if instrumentation is needed" }
                 }
               },
               "root_cause": {
                 "type": "object",
-                "required": ["statement", "whys", "confidence", "explains"],
+                "required": ["statement", "whys", "confidence", "explains", "unexplained"],
                 "properties": {
                   "statement": { "type": "string", "description": "A property of the system, not a person" },
                   "whys": {
@@ -75,22 +80,24 @@
                     }
                   },
                   "confidence": { "enum": ["high", "medium", "low"] },
-                  "explains": { "type": "integer", "minimum": 0, "description": "Occurrence rows (same unit as occurrences) this cause accounts for" }
+                  "explains": { "type": "integer", "minimum": 0, "description": "Occurrence rows where this cause accounts for everything that failed in this problem's job, whatever other jobs failed" },
+                  "unexplained": { "type": "integer", "minimum": 0, "description": "explains + unexplained = number of occurrence rows" }
                 }
               },
               "countermeasures": {
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "required": ["id", "level", "change", "hypothesis", "would_have_prevented", "target", "check_command", "review_on", "effort", "risk", "reversal", "hands_to"],
+                  "required": ["id", "level", "change", "hypothesis", "would_have_prevented", "target", "target_value", "check_command", "review_on", "effort", "risk", "reversal", "hands_to"],
                   "properties": {
                     "id": { "type": "string", "pattern": "^KZ-[0-9]{3,}-C[0-9]+$" },
                     "level": { "enum": ["eliminate", "automate", "default", "checklist", "document"] },
                     "change": { "type": "string" },
                     "hypothesis": { "type": "string", "description": "If X, the metric falls because Y" },
-                    "would_have_prevented": { "type": "integer", "minimum": 0, "description": "Occurrence rows this change would have prevented, replayed against the table" },
-                    "target": { "type": "string", "description": "Target value of the baseline metric" },
-                    "check_command": { "type": "string", "minLength": 1, "description": "Baseline command with its dates and weeks set to the period since the change landed" },
+                    "would_have_prevented": { "type": "integer", "minimum": 0, "description": "Rows this change, landed today, would stop recurring; 0 if it helps only a future gate" },
+                    "target": { "type": "string", "description": "Target of the baseline metric, in words" },
+                    "target_value": { "type": ["number", "null"], "description": "Number below current_value: current_value x (1 - prevented / rows replayed); null for Instrumentation only and Future only" },
+                    "check_command": { "type": "string", "minLength": 1, "description": "Baseline command with <landed>, <today> and <weeks> placeholders; Instrumentation only and Future only: its own success measure" },
                     "review_on": { "type": "string", "description": "YYYY-MM-DD" },
                     "effort": { "enum": ["S", "M", "L"] },
                     "risk": { "type": "string" },
@@ -119,7 +126,7 @@
               "proposal_path": { "type": "string" },
               "landed": { "type": "boolean" },
               "landed_ref": { "type": "string", "description": "Commit or PR that implemented it" },
-              "baseline_value": { "type": ["number", "null"] },
+              "baseline_value": { "type": ["number", "null"], "description": "The proposal's current_value; its value if it has none" },
               "measured_value": { "type": ["number", "null"] },
               "verdict": { "enum": ["adopt", "extend", "abandon", "not-implemented"] },
               "next_review_on": { "type": "string", "description": "YYYY-MM-DD, for extend" },

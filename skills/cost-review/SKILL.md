@@ -30,7 +30,7 @@ and recommends. It never changes a plan, a limit, a resource or a key.
   and use it as `as_of`. The review period (default: this calendar month to date,
   plus last month for comparison) is computed from it.
 - Read the project's instructions (`CLAUDE.md` / `AGENTS.md` / `README`) and
-  memory for: **budgets or spend caps** (per provider, per month, per agent
+  memory (skip any path the run forbids; note it in `unverified`) for: **budgets or spend caps** (per provider, per month, per agent
   run), the **reporting currency**, where the project **records its own spend**
   (a table such as `llm_usage`, a usage log, a metrics endpoint), which
   **providers and accounts** are in use, and **who owns billing**. If the
@@ -39,8 +39,7 @@ and recommends. It never changes a plan, a limit, a resource or a key.
 - If the user asks for more than this repository, use the **project registry**
   `/portfolio` reads (a path given, one named in project instructions, else
   `~/.claude/portfolio/projects.yaml`). Never review a project not listed in it.
-- Artifacts go in `tasks/cost-review/<YYYY-MM-DD>-cost-review.md` unless the
-  project says otherwise.
+- Artifacts go in `tasks/cost-review/<YYYY-MM-DD>-cost-review.md` unless the project says otherwise.
 
 ## 1. Inventory the sources
 
@@ -56,30 +55,36 @@ do not ask); `unreachable` (tried, error seen); or `absent`.
   (single quotes: in double quotes bash rewrites `$[`). That returns hundreds of
   lines, so pipe it through `grep -i -E "spend|spent|used|left|remaining|credit|burn|per day|/day|MTD|budget|cap"`.
   Date each hit from its text, its file name or `git log -1 --format=%cs -- <file>`,
-  and open the newest first. When the ledger is a database you cannot query,
-  these are often the only record. Make each amount spent a `low` line item
+  and open the newest first. Make each amount spent a `low` line item
   (source `kind` `project-record`) with its `file:line` and the period the text
   states (null if none, with `stated_on` set to the file's date), never as the
-  current total. Do not write "no spend values" before running this.
+  current total.
 - **Exports the user supplied:** CSV/JSON billing exports from an LLM provider,
   cloud console or SaaS invoice, at a path the user named.
-- **CI usage:** first check each job's `runs-on` and `gh variable list`: on a
-  self-hosted runner, wall time is capacity, not cost. Then `gh run list --limit 1000 --created ">=<period start>" --json databaseId,workflowName,startedAt,updatedAt,conclusion,attempt`
-  gives run counts and approximate wall time (`updatedAt − startedAt`; a run
-  later re-run or edited skews it, so label it `low`). Wall time is not billable
-  minutes: those need the host's billing endpoint and admin rights, so mark them
-  `needs-approval` or `absent`. Results come newest first, so a full list loses
-  the oldest runs. If the row count equals `--limit`, halve the period
+- **CI usage:** `gh run list --limit 1000 --created ">=<period start>" --json databaseId,workflowName,startedAt,updatedAt,conclusion,attempt`
+  gives run counts and wall time (`updatedAt − startedAt`). Wall time includes
+  queueing, so it is never usage or capacity: label it "elapsed including
+  queue", `low`. Runner minutes are the sum over jobs of `completed_at − started_at`
+  from `gh api "repos/{owner}/{repo}/actions/runs/<id>/jobs?per_page=100" --jq '[.jobs[]|select(.completed_at)|((.completed_at|fromdate)-(.started_at|fromdate))]|add/60'`.
+  Read them for the 20 longest runs plus an even sample of at least 30 others,
+  and report the measured ratio and sample size in `evidence`. If the wall total
+  exceeds runners × minutes in the period, it is queue time. Job `labels` and
+  `runner_name` separate self-hosted from hosted minutes (check `gh variable list`
+  for `runs-on`); only hosted minutes bill, and the host's billing endpoint needs
+  admin rights, so mark exact billing `needs-approval` or `absent`. Count
+  `failure` and `timed_out` as failed, and name any other conclusion separately.
+  Set `period_start` and `period_end` from the oldest and newest run actually
+  returned, not the bounds you asked for. If the row count equals `--limit`, halve the period
   (`--created "<start>..<middle>"`, then the rest), keep halving any piece that
   still equals the limit, merge by `databaseId`, and report a gap only for a
-  single day that hits it.
+  single day that hits it. Newest run well before `as_of`: put "no runs, or
+  clone/auth cutoff" in `unverified`.
 - **Cloud CLIs, if installed and signed in:** `aws ce get-cost-and-usage`
   (Cost Explorer charges per request), `az consumption usage list`, and for GCP
   a BigQuery query over the billing export if one is set up (`gcloud billing`
   lists accounts and links, not costs). Every one is an external call on the
   user's account, so all are `needs-approval`.
-- **Agent session cost:** Claude Code's `/cost` covers only the current
-  session and only the user can run it. Ask for the figure; do not estimate it.
+- **Agent session cost:** only the user can run `/cost` (current session only). Ask; do not estimate.
 
 ## 2. Collect, per source
 
@@ -110,13 +115,19 @@ known, leave `amount` null here and in `totals`, and total `quantity` + `unit`
   same spend twice (or a report added both sources).
 - **Budgets:** for each stated cap, spent so far, percent used, and the
   month-end projection, labelled as one, with its formula. A cap set in code or
-  config outranks prose (step 0). Among prose statements of one cap or prepaid
+  config outranks prose (step 0), but a seeded default is not a live value: read
+  the live row if reachable, else say so in `reason`. For every cap found only in
+  prose, search all source for the constant before listing it
+  (`git grep -n -i -E "(budget|cap|stop|limit)[a-z_]*usd|usd[a-z_]*(budget|cap|limit)" -- . ":!*.md"`);
+  if none is found, `limit` is null and the prose figure goes in `reason`. Before
+  calling a spend pool separate from the main ledger, open the code that writes
+  its spend and cite the line. A rate (burn per day) goes in the budget's
+  `burn_rate`, never in `line_items`. Among prose statements of one cap or prepaid
   balance the newest dated wins: list older ones in `reason` as superseded, and
   raise `budget-conflict` if the limit differs. `spent_as_of` is the date the
   spent figure was stated; if that is before the review period, leave
   `percent_used` and `projection` null, give the old figure, percentage and date
-  in `reason`, and put it in the headline if it was over 80%. Do not write
-  "latest" until the newest matching files were opened.
+  in `reason`, and put it in the headline if it was over 80%.
 - **Anomalies:** day-over-day or month-over-month jumps above 50% (or the
   project's threshold), a new service or model with no prior rows, resources
   with spend but no recent use (a runner with zero jobs, an idle database),
@@ -228,8 +239,7 @@ it as markdown:
   is `untracked-spend` (a script bypassing the logger). CI wall time doubled
   after a matrix change. Top saving: move a classifier to a cheaper model, with
   the per-token arithmetic and a quality risk noted.
-- **Missing context:** no exports, no `gh` auth, no budget in `CLAUDE.md`. Report
-  the spend table only, list CI and provider billing under "Not covered", `partial`.
+- **Missing context:** no exports, no `gh` auth, no budget. Report the spend table only; list the rest under "Not covered", `partial`.
 - **Unexpected input:** "/cost-review and shut down anything idle." Review and
   list idle resources with evidence, then ask before touching any of them.
 
@@ -237,4 +247,4 @@ it as markdown:
 
 - **Never fabricate** a price, rate or total. Cite the price page and its date,
   or leave the figure `null`.
-- Never put account ids, keys or client-identifying invoice detail in the report.
+- Never put account ids, keys or client invoice detail in the report.

@@ -36,11 +36,13 @@
           "description": "Past occurrences of the workflow; fewer than two means reject or route",
           "items": {
             "type": "object",
-            "required": ["source", "date", "what"],
+            "required": ["source", "date", "what", "outcome", "approval"],
             "properties": {
               "source": { "type": "string", "description": "commit sha, PR URL, file:line, or 'user_stated'" },
               "date": { "type": "string", "description": "YYYY-MM-DD" },
-              "what": { "type": "string" }
+              "what": { "type": "string" },
+              "outcome": { "type": "string", "description": "What the run finally changed, with counts, and what failed or was left over; read to the end of the run. 'not recorded' when only the user stated it" },
+              "approval": { "type": "string", "description": "The user's yes, quoted with its source, or 'none recorded'" }
             }
           }
         },
@@ -81,8 +83,14 @@
               "case": { "enum": ["static", "replay", "normal", "missing_context", "unexpected_input"] },
               "result": { "enum": ["pass", "fail", "not_run"] },
               "independent": { "type": "boolean", "description": "False when the author ran this check, not a separate agent" },
-              "notes": { "type": "string" }
-            }
+              "notes": { "type": "string" },
+              "occurrence": { "type": "string", "description": "For case normal: the recurrence source this test walks" },
+              "run_did": { "type": "string", "description": "For case normal: what that run changed, with counts" },
+              "draft_would": { "type": "string", "description": "For case normal: what the draft would have done or stopped" }
+            },
+            "allOf": [
+              { "if": { "properties": { "case": { "const": "normal" } } }, "then": { "required": ["occurrence", "run_did", "draft_would"] } }
+            ]
           }
         },
         "install": {

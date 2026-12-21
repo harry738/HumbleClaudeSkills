@@ -41,8 +41,9 @@ problem (`/kaizen` proposes measured improvements), record a decision
 ## 1. Scope the episode
 
 - Pin its bounds: a date range, commit range (`<base>..<head>`), PR list,
-  sprint log or incident. Record the last commit inside them (`git rev-list -1 --before="<to> 23:59:59" HEAD`, or `<head>` of a
-  commit range) as `head_sha`, and
+  sprint log or incident. Record the last commit inside them (`git rev-list -1 --before="<to> <HH:MM:SS>" HEAD`,
+  or `<head>` of a commit range) as `head_sha`: use the close time the log gives, else
+  `23:59:59`, and write the time used in `scope.to`. Record
   `git rev-parse HEAD` as `repo_head_sha` only if it differs.
 - No bounds given: a named sprint log's own header gives them; else since the
   last store entry, else the last 7 days. Say which, and say what you did with
@@ -54,8 +55,8 @@ problem (`/kaizen` proposes measured improvements), record a decision
 ## 2. Gather what happened
 
 Read each source; list any you cannot reach. In the `git log` commands write
-`<from>` as `"YYYY-MM-DD 00:00"` and `<to>` as `"YYYY-MM-DD 23:59"`: with a bare
-date git uses the current time of day and drops commits at both ends.
+`<from>` as `"YYYY-MM-DD 00:00"` and `<to>` with the step 1 time (`scope.to`): with a
+bare date git uses the current time of day and drops commits at both ends.
 
 - Commits: `git log --since=<from> --until=<to> --format="%h %ad %s" --date=short`.
   For a commit range use `git log <base>..<head> --format=...` instead of the dates.
@@ -125,10 +126,13 @@ is at most `medium`; say so in `unverified`.
   earlier instance: add it to `count`, but `seen_before` stays `false` and
   step 6 still routes it. If the project has a memory you could not reach,
   `false` means "not found in what was searched": name the unsearched source in
-  `unverified`.
+  `unverified`. A memory index line seen but its file not opened:
+  `recurrence.checked_level: index_only`. A rule next to the trigger but not
+  covering it is no hit: `false`, and name the rule in `why`.
 - Already recorded: never add a store row. Emit the lesson with
   `recurrence.seen_before: true`, `existing_ref` set, and `count` = every dated
-  instance found, this episode included.
+  instance found, this episode included. An instance is a dated line showing the
+  same trigger and the same cost; a note on something nearby is not one.
   - Rule followed: `destination: already-recorded`.
   - Rule broken again: write the lesson about **why the rule was not seen**,
     `destination: kaizen` (instances as its baseline), unless the step 6 table
@@ -150,6 +154,10 @@ lead makes the hand-off, or lists it in `needs_lead` if it cannot.
 
 Lead role: re-read the store right before writing (create it if absent), append
 rows only for `destination: lessons-store`, never rewrite past entries, write the report, then make the hand-offs.
+A store that already has entries keeps its own columns and id scheme. A new one is a table:
+`| id | date | episode | kind | trigger | practice | why | evidence | confidence |`,
+`id` `LL-NNNN`, last row plus one; `date` is the step 0 clock date. Set each
+appended lesson's `store_id` to its row id; the report maps id to `store_id`.
 
 ## Side effects
 
@@ -212,7 +220,9 @@ the JSON in [schemas/output.schema.json](schemas/output.schema.json), with the
 report and any store written in `artifacts`. A log entry is a valid
 `evidence_refs` string ("<file> <time>"). The sections map onto it: Recurring is each
 lesson's `recurrence`, Handed to /remember is `destination: project-instructions`,
-Needs you is `needs_lead`.
+Needs you is `needs_lead`. Write the report from the final JSON, not from
+memory, then compare it with the JSON: every lesson, direction of each cause
+and the Needs you list must match.
 
 ## Failure handling
 

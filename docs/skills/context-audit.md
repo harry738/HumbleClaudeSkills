@@ -52,13 +52,15 @@ An old rule is not stale. Stale means it no longer matches the code, or its own 
 
 The sources table says how far each file was checked: `all`, `some`, `search_only` or `not_read`. Anything but `all` is also listed under Unverified and makes the run `partial`, so a file nobody finished does not look clean.
 
+Lines about live systems, money, credentials, limits, permissions and destructive commands are found with a fixed search and checked first in every file. Each source reports how many such lines it has, how many were checked, and the line numbers of any that were not.
+
 ## In a multi-agent run
 
 - A single worker given the whole audit runs every analysis step itself.
 - In a fan-out, the lead inventories sources and hands one instruction file to each worker.
 - Workers extract and check claims for their file only and return JSON valid against [the output schema](../../skills/context-audit/schemas/output.schema.json). They never ask you, edit instructions, fetch or decide conflicts; those steps come back in `needs_lead`.
 - Per-file checks run as a pipeline. Cross-file comparison is a barrier: it needs every claim at once.
-- A second agent re-runs the evidence and checks the proposed wording for each high-severity finding before the lead reports it. If a high finding goes without that check, the status is `partial`.
+- A second agent re-runs the evidence and checks the proposed wording for each high-severity or gap finding before the lead reports it. If one goes without that check, the status is `partial`.
 - Only the lead writes the report and, after your approval, edits instruction files.
 
 ## Install

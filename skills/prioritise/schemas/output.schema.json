@@ -24,7 +24,7 @@
               "title": { "type": "string" },
               "project": { "type": "string" },
               "source": { "type": "string", "description": "Where it came from; join several with '; '" },
-              "existing_priority": { "type": ["string", "null"], "description": "The project's own value as written (label or score); null if none" },
+              "existing_priority": { "type": ["string", "null"], "description": "The project's own value as written (label, or formula with its inputs); null if none" },
               "scores": {
                 "type": "object",
                 "required": ["urgency", "value", "risk", "unblocks"],
@@ -40,6 +40,7 @@
               "bucket": { "enum": ["now", "next", "later", "blocked", "park"] },
               "reason": { "type": "string" },
               "acceptance": { "type": ["string", "null"], "description": "Testable acceptance line copied from the source issue, roadmap row or spec; null if none (/parallel-plan defers such items)" },
+              "needs_spec": { "type": "boolean", "description": "True when acceptance is null: /parallel-plan will defer it until specified" },
               "deadline": { "type": ["string", "null"] },
               "blocked_by": {
                 "type": "array",
@@ -65,7 +66,7 @@
             "required": ["id", "override", "reason"],
             "properties": {
               "id": { "type": "string" },
-              "override": { "enum": ["blocked", "project-ruling", "existing-p0", "hard-stop", "user-order", "dependency-order", "already-done"] },
+              "override": { "enum": ["blocked", "project-ruling", "existing-p0", "hard-stop", "user-order", "dependency-order", "already-done", "rejected"] },
               "reason": { "type": "string" }
             }
           }

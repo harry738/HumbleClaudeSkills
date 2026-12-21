@@ -46,8 +46,8 @@ flowchart TD
 | --- | --- | --- |
 | Write-write | Both edit `src/billing/invoice.ts` | Stacked in one stream |
 | Hot file | Both add a migration or change the lockfile | Stacked in one stream |
-| Contract | One changes an API type the other reads | Split the type change into an earlier wave; the two streams run in separate waves |
-| Dependency | One needs the other's feature to start | Later wave |
+| Contract | One changes an API type the other reads | Split the shared type or library into an earlier wave; the rest run in parallel after it |
+| Dependency | One needs the other's feature to start | Later wave; stacked in one stream when, after any split, each would be alone in its wave |
 | Unknown | Footprint confidence is low and the areas are near | Stacked; with no clean area, serial lane run by the integration owner |
 
 ## In a multi-agent run
@@ -64,4 +64,5 @@ flowchart TD
 - With nobody to ask, the skill plans the conservative way and lists any split that changes acceptance as a variant for you to approve.
 - Name your shared files (registries, migrations, generated code) in `CLAUDE.md` so step 2 treats them as hot.
 - State your agent cap and CI capacity. The skill caps each wave at the number of builders you give it, or at the smaller of the two if you give none.
+- Every contract or dependency conflict gets a `split_checks` row in the JSON saying what shared code was found, whether it was split out, and why.
 - A plan is valid for one base SHA. Re-plan the next wave after each merge.

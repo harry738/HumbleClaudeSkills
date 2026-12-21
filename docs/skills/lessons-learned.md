@@ -57,6 +57,7 @@ A lesson already in the store gets no new row. If its rule was followed it is ma
 - The lead waits for all slices (a barrier) before consolidating, because the same lesson often appears in several slices.
 - Dedupe searches the store, `CLAUDE.md`/`AGENTS.md` and project memory with synonyms; a lesson is new only after that search.
 - Workers (and a lead given a schema) return JSON valid against [the output schema](../../skills/lessons-learned/schemas/output.schema.json). The lessons store is append-only and lead-only.
+- An existing store keeps its format. A new one is a fixed table (`id | date | episode | kind | trigger | practice | why | evidence | confidence`), ids `LL-NNNN`, dated by the clock. The lead sets each lesson's `store_id` and writes the report from the final JSON.
 
 ## Install
 

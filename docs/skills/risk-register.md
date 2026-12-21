@@ -68,7 +68,8 @@ probabilities.
 ## Tips
 
 - Run alone or unattended, it drafts a missing register and records the request to create it for you instead of asking.
-- Each risk lists its past events with the cause seen in each, and an event with a different cause never raises the score. Likelihood 3 or more needs a same-cause event, a dated trigger or conditions observed present. Every rate in a row names its denominator, and every incident-record file found is listed.
+- Each risk lists its past events with the cause seen in each, and an event with a different cause never raises the score. Likelihood 3 or more needs a same-cause event, a dated trigger or conditions observed present. Each past event also records its outcome, and only one that reached the claimed impact counts. Every rate in a row names its denominator, and every incident-record file found is listed (file names and a search of the text, source code excluded).
+- A failing check only counts as blocking merges if it is in the default branch's required checks, which the run reads and records; otherwise merge-block impact is capped at 2.
 - Name your hard stops in `CLAUDE.md`. Risks touching them score highest impact.
 - Put an expiry date on every ignore or suppression. Dated triggers are the
   easiest risks to find and the most often missed.

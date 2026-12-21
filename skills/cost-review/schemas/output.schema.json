@@ -419,6 +419,37 @@
                   "null"
                 ],
                 "description": "Date the spent figure was stated; null when spent is null"
+              },
+              "burn_rate": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "A stated rate, e.g. 3.09 per day; never a line item",
+                "required": [
+                  "amount",
+                  "currency",
+                  "per",
+                  "stated_on"
+                ],
+                "properties": {
+                  "amount": {
+                    "type": "number"
+                  },
+                  "currency": {
+                    "type": "string"
+                  },
+                  "per": {
+                    "type": "string",
+                    "description": "day, week, month"
+                  },
+                  "stated_on": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
               }
             }
           }

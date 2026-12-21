@@ -69,9 +69,10 @@ flowchart TD
 
 - Name your decision store and who may decide what in `CLAUDE.md`. Step 0 reads it.
 - With more than one store (say an ADR folder and a decisions table), it picks the one with an
-  index, and searches the other stores' headings and table rows as well as file names, so a number such as 0007 is never reused.
+  index, and searches the other stores' record headings, table ids and file names (not any line that holds the number), so a number such as 0007 is never reused.
 - If your project also wants a copy in a memory file or wiki, a run that could
   not write it, or cannot tell whether the rule applies, reports `partial`, not `ok`.
+- It lists every code file its searches match, with the command and count, and hands the ones that really conflict to /drift-check.
 - "I decided" in your message counts: you are recorded as the decider.
 - Say the cost out loud when you decide ("we accept the extra ops work"). It
   becomes the consequences line instead of a question.

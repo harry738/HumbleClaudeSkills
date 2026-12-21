@@ -13,12 +13,11 @@ description: >-
 
 # Parallel Plan — decompose work into independent streams
 
-Two agents must never edit the same file (contract §4). This skill is what
-decides that. It turns a list of work items into **streams**: each stream owns
-a disjoint set of paths, runs on its own branch and worktree, and items that
-share files are **stacked** inside one stream instead of racing. When the
-footprint of an item cannot be predicted with confidence, the item goes in the
-serial lane, not in a parallel stream. Contract:
+Two agents must never edit the same file (contract §4). This skill decides
+that. It turns work items into **streams**: each owns a disjoint set of paths on
+its own branch and worktree, and items that share files are **stacked** inside
+one stream instead of racing. An item whose footprint cannot be predicted
+with confidence goes in the serial lane. Contract:
 [multi-agent contract](references/multi-agent-contract.md).
 
 **Announce at start:** "I'm using the parallel-plan skill to split this work into independent streams."
@@ -32,9 +31,9 @@ serial lane, not in a parallel stream. Contract:
   agents, and files the project treats as shared or owner-only (registries,
   migrations, lockfiles, generated code, a changelog). Project rules win.
 - Plan files go to `tasks/parallel-plan/<YYYY-MM-DD>-<slug>.md` unless the
-  project has its own place for plans; create the directory if missing.
-- No branch naming rule found: propose `<prefix>/<stream-id>-<slug>` and say in
-  `unverified` that the names are proposed.
+  project has its own place; create the directory.
+- No branch naming rule: propose `<prefix>/<stream-id>-<slug>` (prefix: the
+  project's commit prefix, else `plan`); say so in `unverified`.
 
 ## 1. Collect the work items
 
@@ -50,26 +49,30 @@ serial lane, not in a parallel stream. Contract:
   (`git rev-parse origin/<base>`). **Worker:** do not fetch (parallel fetches
   contend for the same ref locks); use the base SHA the lead passed, or else
   the local `git rev-parse origin/<base>` and note in `unverified` that it was
-  not refreshed. Record the SHA in the plan: footprints are only valid for it.
+  not refreshed. Record the SHA: footprints are only valid for it. `base.branch`
+  is the branch that SHA belongs to (the origin tip), not a local HEAD.
 
 ## 2. Predict each item's footprint (read-only)
 
 For every item, from the code, not from the item's title:
 - **Writes:** files it must create or change. Find them with `git grep -n <symbol>`,
   `git ls-files <dir>`, and the tests that cover them.
-- **Reads/contracts:** interfaces it depends on but should not change (types,
-  API schemas, DB tables).
+- **Reads/contracts:** interfaces it uses but must not change (types, schemas).
 - **Hot files:** shared files the change will also touch — lockfiles, migration
   directories (sequence numbers collide), route or plugin registries, barrel
   `index` files, settings registries, snapshots, changelogs, generated code.
 - **Co-change:** `git log --name-only --format= -n 300 -- <path>`. A file that
-  changes with an item's writes in most commits is a probable write too.
+  changes with an item's writes in most commits is a probable write.
 - **Confidence:** `high` (writes found in code), `medium` (inferred from
   co-change or naming), `low` (cannot tell without building).
 
 ## 3. Build the conflict graph
 
-Add an edge between two items when any of these holds:
+Add an edge between two items when any of these holds. For `contract` and
+`dependency`, `a` is the provider (the item that must finish first) and `b` the
+dependant; name the file that links them in `paths`, from the dependant's own
+files, tests or Depends line. No such file or line, no edge. For `unknown`,
+`paths` is the shared area. Conflicts use the ids from step 1, before any split.
 
 | Kind | Rule |
 | --- | --- |
@@ -83,16 +86,20 @@ Add an edge between two items when any of these holds:
 
 1. Connected components over `write-write`, `hot-file` and `unknown` edges
    become one **stream**, stacked in dependency order (an `unknown` edge is a
-   conflict: stack, never race). A `dependency` edge, or a `contract` edge
-   whose provider finishes first, never joins streams: it gives two streams in
-   two waves (item 3). A pair may have several `conflicts` entries.
-2. Try a cheap split first: an interface change two items share can become its
-   own item in wave 1, after which the rest may run in parallel. Splitting out
-   code an item already writes is not a scope change, even if the part has no
-   test of its own: the part inherits the item's acceptance line and is
-   verified by that item's tests. **Make this split whenever item 8 would find
-   an idle builder**, and list it in `splits`. Only a split that changes
-   acceptance needs approval (see Approval boundaries).
+   conflict: stack, never race). A `dependency` or `contract` edge between two
+   streams puts the provider's stream in an earlier wave (item 3). After the
+   splits in item 2, if a provider and its dependant would each still be the
+   only stream in their wave, stack them in one stream: a second worktree and a
+   merge buy nothing. A pair may have several `conflicts` entries.
+2. Try a cheap split first. Code two items share (a library, type or interface
+   one writes and the other imports) becomes its own item in wave 1; the rest
+   run in parallel in wave 2. Splitting out code an item already writes is not a
+   scope change, even if the part has no test of its own: the part inherits the
+   item's acceptance line. A test that needs another item's finished output
+   becomes its own part, in its own test file, in a later wave than both;
+   acceptance is unchanged. **Make this split whenever item 8 would find an
+   idle builder**, and list it in `splits`. Only a split that changes acceptance
+   needs approval (see Approval boundaries).
 3. `dependency` edges set **waves**: a stream starts only after every stream
    it depends on, or shares a path with in an earlier wave, has merged. List
    those in the stream's `after_streams`.
@@ -108,17 +115,27 @@ Add an edge between two items when any of these holds:
    lower of agent cap and CI capacity if the project states them.
 7. Name **one integration owner** (normally the lead) and the merge order.
 8. `idle_builders` = `max_parallel` minus the most streams in any one wave
-   (0 if negative). If it is above 0, go back to item 2 and apply every split
-   it allows before accepting the plan; what stays above 0 goes in `unverified`
-   with the split that would use it, if any.
+   (0 if negative; the serial lane is not a wave). If it is above 0, go back
+   to item 2 and apply every split it allows before accepting the plan; what
+   stays above 0 goes in `unverified` with the split that would use it. Fill
+   `split_checks`: one row per `contract` and `dependency` conflict, with the
+   `shared` code found (or null), whether it was `split` out, and the `reason`.
 
 ## 5. Check the plan before handing it over
 
 - For every pair of streams in the same wave, compare owned paths, including
   directory prefixes. Any shared path fails the plan: merge those streams or
   move one to a later wave with the other in its `after_streams`.
-- Every input item appears once: a stream, the serial lane, or `deferred`.
-- If `git rev-parse origin/<base>` moved, re-run step 2 for changed paths.
+- No `contract` or `dependency` dependant starts before its provider: it is
+  stacked after it, or its stream lists the provider's (or, after a split, the
+  shared part's) in `after_streams`.
+- Every input item, or each of its parts if split, appears once: a stream, the
+  serial lane, or `deferred`.
+- `split_checks` has as many rows as `contract` plus `dependency` conflicts.
+  Every "X depends on / reads Y" in the summary is a conflict row, provider `a`.
+- Each variant in `needs_lead` passes the path and provider checks above too:
+  never offer one that starts a dependant before the code it imports exists.
+- If `origin/<base>` moved, re-run step 2 for changed paths.
 
 ## 6. Write and hand off
 
@@ -131,7 +148,7 @@ Worker returns the JSON only.
 ## Side effects
 
 - `git fetch --all --prune` (remote-tracking refs only) — **lead only**.
-- `gh issue list` (read-only, if `gh` is installed and authenticated). Either role.
+- `gh issue list` (read-only, if `gh` works). Either role.
 - Writes the plan file — **lead only**, or a worker's assigned output path.
 - No branches, worktrees, commits or pushes; those belong to `/worktree-manager`.
 
@@ -148,11 +165,10 @@ Worker returns the JSON only.
 ## Multi-agent use
 
 - **Worker:** given items (and maybe an output path), run steps 1–5 read-only
-  and return one JSON object, with no prose around it. If the prompt gives a
-  narrower schema (e.g. step 2 only), return that instead. Never ask the user,
-  fetch, write the plan file unless given that path, or start agents; put scope
-  questions, cap overruns, the start decision and hard-stop items in
-  `needs_lead`.
+  and return one JSON object, no prose. A narrower schema in the prompt
+  (e.g. step 2 only) wins. Never ask the user, fetch, write the plan file unless
+  given that path, or start agents; put scope questions, cap overruns, the start
+  decision and hard-stop items in `needs_lead`.
 - **Lead:** owns the plan file, the choice of integration owner and the start.
 - **Unit of fan-out:** one work item's footprint (step 2). Footprinting is
   read-only and independent, so it fans out safely, no worktrees needed.
@@ -207,16 +223,15 @@ Worker (or a lead given the schema) also returns one object valid against
 
 ## Failure handling
 
+- **Challenge not done:** `partial`, with the reason in `unverified`.
 - **No items or no acceptance lines:** `blocked`; ask (lead) or use
   `needs_lead` (worker). Don't invent backlog.
 - **`gh` or backlog unreachable:** plan from the items given, `partial`, name
   the source in `unverified`.
 - **Not a git repo / no base branch:** skip co-change, drop every confidence
   one level, say so.
-- **Everything conflicts:** valid. Return one stream or the serial lane and say
-  why; never force parallelism.
-- **Item too big or touches a hard stop:** propose a split or park it in
-  `deferred`.
+- **Everything conflicts:** valid. Return one stream or the serial lane, say why.
+- **Item too big or touches a hard stop:** propose a split, or `deferred`.
 
 ## Examples
 
@@ -224,10 +239,9 @@ Worker (or a lead given the schema) also returns one object valid against
   (`hot-file`): stacked in stream A. 44 changes an API type 52 reads
   (`contract`): split 44's type change out as wave 1, then 44-rest and 52 run in
   parallel with A in wave 2. Integration owner: lead; merge A, B, C.
-- *Missing context:* "plan the parallel work", no items, no backlog found —
-  nothing to plan; ask for the list or a `/prioritise` result.
-- *Unexpected input:* "refactor everything in `src/`" overlaps every stream, so
-  it goes to the serial lane with a suggested split by package.
+- *Missing context:* no items or backlog: ask for a list or run `/prioritise`.
+- *Unexpected input:* "refactor everything in `src/`" goes to the serial lane
+  with a suggested split by package.
 
 ## Notes
 

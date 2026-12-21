@@ -79,7 +79,8 @@ Go to the thing, not to comments about it:
   list both sets of fields and diff them; do not eyeball.
 - **Defaults and limits:** follow the value to where it is compared. `git grep -n`
   the constant, its resolver and the check function across the repo at `<sha>` and read
-  every caller, including any later re-check (request time and commit time, say). List every
+  every caller, including any later re-check (request time and commit time, say),
+  and list each non-test one in `callers`, for a fail-closed rule too. List every
   literal, override, clamp and seeded setting, then state in `observed` the
   effective value and the null handling at each caller (per mode, per tenant),
   and what it becomes if the setting cannot be read. Read each value; never write an
@@ -90,10 +91,12 @@ Go to the thing, not to comments about it:
   `missing`; a remote setting you cannot read is `unverifiable`.
 - **Behaviour and errors:** read the branch that handles the case, then the test
   that asserts it. Read the test's mocks: a test whose mock does the work proves
-  nothing. Run only cheap, targeted existing tests (`<test command> <file>`); a
-  worker skips any that need a database or service and lists them in
-  `unverified`. Read the exit code directly, and never edit or add tests in this skill.
-  Tests run against the working tree, not `<sha>`: only count a result as
+  nothing. Before calling a test missing, `git grep` the check's result field and
+  function name across all test files; if another file covers it, the drift is the
+  spec's pointer (`likely_fix_side` `spec`): cite that file. Run only cheap,
+  targeted existing tests (`<test command> <file>`); a worker skips any that need
+  a database or service and lists them in `unverified`. Read the exit code
+  directly; never edit or add tests. Tests run against the working tree, not `<sha>`: only count a result as
   evidence when `git rev-parse HEAD` equals the snapshot SHA and
   `git status --short` shows no changes to the files involved; otherwise
   record the run in `unverified`.
@@ -102,7 +105,7 @@ Go to the thing, not to comments about it:
 
 | Verdict | Meaning |
 | --- | --- |
-| `match` | Code does what the clause says on every path, including switches that are off today, with its caller opened and, where it matters, its test read. If `gap` would not be empty, it is not `match`: read the missing code first; if some stays unread, use `partial` and name it in `gap` |
+| `match` | Code does what the clause says on every path, including switches that are off today, with its caller opened and, where it matters, its test read. If `gap` would not be empty, it is not `match`: open every caller the grep lists first. Only past about 15 may the rest stay unopened: if those opened show no drift, use `partial` and start `gap` with "UNREAD:" and the unopened `file:line`s; if they do, give the verdict they show and put the rest in `unverified` |
 | `divergent` | Code exists and does something different (other value, field, order, error), or the clause says only/never/every and one counterexample exists |
 | `missing` | No implementation found for the clause, or a `process` clause no hook, CI job or setting enforces |
 | `partial` | Implemented for some cases or inputs, behind a switch that is off, or the stated value holds by default but an override replaces it (use `divergent` instead if the clause says only/never/every) |
@@ -116,14 +119,19 @@ clause mentions. Limit it to those modules; list each with `file:line`.
 For every non-match, record `likely_fix_side`: `code`, `spec`, or `owner_decides`
 (`none` on a `match`), with one line of reasoning in `fix_reason` (for example
 "spec changed after code, newer commit cites it"). Default to `owner_decides`
-when the evidence does not point one way.
+when the evidence does not point one way, and whenever changing the spec would
+loosen a safety rule, limit or hard stop: give both options in `fix_reason` and
+add a `needs_lead` row.
 
 ## 5. Report
 
 Before returning, check: `clauses` has `counts.total` rows, the verdict counts
-add up to it, and no `match` row has a non-empty `gap`. If `total` is below
-`clauses_in_section`, name each missing clause in the summary and set status
-`partial`.
+add up to it, and no `match` row has a non-empty `gap`; every limit or
+fail-closed clause has `callers` matching the grep for its constant, resolver and
+check function, less any named as unopened; `counts.unread` equals the rows whose
+`gap` starts "UNREAD:", and the summary gives that number apart from real drift.
+Above zero, status is `partial`. If `total` is below `clauses_in_section`, name
+each missing clause in the summary and set status `partial`.
 
 Lead: render **Output**, worst first (`divergent` on a `constraint` or `error`
 clause, then `missing`, `divergent`, `partial`, undocumented); offer to save it.
@@ -155,10 +163,10 @@ Worker: return only the JSON object; "save the report" goes in `needs_lead`.
   given the whole spec does steps 0-5 and runs it, as does the merge step.
 - **Verifier:** a second agent re-checks each `divergent`, `missing` and
   `partial` verdict at the same SHA from the evidence alone: re-reads the cited
-  `file:line`, repeats the search for `missing`, follows overrides for a limit.
-  It also re-checks each `match` on a `constraint`, `default` or `error` clause,
-  looking for a caller or switch that breaks it.
-  Sets `verified: true` on each it reproduces; otherwise corrects the verdict,
+  `file:line`, repeats the search for `missing`, follows overrides for a limit and
+  repeats the grep behind `callers`. It also re-checks each `match` on a `constraint`,
+  `default` or `error` clause, looking for a caller or switch that breaks it. Sets
+  `verified: true` on each it reproduces; otherwise corrects the verdict,
   sets `verified: false`, says why in `observed` and recomputes `counts`. When
   the report will feed `/quality-gate`, it re-checks every `match`.
 - **Lead:** steps 0-2, splits clauses by section, merges by clause id, runs
@@ -177,13 +185,15 @@ phase('Check')
 const checked = await pipeline(sections,
   (s) => agent(`role: worker. Use the drift-check skill on ${spec} section "${s.title}" at ${sha}. Clauses: ${JSON.stringify(s.clauses)}. Modules: ${modules.join(', ')}`,
     { label: `check ${s.title}`, phase: 'Check', schema }),
-  (out) => out && agent(`role: worker, drift-check verifier. At ${sha}, re-check every divergent, missing and partial verdict from its evidence, and each match on a constraint, default or error clause for a caller or switch that breaks it; set verified true on each you reproduce, else correct the verdict and set verified false. Recompute counts. Return the same schema. Input: ${JSON.stringify(out)}`,
+  (out) => out && agent(`role: worker, drift-check verifier. At ${sha}, re-check every divergent, missing and partial verdict from its evidence, and each match on a constraint, default or error clause for a caller or switch that breaks it; repeat the grep behind each callers list and add any it missed; set verified true on each you reproduce, else correct the verdict and set verified false. Recompute counts. Return the same schema. Input: ${JSON.stringify(out)}`,
     { label: 'verify', phase: 'Verify', schema }))
 phase('Merge')
-const clauses = checked.filter(Boolean).flatMap((r) => r.result.clauses)
+const done = checked.filter(Boolean)
+const clauses = done.flatMap((r) => r.result.clauses)
+const open = { unverified: done.flatMap((r) => r.unverified), needs_lead: done.flatMap((r) => r.needs_lead) }
 const expected = sections.flatMap((s) => s.clauses).length // a lost worker's clauses still count
 log(`${clauses.length}/${expected} clauses checked`)
-return agent(`role: worker, drift-check merge step. Merge these clauses by id, set counts.clauses_in_section to ${expected} (partial if fewer rows), run undocumented-behaviour detection in ${modules.join(', ')} at ${sha}, rank worst first, return the schema. ${JSON.stringify(clauses)}`,
+return agent(`role: worker, drift-check merge step. Merge these clauses by id, set counts.clauses_in_section to ${expected} (partial if fewer rows), run undocumented-behaviour detection in ${modules.join(', ')} at ${sha}, rank worst first, recompute counts, keep every unverified and needs_lead row, return the schema. ${JSON.stringify({ clauses, ...open })}`,
   { label: 'merge', phase: 'Merge', schema })
 ```
 
@@ -194,7 +204,7 @@ Lead markdown:
 ```markdown
 ## Drift check — <spec path> vs code @ <short sha>, <date>
 Spec last changed <date> · code last changed <date> · <n> clauses · match <a>
-· divergent <b> · missing <c> · partial <d> · untestable <e> · unverifiable <f>
+· divergent <b> · missing <c> · partial <d> (unread <u>) · untestable <e> · unverifiable <f>
 ### Drift (worst first)
 - <clause id> "<quoted clause>" (<spec file:line>) — code: <what it does> (<file:line>) → fix <code|spec|owner decides>: <reason>
 ### Undocumented behaviour

@@ -20,20 +20,19 @@ to something observed. A risk is a **future** event; one that already happened
 is an issue (`/blockers`, `/ci-triage`). This skill proposes rows and changes.
 Accepting or closing a risk is the owner's decision, not the agent's.
 
-**Announce at start:** "I'm using the risk-register skill to review the project's risks."
+**Announce at start (lead only):** "I'm using the risk-register skill to review the project's risks."
 
 ## 0. Learn the conventions
 
-- Read the clock (`date`, or `Get-Date` in PowerShell). Review dates,
+- Read the clock (`date -Iseconds`, or `Get-Date -Format o`). Review dates,
   proximity and "stale since" are measured against it.
 - Read the project's instructions (`CLAUDE.md` / `AGENTS.md` / `README`) and,
-  as lead, memory for: an existing **risk register** (path, columns, scoring scale), the
-  **hard stops** and risk rules (these mark the highest-impact areas), the
-  **decision log**, the **worklog / handovers**, the **test command**, and who
-  owns what. Project rules override the defaults below.
-- Register location: the project's own, else `tasks/risk-register/register.md`
-  (one living file). Review snapshots go in
-  `tasks/risk-register/<YYYY-MM-DD>-review.md`.
+  as lead, memory for: an existing **risk register** (path, columns, scoring
+  scale), the **hard stops** (the highest-impact areas), the **decision log**,
+  the **worklog / handovers** and who owns what. Project rules override the
+  defaults below. A decision log outside the repo goes in `unverified`.
+- Register: the project's own, else `tasks/risk-register/register.md`; review
+  snapshots in `tasks/risk-register/<YYYY-MM-DD>-review.md`.
 - For more than one project, use only the `/portfolio` registry (a path given,
   one named in project instructions, else `~/.claude/portfolio/projects.yaml`).
 
@@ -42,18 +41,21 @@ Accepting or closing a risk is the owner's decision, not the agent's.
 - Parse every row into: `id` (`R-001`…, never reused), statement, category,
   likelihood, impact, score, proximity, owner, mitigation, trigger, status,
   last reviewed, evidence. Map the project's own columns; don't rename them.
-- Note rows with no owner, no evidence, or `last reviewed` older than the
-  project's cadence (default 30 days). They are review targets in step 4.
+- Rows with no owner, no evidence, or `last reviewed` older than the project's
+  cadence (default 30 days) are review targets in step 4.
 
 ## 2. Collect risk signals (read-only)
 
 Gather from each source that exists; record those skipped.
 
-- **Incidents and backlog:** find the records first:
-  `git ls-files | grep -i -E "incident|issues?[_-]|post[-_]?mortem|(^|[^a-z])rca([^a-z]|$)|runbook|outage"`.
-  Put every hit in `result.incident_files` and in `sources_read` or
-  `sources_skipped`; say "no incident log" only when it returns nothing. Read
-  them and the roadmap or backlog file. For each candidate, `git grep` its key
+- **Incidents and backlog:** find the records with both
+  `git ls-files | grep -i -E "incident|issues?[_-]|post[-_]?mortem|(^|[^a-z])rca([^a-z]|$)|runbook|outage"`
+  and `git grep -l -w -E "INCIDENT|RCA|post-mortem" -- "*.md"`. Drop source and
+  test files. Put every remaining hit in `result.incident_files` and in
+  `sources_read` or `sources_skipped`; say "no incident log" only when both
+  return nothing. Read incident registers, then RCAs, then dated logs newest
+  first, then the roadmap or backlog file. An unread RCA makes the run `partial`
+  and goes in `unverified`. For each candidate, `git grep` its key
   term and record the **latest** occurrence and whether the control worked that
   time. A mitigation marked done that failed again is the finding.
 - **Written concerns:** `git grep -n -i -E "fragile|workaround|hack|until [0-9]{4}-|expires?|deprecated|single point"`
@@ -67,7 +69,7 @@ Gather from each source that exists; record those skipped.
 - **Concentration:** `git shortlog -sne --since="6 months ago" HEAD -- <path>`
   (the `HEAD` matters: with no revision and no terminal, `git shortlog` reads
   stdin and prints nothing). Before the test, merge names that share an email
-  or an obvious alias and drop bots; list any merge in `unverified` unless a
+  or an obvious alias (same name, different email counts) and drop bots; list any merge in `unverified` unless a
   `.mailmap` confirms it. One person over ~80% of a critical path's commits is
   a bus-factor risk.
 - **Delivery health:** `gh run list --branch <default> --limit 500 --json conclusion,workflowName,event,createdAt,databaseId`
@@ -75,8 +77,15 @@ Gather from each source that exists; record those skipped.
   (raise `--limit` until it reaches 90 days back or 1000 runs). The denominator
   is that workflow's runs that ended `success` or `failure`, not cancelled ones.
   Read the failing lines of the latest failure and of one per earlier cluster
-  (`gh run view <id> --log-failed`) and count per cause. If new causes keep
-  arriving, that pattern is a candidate too. Skip housekeeping bot runs. `gh pr list --state open --json number,title,createdAt,files`
+  (`gh run view <id> --log-failed`) and count per cause. A cluster runs from
+  the first failure after a success to the next success; quote both run
+  timestamps. If new causes keep arriving, that pattern is a candidate too:
+  write its cause as the pattern, and each earlier cause is a precedent. Skip
+  housekeeping bot runs. Read which checks block merges:
+  `gh api repos/{owner}/{repo}/branches/<default>/protection/required_status_checks --jq .contexts`
+  and `gh api repos/{owner}/{repo}/rules/branches/<default> --jq '[.[]|select(.type=="required_status_checks")|.parameters.required_status_checks[].context]'`
+  (404 "Branch not protected" on the first means none; any other error means unreadable, `null`) and put the names in `result.required_checks`.
+  Date a PR from `gh pr view <n> --json mergedAt`, not from its commit. `gh pr list --state open --json number,title,createdAt,files`
   for PRs open > 30 days that touch critical paths. Without `gh`, skip and record it.
 - **Dependencies:** missing lockfile, `latest` ranges, git deps on branches. Run
   `npm audit --json` / `pip-audit` / `cargo audit` only if the project uses it (network).
@@ -105,23 +114,27 @@ Gather from each source that exists; record those skipped.
 | --- | --- | --- |
 | 1 | No sign it is building | Cosmetic, minutes to fix |
 | 2 | Possible, no precedent here | A day lost, no user harm |
-| 3 | Has happened once, or conditions are present | A release slips or a feature breaks |
+| 3 | Has happened once, or conditions are present | A release slips, a feature breaks, or a required check blocks merges |
 | 4 | Has happened more than once, or a dated trigger falls inside that period but over 2 weeks away | Data loss, outage, or a hard-stop area affected |
 | 5 | Trigger date passed or under 2 weeks away | Money, security, legal, or irreversible harm |
 
 - **Before scoring, re-open every source you cite** (you do this yourself, with
   or without a verify worker). Fill `precedents` with one entry per past event
-  you rely on: its `cause_seen` read from the log, and `same_cause` true only if
-  that cause equals the row's cause (a failure from another advisory is not a
-  precedent for this one). Fill `counts` with every count or rate in the row
+  you rely on: its `cause_seen` and `outcome_seen` read from the log, `same_cause`
+  true only if that cause equals the row's cause (a failure from another
+  advisory is not a precedent for this one), and `same_impact` true only if the
+  outcome reached the row's claimed impact (a stack that stayed up is not a
+  precedent for an outage). Fill `counts` with every count or rate in the row
   as `n` of `of`, naming the denominator (null for a plain total). Also check that the recorded outcome
   matches the impact you claim, and that the mitigation removes the stated cause
   (a second runner on the same host does not cover a host outage). Correct or
   drop what fails.
+- A check not in `required_checks` blocks nothing: cap the impact of any
+  merge-block claim at 2. If `required_checks` is null, do the same and say so.
 - `score = likelihood × impact`. Give one line of rationale per number tied to
   evidence; if nothing observed shows the cause or trigger is present, cap
   likelihood at 2 and add to `unverified`. Likelihood 3 or more needs a
-  `same_cause` precedent, a dated trigger you read, or conditions observed present.
+  precedent with `same_cause` and `same_impact` true, a dated trigger you read, or conditions observed present.
   Score for the environment the project runs today; note the other in the rationale.
 - Proximity: `now` (< 2 weeks), `soon` (< 3 months), `later`.
 - For every existing open row: re-check its evidence and trigger, compare the
@@ -136,22 +149,22 @@ top risks give one concrete mitigation each (a test, a pin, a second reviewer,
 a calendar date) and the person or role the sources suggest as owner, marked
 "proposed". Accepting a risk is a decision: route it to `/decision-log`.
 
-Hand-offs: mitigations into work → `/prioritise` or `/delegate`; an acceptance
-→ `/decision-log`; design → `/architecture-review`; security → `/security-architect-review`.
+Hand-offs: work → `/prioritise` or `/delegate`; acceptance → `/decision-log`;
+design → `/architecture-review`; security → `/security-architect-review`.
 
 ## 6. Update the register (lead only)
 
 - Re-read the register right before writing. Apply only approved changes: new
   rows get the next free `R-` id; updates append "YYYY-MM-DD: 6 → 12, reason"
   to the row's log. Never delete a row; closed rows keep their evidence.
-- Write the review snapshot. Stage explicit paths if the project commits it.
+- Write the review snapshot; stage explicit paths if it is committed.
 
 ## Side effects
 
-- Reads files, git history and tracker data in scope; `gh` calls are read-only
-  with the user's existing auth. Audit tools in step 2 make network calls.
-- **Lead only:** writing the register and snapshot. A worker writes only the
-  output path it was given, or nothing. Never opens issues, comments or pings.
+- Reads files, git history and tracker data in scope; `gh` calls are read-only.
+  Audit tools in step 2 make network calls.
+- **Lead only:** writing the register and snapshot. A worker writes only its
+  given output path. Never opens issues, comments or pings.
 
 ## Approval boundaries
 
@@ -216,25 +229,22 @@ As a worker, return one JSON object that validates against
   `partial`.
 - **Unreachable source** (no `gh` auth, no audit tool, offline): `partial`;
   list each in `unverified` with the error, and score without it.
-- **Register in an unknown format:** read it as-is; propose, don't apply, a migration.
+- **Unknown register format:** read as-is; propose, don't apply, a migration.
 - **Unexpected input** (a request to close all risks, accept one on the user's
   behalf, or assign people): do the read-only review, put the change in
   `needs_lead` or ask, and never apply it silently.
 
 ## Examples
 
-- **Normal:** "/risk-register". R-004 (one maintainer owns the billing module)
-  rises 8 → 12: `git shortlog` shows 94% of 6-month commits from one author and
-  a second has left. New: an advisory ignore lapses in 9 days (5 × 4 = 20,
-  proximity `now`). R-002 proposed closed: the pin landed in PR #311.
-- **Missing context:** no register, no `gh`. Draft 6 risks from code and docs,
-  CI under "Not checked", `partial`, ask before creating `tasks/risk-register/register.md`.
-- **Unexpected input:** "Accept all the low ones." List each with its evidence
-  and ask for a yes per row; accepted ones go to `/decision-log`.
+- **Normal:** "/risk-register". R-004 (one maintainer owns billing) rises
+  8 → 12: `git shortlog` shows 94% of commits from one author. New: an advisory
+  ignore lapses in 9 days (5 × 4 = 20, `now`). R-002 proposed closed: pin merged.
+- **Missing context:** no register, no `gh`. Draft 6 risks, CI under "Not checked", `partial`.
+- **Unexpected input:** "Accept all the low ones." List each with evidence and
+  ask for a yes per row; accepted ones go to `/decision-log`.
 
 ## Notes
 
 - **Never fabricate** a score, owner, date or trigger. An unknown owner, date or
   trigger is `null`; a candidate you cannot score goes in `unverified`, not `risks`.
-- Scores order the list; never present them as probabilities.
-- A risk with no owner after two reviews goes to "need your decision".
+- Scores are not probabilities. A risk with no owner after two reviews goes to "need your decision".

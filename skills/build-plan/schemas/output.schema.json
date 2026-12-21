@@ -170,7 +170,8 @@
                     "criterion",
                     "kind",
                     "command",
-                    "expected"
+                    "expected",
+                    "proof_line"
                   ],
                   "properties": {
                     "criterion": {
@@ -188,6 +189,10 @@
                     },
                     "expected": {
                       "type": "string"
+                    },
+                    "proof_line": {
+                      "type": "string",
+                      "description": "Output line that would be missing if the target did not exist, normally the test's own name, not a count; 'exit code alone' only if the command was seen to fail with a wrong name; 'manual' for a manual check."
                     }
                   }
                 }
@@ -280,6 +285,13 @@
             },
             "end_to_end": {
               "type": "string"
+            },
+            "also_run": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Other runners (typecheck, lint) when suite_command is one command."
             }
           }
         }

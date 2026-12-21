@@ -37,12 +37,18 @@ preference is not a decision until a named decider accepts it.
   Common shapes: `docs/adr/NNNN-<slug>.md` (one file per decision),
   `DECISIONS.md` or `docs/decisions.md` (a table or dated sections).
 - Several stores: use the one with an index or convention file. In each other
-  store search headings and table rows for the next number, written without
-  leading zeros: `git grep -n -E '^(#+|\|)[^0-9|]*0*<n>([^0-9]|$)' -- <store>`
-  (outside the repository: `grep -rnE`), then compare its file names too:
-  `0007-x.md` can be headed `ADR-0007`. A hit means the number is taken: try the
-  next until it is free in every store. List each store, command and hit count
-  in `store.other_stores`, and the choice in `needs_lead`.
+  store search for the id, not for any line holding the number. Copy
+  `<prefix>` from how its headings or table cells write ids (`ADR-`, `D-`,
+  `\[D-` for a linked cell, empty for a bare number), write `<n>` without
+  leading zeros, and run
+  `git grep --untracked -n -E '^(#+ +|\| *)<prefix>0*<n>([^0-9]|$)' -- <store>`
+  (outside the repository: `grep -rnE`), then for file names
+  `git ls-files -co --exclude-standard <store> | grep -E '(^|/)([A-Za-z]+[-_])?0*<n>[-_.]'`:
+  `0007-x.md` can be headed `ADR-0007`. Count only hits on a record's own
+  heading, first table cell or file name; `### D7` or `| 7 |` inside a record
+  is not an id. A counted hit means the number is taken: try the next until it
+  is free in every store. List each store, command and counted hits in
+  `store.other_stores`, and the choice in `needs_lead`.
 - No store anywhere: propose `tasks/decision-log/decisions.md`, one markdown
   section per decision, ids `D-0001` upward, and create it only after the
   user says yes (see Approval boundaries). A worker reports `store.exists:
@@ -57,7 +63,7 @@ From the user's words, or the source handed over, extract exactly:
 - **Decider** and **date decided**. Both come from the source. If the decider
   is unknown or is the agent itself, stop: it is a proposal, not a decision.
   "I decided" in this turn names the requester: use their name from git config
-  or project memory (not a placeholder), else write "requester" and list it in `unverified`.
+  or project memory (not a placeholder), else write "requester" (a named decider) and list it in `unverified`.
 - **Options considered**, including "do nothing" if it was on the table. Only
   options the source names; never invent alternatives to look thorough.
 - **Rationale**: the reasons given, in the decider's terms. Mark any reason you
@@ -79,9 +85,13 @@ puts the question in `needs_lead`.
   worker fills `supersedes` and puts the confirmation in `needs_lead`.
 - **Narrows or extends one:** record it as new and reference the related id.
 - `git grep` the code for what the decision rules out, and for code that fails
-  its stated reason (for "no install step": scripts run through a loader or
-  importing packages). Name the files under follow-ups for `/drift-check`;
-  change no code here.
+  its stated reason (for "no runtime dependencies":
+  `git grep -lE "from ['\"][^.'\"]" -- src` lists files with package imports).
+  Use `-l`, so each file is one hit. Put each search in `result.drift_searches`
+  with its command, `hits` (number of files) and every file in `files`; `[]` if
+  the decision rules out nothing in code. Open each file: name every one that
+  really conflicts under follow-ups for `/drift-check`, and say why the others
+  do not. Change no code here.
 
 ## 3. Draft the record
 
@@ -96,7 +106,7 @@ Use the store's format. Without one, use these fields, in order:
 | `options` | each with a one-line trade-off |
 | `decision` · `rationale` | what was chosen and why |
 | `consequences` | positive, negative (cost, risk accepted, what it rules out), follow-ups |
-| `revisit_when` | a concrete trigger: a metric, a date, an event. `null` if none given, unless the store requires the section: then write one marked `Inferred:` in the record and the JSON |
+| `revisit_when` | a concrete trigger: a metric, a date, an event. `null` if none given, unless the store requires the section: then write one marked `Inferred:` in the record and the JSON (`Inferred: if the queue passes 500 jobs/s`), never "Null" or blank |
 | `supersedes` · `related` · `evidence` | ids, and links to the source (PR, handover, file:line) |
 
 Keep it short. Link the discussion; do not paste it.
@@ -111,7 +121,10 @@ Keep it short. Link the discussion; do not paste it.
 - Re-read the store right before writing; take the next free id from that read
   (free in the other stores too, step 0).
 - **Append only.** A new row, section or ADR file, in the existing file's line
-  endings (the `w/` column of `git ls-files --eol <file>`). The one permitted edit to an
+  endings (the `w/` column of `git ls-files -co --eol <file>`; for a new ADR
+  file, those of its newest sibling). Read and write bytes (python `"rb"`, `"wb"`), not
+  `sed -i`; then the same command must show the same `w/` value, and
+  `git diff --numstat` zero deletions apart from a confirmed status edit. The one permitted edit to an
   existing record is its `status` and a `superseded_by` pointer, and only after
   the user confirmed the supersession.
 - Set `result.mirror_rule`: `none` (the project requires no copy), `required`,
@@ -120,7 +133,7 @@ Keep it short. Link the discussion; do not paste it.
   - `required`: write each in the same turn; a memory or instruction store per
     /remember steps 4-6 (dedupe, store format, index line, read back).
   - `unclear`: ask the user. Until they answer, `done: false`, the question in
-    `needs_lead`.
+    `needs_lead` with a recommended answer. Nobody to ask: write no mirror.
   - Lead: status is `ok` only if the rule is `none` or every mirror has
     `done: true`, else `partial`. A worker reports `done: false` and lists the
     write in `needs_lead`.

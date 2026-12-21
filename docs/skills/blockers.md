@@ -28,7 +28,7 @@ flowchart TD
     F -->|Yes| F2["Mark possibly-resolved"]
     F -->|No| G["4 · Join into a graph<br/>confidence · chains · cycles"]
     F2 --> G
-    G --> H["5 · Rank<br/>cycles → multi-project decisions → impact → age"]
+    G --> H["5 · Rank<br/>cycles → multi-project decisions → decisions due within 7 days → impact → age"]
     H --> I{"Outward action asked for?"}
     I -->|Yes| X(["Stop and ask you"])
     I -->|No| R["Report + hand-offs"]
@@ -69,7 +69,9 @@ flowchart TD
 ## Tips
 
 - A worker given the whole job re-checks its own evidence before returning.
-- Possibly-resolved rows rank after open ones.
+- Possibly-resolved rows rank after open ones. A merged PR only resolves a row
+  if it delivers the thing awaited, not an owner step.
+- Open PRs with failing checks become rows even when nobody names a wait.
 - A wait that only a worklog states is checked against merged PRs. If the log is
   more than a week old, confidence is capped at medium.
 

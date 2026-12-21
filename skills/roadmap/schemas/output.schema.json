@@ -47,7 +47,8 @@
             "location",
             "ref",
             "commit",
-            "read_at"
+            "read_at",
+            "unlisted_since"
           ],
           "properties": {
             "location": {
@@ -69,6 +70,10 @@
             "roadmap_last_changed": {
               "type": "string",
               "description": "Commit date of the last change to the roadmap file, ISO 8601"
+            },
+            "unlisted_since": {
+              "type": "string",
+              "description": "ISO 8601 cut-off for id-less merged PRs: earliest commit date among the commit entries of the in-scope items' evidence_refs; roadmap_last_changed if none"
             },
             "scope": {
               "type": "string",
@@ -310,7 +315,8 @@
           "additionalProperties": false,
           "required": [
             "count",
-            "command"
+            "command",
+            "filters"
           ],
           "description": "Set when more than 30 unlisted commits remain after filtering",
           "properties": {
@@ -320,7 +326,14 @@
             },
             "command": {
               "type": "string",
-              "description": "Exact command that lists the rest"
+              "description": "Command that lists the candidates before the filters"
+            },
+            "filters": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Each filter applied after the command; count is of the filtered set"
             }
           }
         }

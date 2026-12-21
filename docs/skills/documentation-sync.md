@@ -9,7 +9,7 @@
 | **Command** | `/documentation-sync <files>`, or "the README is out of date" |
 | **Purpose** | Check every factual claim in the named docs (commands, paths, links, env vars, settings, versions, counts, status lines) against the repository, then fix the stale ones |
 | **Changes** | Doc files in scope, only the edits you approve. Saves a report under `tasks/documentation-sync/` if you agree |
-| **Stops when** | No docs are named or found, a fix needs a regenerate command or an owner decision, or the doc may be right and the code wrong |
+| **Stops when** | No docs are named or found, a fix needs a regenerate command or an owner decision (always so when it would loosen a safety rule or limit), or the doc may be right and the code wrong |
 | **Never** | Edits code to match a doc, rewrites historical records, hand-edits generated files, or pushes |
 | **Pairs with** | [Drift Check](drift-check.md) when a spec may be the correct side (an approved drift-check spec fix is applied here; an ADR goes to Decision Log as a supersession) · [Roadmap](roadmap.md) for commitments · [Context Audit](context-audit.md) for agent instructions · [Decision Log](decision-log.md) for owner rulings |
 | **Multi-agent role** | Lead scopes and approves; one worker per doc file checks, a second re-checks, workers in their own worktrees apply |
@@ -46,7 +46,7 @@ flowchart TD
 | --- | --- |
 | Current | The claim matches the repository |
 | Stale | It was true once; the repository has moved on |
-| Broken | A dead link, missing path or missing anchor |
+| Broken | A dead link, missing path or missing anchor, or a table, list or code fence that does not render |
 | Undocumented | The code has it (a setting, an env var) and the doc omits it. Up to 10 get one finding each; beyond that one finding carries the total and the full list, and the doc records real, listed and missing counts |
 | Unverifiable | The source it needed, such as live config or an external URL, was out of reach. A source that was reachable but not opened is not this; it is opened, or listed as unchecked |
 | Skipped | A historical record (changelog entry, ADR, journal); never rewritten |
@@ -58,7 +58,8 @@ flowchart TD
 - Each file moves through check, verify, then apply as soon as it is ready. The
   verifier re-runs the authority check for every `stale`, `broken` and
   `undocumented` verdict, checks the proposed replacement text against the
-  code, and corrects any it cannot reproduce. Those are not edited.
+  code (each statement is listed with its source, and any pointer it adds is
+  opened), and corrects any it cannot reproduce. Those are not edited.
 - Apply workers edit only their own file and may commit on their own branch.
   The lead merges the branches one at a time, then fixes anchor links that
   cross files.

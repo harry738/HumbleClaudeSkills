@@ -28,7 +28,7 @@ Contract for roles, output and parallel safety: [multi-agent contract](reference
 
 - Read the clock in UTC (`date -u +%FT%TZ`; PowerShell
   `(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')`). "Stale" is measured against it.
-- Read the project's instructions and memory for: **where the roadmap lives** and who owns it (some projects make it
+- Read the project's instructions (and memory, if you may; if not, say so in `unverified`) for: **where the roadmap lives** and who owns it (some projects make it
   owner-only), the **item id format** (`PROJ-123`, `#123`, a slug),
   how ids appear in **branch names and commit messages**, the **default branch**,
   and the **test command**.
@@ -53,7 +53,7 @@ Contract for roles, output and parallel safety: [multi-agent contract](reference
   disagreement as a finding; do not pick one silently.
 - If the user gives a scope (an id range), record it in `source.scope`, count and
   look for unlisted work only inside it, and give the number of unlisted ids
-  outside it in `summary`.
+  outside it in `summary`. Set `source.unlisted_since` in step 4, once the evidence is in.
 
 ## 2. Normalise into commitments
 
@@ -66,7 +66,7 @@ Keep the project's status words (map only for counting). No id: use a title slug
 Look for the thing, not for reports about it. For each item:
 
 - **History:** `git log "$sha" --oneline -i --grep "<id>"` and the title's
-  key noun; `git branch -r --list "*<id>*"`. A commit labelled with another id goes in `gap`.
+  key noun; `git branch -r --list "*<id>*"`. A commit labelled with another id, or naming this id only in its body, goes in `gap`.
 - **PRs, in bulk:** read PR numbers from the history once
   (`git log "$sha" --first-parent --format='%h %s'`: squash subjects end `(#N)`,
   merge commits say `Merge pull request #N`), then use
@@ -76,7 +76,10 @@ Look for the thing, not for reports about it. For each item:
   not make the item delivered at this snapshot.
 - **Code:** an id grep finds commits and docs, seldom code. Run
   `git grep -n "<name>" "$sha"` for the module, setting or endpoint the row
-  names. A new module with no call site is not delivered; grep for the caller.
+  names. A new module with no call site is not delivered; grep for the caller. If the
+  id grep finds only docs commits, the code sits in a squash without the id: run
+  `git log "$sha" --diff-filter=A --format=%h -- <file the row names>` or
+  `git log "$sha" --oneline -S"<setting or symbol>"`.
 - **Docs, analysis and ops rows:** the committed file the row names is the
   deliverable (`git show --first-parent --name-only --format= <commit>` lists it,
   for merge commits too).
@@ -106,26 +109,31 @@ Look for the thing, not for reports about it. For each item:
 | --- | --- |
 | `delivered` | Merged on the default branch, `change_checked` or `files_checked`, meets the acceptance text; code rows also have a caller and a test |
 | `partial` | Some acceptance met, or merged but unwired, behind a switch the item says should be on, or built but open on an outside step (`closing_condition`) |
-| `not_started` | Claimed planned, and no commit, branch, PR or code found |
+| `not_started` | A row that expects code, claimed planned, and no commit, branch, PR or code found |
 | `overclaimed` | Roadmap says done, in progress or removed; the evidence does not support it (a rejected row whose code is still live: name the residue in `gap`) |
 | `underclaimed` | Roadmap says planned, accepted, in progress or similar; the code already satisfies it |
-| `stale` | Not delivered, and the target date passed or "in progress" with no commit for more than 30 days |
+| `stale` | Not delivered, and the target date passed or "in progress" with no commit naming the id or touching its files for more than 30 days |
 | `closed` | Roadmap says rejected, superseded or dropped, and the code agrees (nothing is left to do) |
-| `unverifiable` | Too vague to test, an item whose only support is a matched subject or PR number (`commit_only`), or the source was unreachable |
+| `unverifiable` | Too vague to test, a decision, watch or reference row with no deliverable (say which in `gap`), an item whose only support is a matched subject or PR number (`commit_only`), or the source was unreachable |
 
 When `underclaimed` and `stale` both apply, report `underclaimed` and put the age
 in `gap`.
 
 Then, once all items are classified, find **unlisted work** by set difference,
-not by the roadmap's edit date (work merged before the last edit can still lack a
-row): every merged PR or commit whose id (project id format) is absent from the
-roadmap file, plus merged PRs with no id since the earliest merge among your
-evidence. Drop commits already in an item's `evidence_refs`, docs-only commits and
-dependency bumps. Itemise the rest, newest 30; for more, set `unlisted_not_itemised`
-(`count`, and the exact `command` that lists them). For each id run
-`git log "$sha" --oneline --grep "<id>"`: `ref` is the commit that holds the code,
-never a PR closed unmerged; say "inbox only" only if no commit under that id
-touches code. List with `git log "$sha" --first-parent --format='%h %cI %s'` or
+not by the roadmap's edit date: every merged PR or commit whose id (project id
+format) is absent from the roadmap file, plus id-less merged PRs merged on or after
+`source.unlisted_since`. That date is the earliest commit date among the commit
+entries of the in-scope items' `evidence_refs` (all items, with no scope; no
+commit at all: `roadmap_last_changed`); an id-less PR
+has no place in an id range, so older ones are not listed. Drop commits already in
+an item's `evidence_refs`, docs-only commits (`gh pr view <N> --json files` lists
+no code or test path) and dependency bumps. Itemise the rest, newest 30; for
+more, set `unlisted_not_itemised`: `count` of the filtered set, `command` that
+lists the candidates, and `filters` naming each filter applied after it. For each
+id run `git log "$sha" --oneline --grep "<id>"`: `ref` is the commit that holds
+the code, never a PR closed unmerged; say "inbox only" only if no commit under
+that id touches code. List with
+`git log "$sha" --first-parent --format='%h %cI %s'` or
 `gh pr list --state merged --limit 200 --search "merged:>=<date>" --json number,title,mergedAt`.
 Record the roadmap's last change (`git log -1 --format=%cI "$sha" -- <path>`) as
 `roadmap_last_changed`. Report them; do not invent ids for them.
@@ -221,7 +229,7 @@ Worker role: one JSON object valid against
 - **`gh` missing, unauthenticated, not used, or no remote:** continue on local git
   only, set `status: partial`, and list "PR evidence" in `unverified`.
 - **Unparseable roadmap** (free prose, broken YAML, no parser installed): extract
-  what has an id or a clear heading (`grep`/`awk` will do), mark the rest
+  what has an id or a clear heading (`grep`/`awk` will do; with Python on Windows set `PYTHONIOENCODING=utf-8`), mark the rest
   `unverifiable`, quote the line that failed.
 - **Unexpected input** (a spec, a backlog of 500 tickets, a changelog): say what
   it looks like; suggest `/drift-check` for a spec or `/prioritise` for a

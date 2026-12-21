@@ -45,11 +45,11 @@ cross-project dependencies (`/blockers`), and it does not extract lessons
 - Open the most recent earlier review in the review folder and take its
   **Next-week priorities** list. If there is none, use the sprint plan, the
   roadmap rows marked for this period, or the first worklog entry of the week.
-- One row per stated objective or acceptance line. Items the plan lists as
+- One row per stated objective or acceptance line; split a bundled objective into one row per verb. Items the plan lists as
   excluded, gated or not built are not commitments; if they wait on someone,
   list them under blockers.
 - If the baseline was itself written inside the window, planned and done are
-  the same week: set `baseline_in_window`, say so in the headline and ask the
+  the same week: set `baseline_in_window`, say so in the headline (a worker: `summary`) and ask the
   user (a worker: `needs_lead`) to confirm the priorities as next week's baseline.
 - No commitments anywhere: say so. The review still runs, but planned-versus-done
   is reported as "no baseline" rather than invented from what got done. Without
@@ -61,8 +61,8 @@ Run per project, with `<start>` and `<end>` from step 0. First read the default
 branch from `git symbolic-ref --short refs/remotes/origin/HEAD` (prints
 `origin/<default>`), not from memory; if that ref is unset, use
 `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`.
-Fetch only where the contract allows (lead, or a lone worker); otherwise skip
-it and put "refs not refreshed" in `unverified`.
+Fetch only where the contract allows (lead, or a lone worker); if it is not
+allowed or the fetch fails, skip it and put "refs not refreshed" in `unverified`.
 
 ```sh
 git fetch --all --prune
@@ -70,7 +70,7 @@ git log --since="<start>T00:00:00<offset>" --until="<end>T23:59:59<offset>" --no
 git log --since="<start>T00:00:00<offset>" --until="<end>T23:59:59<offset>" --merges --oneline origin/<default>
 gh pr list --state merged --search "merged:<start>..<end>" --limit 500 --json number,title,mergedAt,author
 gh pr list --state open --limit 500 --json number,title,isDraft,updatedAt,reviewDecision
-gh run list --branch <default> --created "<start>..<end>" --limit 1000 --json databaseId,workflowName,conclusion,headSha,createdAt
+gh run list --branch <default> --created "<start>..<end>" --limit 1000 --json databaseId,workflowName,event,conclusion,headSha,createdAt
 gh issue list --state closed --search "closed:<start>..<end>" --limit 500 --json number,title
 ```
 
@@ -88,11 +88,16 @@ included), each with `--limit 500 --json number,title,isDraft,createdAt,closedAt
 - Read the week's worklog entries, decision records and incident notes. In a
   retrospective window read files as of `<end>`:
   `sha=$(git rev-list -1 --before="<end>T23:59:59<offset>" origin/<default>)`,
-  then `git show "$sha":<path>`. Read a later version only for entries dated
-  inside the window, and say so.
+  then `git show "$sha":<path>`. If that version lacks the window's entries
+  (a log committed only at the end), read the tip version and keep only entries
+  dated inside the window; date a time-only entry from its nearest dated
+  heading, else from the commit that added it (`git log --format='%h %ad' -S"<line>" -- <path>`).
+  Say so, and list entries you cannot date in `unverified`.
 - CI: use the run list above. Report every failed or cancelled run in the
   window with its commit, not just the latest few; the count comes from the
-  rows. Give a cause only if a log or the run shows it; otherwise repeat it as a
+  rows. Leave runs with `event` `dynamic` (Dependabot) out of the counts and name
+  them in `evidence`. Fill the project's `ci` from the rows, and quote the failed
+  and cancelled counts in `summary` beside any "green". Give a cause only if a log or the run shows it; otherwise repeat it as a
   claim from the worklog and put it in `unverified`. To find one, take the
   failing job and step from `gh run view <id> --json jobs`, then search
   `gh run view <id> --log-failed` for error lines (the tail is runner cleanup).
@@ -107,7 +112,7 @@ For each commitment from step 1, assign exactly one state with a pointer:
 
 | State | Means | Evidence needed |
 | --- | --- | --- |
-| done | the stated change is on the default branch | PR number or commit hash |
+| done | the stated change is on the default branch, or a commitment to close or merge a PR is met (`gh` shows it) | PR number or commit hash, and time |
 | superseded | met by a different merged change (e.g. PRs closed for one combined PR) | the merged ref that replaced it |
 | partial | some of it merged, the rest open | merged ref + open PR or branch |
 | unverifiable | the deliverable lives outside the repo (a deploy, a live check, a document elsewhere), or there is no record either way | where it lives, or where you looked, and why it cannot be checked |
@@ -137,7 +142,7 @@ in the summary and headline.
   proposal against `git log --since="<end>T23:59:59<offset>" origin/<default>`
   and current PR state. If something resolved it, set `status_since` to
   "already resolved by <ref>" (or the new state) and list it after every
-  proposal still open. Say in the headline that the week has passed.
+  proposal still open. Say in the headline (a worker: `summary`) that the week has passed.
 - Open carry-overs come first unless a recorded reason drops them. The user
   confirms. For a full ranked backlog, hand the list to `/prioritise`; to split confirmed work across agents,
   hand it to `/parallel-plan`. Gaps with a cost (a revert, a slipped item, a red
@@ -216,8 +221,8 @@ returns one JSON object valid against
 ## Failure handling
 
 - **No baseline commitments:** run anyway as "no baseline" (step 1).
-- **Unreachable source** (no `gh` auth, remote down): continue, set
-  `status: partial`, list each missing source in `unverified`.
+- **Unreachable source** (no `gh` auth, remote down), or no independent verify
+  agent: continue, set `status: partial`, list each gap in `unverified`.
 - **Empty week:** report it plainly, check window and branch, do not pad.
 - **Unexpected input** (future window, unregistered project, missing branch):
   lead asks; worker returns `status: blocked` with the reason.

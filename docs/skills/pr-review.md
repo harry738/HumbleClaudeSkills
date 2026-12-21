@@ -62,8 +62,10 @@ The review is valid for the recorded head SHA only. A push after it makes it sta
   `$defs/refutation` in the schema), so the verdict stage reads fields, not prose. Dedupe, ranking and the verdict wait for all of
   them (a barrier).
 - A worker given the whole PR does every step and returns a real verdict; one
-  given a file group returns verdict `none`. Step 2 also checks other open PRs
-  that carry the same commits (and whether the PR itself already states their merge condition), and step 6 re-reads the cited line of every
+  given a file group returns verdict `none` and leaves the open-PR loop to the lead. Step 2 runs a fixed loop over every other
+  open PR (ancestor of the head, or named in its commits) and records each in
+  `related_prs` with any merge condition; step 4 lists every doc statement it
+  checked against the code in `doc_claims`; and step 6 re-reads the cited line of every
   finding, nits and questions included.
 - Workers return JSON that validates against
   [`output.schema.json`](../../skills/pr-review/schemas/output.schema.json).

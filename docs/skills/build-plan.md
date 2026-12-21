@@ -45,14 +45,14 @@ flowchart TD
 | Change | Compute VAT in the invoice total |
 | Files | modify `src/billing/invoice.ts`, create `src/billing/invoice.test.ts` |
 | Test first | `adds VAT at the configured rate` |
-| Verify | One entry per criterion: kind, command (never chained), expected. E.g. `pnpm vitest run src/billing/invoice.test.ts` expects all tests pass, exit code 0 |
+| Verify | One entry per criterion: kind, command (never chained), expected, and a proof line (the test's own name in the output, not a count) because some runners exit 0 when no test matches. E.g. `pnpm vitest run src/billing/invoice.test.ts --reporter=verbose` expects exit code 0 and the line `adds VAT at the configured rate` |
 | Covers | AC1 |
 
 ## In a multi-agent run
 
 - One read-only worker per item runs steps 1 to 4 and returns JSON matching `schemas/output.schema.json`. No worktrees are needed.
 - Workers use the base SHA the lead hands them and do not fetch or run the test baseline; the lead fetches and runs the baseline once.
-- Each plan goes straight to a challenger (pipeline, no barrier): it looks for a criterion with no real check, a missing path, or a command the project cannot run.
+- Each plan goes straight to a challenger (pipeline, no barrier): it looks for a criterion with no real check, a proof line that would print without the test, a missing path, or a command the project cannot run.
 - Any defect sends the plan back to step 3.
 - Overlap between items is not checked here. Use `/parallel-plan` for that.
 - Only the lead writes plan files and decides to start the build. With nobody to ask, open spec questions go in `questions`, the plan uses the spec's recommended answers, and status is `partial`.

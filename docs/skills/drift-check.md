@@ -39,12 +39,14 @@ flowchart TD
 
 | Verdict | Means |
 | --- | --- |
-| Match | The code does what the clause says on every path, wired and tested, with nothing left unread. For limits it follows the value through every override and clamp to the effective figure |
+| Match | The code does what the clause says on every path, wired and tested, with nothing left unread. For limits it follows the value through every override, clamp and caller to the effective figure |
 | Divergent | The code does something different: another value, field, order or error, or the spec says "only/never/every" and one counterexample exists |
 | Missing | No implementation for the clause, or a process rule that no hook, CI job or setting enforces |
-| Partial | Some cases only, behind a switch that is off, or right by default but replaced by an override |
+| Partial | Some cases only, behind a switch that is off, or right by default but replaced by an override. It means "unread" only when a rule has more than about 15 callers and those opened show no drift; such rows start `UNREAD:`, are counted apart from real drift and make the run partial |
 | Untestable | The clause is too vague to check |
 | Unverifiable | A source it could not reach, such as live config. Code it can read is always read first |
+
+Every limit and fail-closed rule lists each caller with the value it uses and what happens when the input is missing. A spec change that would loosen a safety rule or limit is always left to the owner.
 
 ## In a multi-agent run
 

@@ -9,7 +9,7 @@
     "summary": { "type": "string", "minLength": 1 },
     "result": {
       "type": "object",
-      "required": ["as_of", "store", "mirror_rule", "mirrors", "records", "skipped"],
+      "required": ["as_of", "store", "drift_searches", "mirror_rule", "mirrors", "records", "skipped"],
       "properties": {
         "as_of": { "type": "string", "description": "System clock reading used as the logged date, ISO 8601 with offset (date -Iseconds)" },
         "store": {
@@ -30,9 +30,22 @@
                 "properties": {
                   "path": { "type": "string", "minLength": 1 },
                   "command": { "type": "string", "description": "The id search that was run, with the number assigned (worker: the next number)" },
-                  "hits": { "type": "integer", "minimum": 0, "description": "Matches for that number; must be 0 before the lead writes it" }
+                  "hits": { "type": "integer", "minimum": 0, "description": "Matches on a record id (heading, first table cell, file name) for that number; must be 0 before the lead writes it. Lookalikes do not count" }
                 }
               }
+            }
+          }
+        },
+        "drift_searches": {
+          "type": "array",
+          "description": "Code searches for what the decision rules out (step 2); empty if none were run",
+          "items": {
+            "type": "object",
+            "required": ["command", "hits", "files"],
+            "properties": {
+              "command": { "type": "string", "minLength": 1 },
+              "hits": { "type": "integer", "minimum": 0, "description": "Distinct files the command matched" },
+              "files": { "type": "array", "items": { "type": "string" }, "description": "Every matched file; its length must equal hits. follow_ups names those that really conflict" }
             }
           }
         },

@@ -83,7 +83,30 @@
                   }
                 }
               },
-              "ci_default_branch": { "enum": ["green", "red", "running", "unknown"] }
+              "ci_default_branch": { "description": "State at the window end", "enum": ["green", "red", "running", "unknown"] },
+              "ci": {
+                "description": "Default-branch runs in the window, from the run list rows, dynamic (Dependabot) runs left out; timed_out counts as failure; omit when the run list was unreachable",
+                "type": "object",
+                "required": ["runs", "success", "failure", "cancelled"],
+                "properties": {
+                  "runs": { "type": "integer", "minimum": 0 },
+                  "success": { "type": "integer", "minimum": 0 },
+                  "failure": { "type": "integer", "minimum": 0 },
+                  "cancelled": { "type": "integer", "minimum": 0 },
+                  "failed": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["workflow", "sha", "conclusion"],
+                      "properties": {
+                        "workflow": { "type": "string" },
+                        "sha": { "type": "string" },
+                        "conclusion": { "enum": ["failure", "timed_out", "cancelled"] }
+                      }
+                    }
+                  }
+                }
+              }
             }
           }
         },

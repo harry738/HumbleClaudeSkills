@@ -53,9 +53,13 @@ flowchart TD
 
 "PR opened", "logged" and "finished in chat" are not done. Merges that match no commitment are listed as unplanned work. One row per stated objective; items the plan marks excluded or gated are not commitments. The per-state counts are recorded in `state_counts` and are the only numbers the summary quotes.
 
+## CI
+
+Runs come from `gh run list` with the event kept; Dependabot (`dynamic`) runs are left out of the counts. Each project records runs, successes, failures, cancellations and every failed or cancelled run with its commit, and the summary quotes the failure and cancelled counts beside any "green".
+
 ## Past windows
 
-If the window ended before today, open PRs and CI are read as of the window end, not today, and ages are measured from that date. Worklogs are read from the last commit before the window end, and each proposed priority is checked against what merged since, so a week that has already passed is flagged and anything already resolved is marked and listed last. Day boundaries use a stated timezone. A baseline written inside the window is flagged, and carry-over week counts are left out when there is no earlier review.
+If the window ended before today, open PRs and CI are read as of the window end, not today, and ages are measured from that date. Worklogs are read from the last commit before the window end (if that version lacks the window's entries, the latest one is read and only entries dated in the window are kept; time-only entries are dated from their heading or commit), and each proposed priority is checked against what merged since, so a week that has already passed is flagged and anything already resolved is marked and listed last. Day boundaries use a stated timezone. A baseline written inside the window is flagged, and carry-over week counts are left out when there is no earlier review.
 
 ## In a multi-agent run
 

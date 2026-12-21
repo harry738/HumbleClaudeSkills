@@ -41,12 +41,12 @@ flowchart TD
 | --- | --- |
 | Delivered | Merged, wired to a caller and tested, with the change opened (`change_checked`) or its files and caller grepped (`files_checked`); the summary gives the split (docs rows: the named file is committed) |
 | Partial | Some acceptance met, unwired, switched off, or built and waiting on an outside step |
-| Not started | Claimed planned, and no commit, branch, PR or code |
+| Not started | A row that expects code, claimed planned, and no commit, branch, PR or code |
 | Overclaimed | Roadmap says done, in progress or removed; the code does not back it |
 | Underclaimed | Roadmap says planned or in progress; the code already does it. Wins over stale |
 | Stale | Not delivered, and past its target date or "in progress" with no commit for over 30 days |
 | Closed | Rejected, superseded or dropped, and the code agrees |
-| Unverifiable | Too vague to test, an item backed only by a matched commit subject or PR number, or a source was unreachable |
+| Unverifiable | Too vague to test, a decision, watch or reference row with no deliverable, an item backed only by a matched commit subject or PR number, or a source was unreachable |
 
 ## In a multi-agent run
 
@@ -62,7 +62,7 @@ flowchart TD
 - Workers are read-only, so they share the checkout; no worktrees needed. Only
   the lead runs `git fetch`, once, before handing out the SHA.
 - Unlisted work leaves out commits already cited as row evidence, docs-only commits and
-  dependency bumps; it itemises the newest 30 and gives a count and command for the rest.
+  dependency bumps; it itemises the newest 30 and gives a count, command and filters for the rest. Id-less merged PRs count only from the earliest commit date of the items in scope (`unlisted_since`).
   Before proposing an edit it checks the project's inbox for one already pending.
 - A single agent cannot run the independent verify step, so it reports `partial`.
 - Under about 20 items it runs as a single agent.

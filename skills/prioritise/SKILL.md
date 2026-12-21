@@ -19,7 +19,7 @@ with a specific score instead of the whole list. This skill **ranks**; it does
 not plan streams (`/parallel-plan`), write task packets (`/delegate`) or chase
 cross-project decisions (`/blockers`).
 
-**Announce at start:** "I'm using the prioritise skill to rank <N tasks / the backlog of X>."
+**Announce at start (lead, markdown output only):** "I'm using the prioritise skill to rank <N tasks / the backlog of X>."
 
 ## 0. Learn the conventions
 
@@ -50,7 +50,7 @@ name (files tying on it are all used; undated names are ignored), else
 2. The project's plan/roadmap file (`tasks/`, `docs/roadmap*`, `ROADMAP.md`).
 3. The tracker, if reachable:
    `gh issue list --state open --limit 200 --json number,title,labels,milestone,assignees,updatedAt`
-   and `gh pr list --state open --json number,title,isDraft,reviewDecision,statusCheckRollup,updatedAt`.
+   and `gh pr list --state open --json number,title,isDraft,reviewDecision,statusCheckRollup,updatedAt --jq '.[]|{number,title,isDraft,reviewDecision,updatedAt,failing:[.statusCheckRollup[]?|select((.conclusion // .state)|IN("FAILURE","ERROR","TIMED_OUT"))|.name]}'`.
 4. `TODO`/`FIXME` only when the user asks for them (`git grep -n -E "TODO|FIXME"`).
 
 Normalise each to: `id`, `title`, `source`, existing priority (if any), owner,
@@ -67,16 +67,19 @@ For each candidate, check the facts the score depends on, and record where:
 - **Deadline** — milestone due date, release tag plan, a dated ruling. No date
   found = no deadline; never invent one.
 - **Breakage** — is something already broken? Red CI on the default branch
-  (`gh run list --branch <default> --limit 5`), an open incident, a failing
-  test the project names.
+  (`gh run list --branch <default> --limit 20 --json workflowName,event,conclusion,createdAt`;
+  keep only the project's test/CI workflow, never bot-maintenance runs such as
+  Dependabot Updates; if you cannot tell which is CI, say so in `unverified`),
+  an open incident, a failing test the project names.
 - **Dependencies** — "blocked by" links, PRs waiting on review, decisions not
-  yet made. Note what each task **unblocks** as well as what blocks it.
+  yet made. A dependency marked in-progress is open unless git shows its work
+  merged; say which evidence you used. Note what each task **unblocks** as well as what blocks it.
 - **Staleness** — `updatedAt` or last commit on its branch
   (`git log -1 --format=%cI <branch>`). Stale is a fact, not a demotion.
 
 Anything you could not check goes in `unverified`, not into the score as fact.
 A report of breakage, or an overdue date, you could not confirm is still open
-scores Urgency 2 at most. If
+(or whose relevance the source does not state) scores Urgency 2 at most. If
 no item has a date, say so and rank on value, risk and unblocks.
 
 ## 3. Score
@@ -92,7 +95,8 @@ precision invites false confidence.
 | **Unblocks** | ≥ 3 other tasks or a whole stream | 2 tasks | 1 task | None |
 
 `score = 2×urgency + 2×value + risk + unblocks` (0–18). Effort (S/M/L) is a
-tie-breaker only: between equal scores, smaller first.
+tie-breaker only: between equal scores, smaller first; then the
+project's own priority, then id.
 
 Then apply overrides, in this order, and name each one used:
 
@@ -101,20 +105,22 @@ Then apply overrides, in this order, and name each one used:
 2. **Project rulings and existing P0s** stay at the top unless the user
    overrides them. If your score disagrees, say so; do not reorder silently.
 3. **Hard stops** — a task that needs a hard-stop action (live/production,
-   risk limits, protected branch) is ranked but flagged "needs the user".
+   risk limits, protected branch) is ranked but flagged "needs the user"
+   (`needs_user`). If it is also blocked it goes to *Blocked*, flag kept, with
+   the approver named.
 4. **Dependency order / already done** — a dependency lifted above its
-   dependant (`dependency-order`); an item already built or rejected goes to
-   Park (`already-done`).
+   dependant (`dependency-order`); an item already built goes to Park
+   (`already-done`), one rejected or superseded to Park (`rejected`).
 
 ## 4. Bucket and order
 
 - **Now** — the top items that fit the stated capacity (ask once if unknown;
   default 3), filled by rank even when some score under 7. "Top N" means capacity N, with Now printed as the ordered 1..N.
   Order dependencies before dependants. Items with `acceptance` null will be
-  deferred by `/parallel-plan`; flag them "needs /specify" here.
+  deferred by `/parallel-plan`; set `needs_spec: true` (markdown: "needs /specify").
 - **Next** — ready, not in Now, score ≥ 7.
 - **Later** — score ≤ 6 or no link to a goal. Items that need the user keep
-  their bucket and carry the flag.
+  their bucket (unless blocked) and carry the flag.
 - **Blocked** — with the blocking item or decision and who owns it.
 - **Park / drop candidates** — stale and low value. Suggest; never close.
 

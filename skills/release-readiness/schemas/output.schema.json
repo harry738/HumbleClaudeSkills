@@ -56,7 +56,18 @@
           "type": "object",
           "required": ["breaking_candidates", "migrations", "config_keys", "dependency_changes"],
           "properties": {
-            "breaking_candidates": { "type": "array", "items": { "type": "string" } },
+            "breaking_candidates": {
+              "type": "array",
+              "description": "each item: object with change and in_delta (true when its file is in the candidate delta)",
+              "items": {
+                "type": "object",
+                "required": ["change", "in_delta"],
+                "properties": {
+                  "change": { "type": "string", "minLength": 1 },
+                  "in_delta": { "type": "boolean" }
+                }
+              }
+            },
             "migrations": { "type": "array", "items": { "type": "string" } },
             "config_keys": { "type": "array", "items": { "type": "string" } },
             "dependency_changes": { "type": "array", "items": { "type": "string" } }

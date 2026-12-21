@@ -47,7 +47,7 @@ flowchart TD
 | Risk of delay | Security, data loss, safety or compliance exposure |
 | Unblocks | Three or more other tasks, or a whole stream |
 
-A project's own priority scheme always wins. The skill maps its scores onto your labels and lists any disagreement rather than reordering quietly.
+Ties break on effort, then the project's own priority. A project's own priority scheme always wins. The skill maps its scores onto your labels and lists any disagreement rather than reordering quietly.
 
 ## In a multi-agent run
 
@@ -57,7 +57,8 @@ A project's own priority scheme always wins. The skill maps its scores onto your
 - **Scope:** one project by default; several only from the `/portfolio` registry. An unregistered project is out of scope and needs your word to read.
 - **Top N:** asking for the top 10 sets capacity to 10 and prints Now as the ordered list. Now is filled by rank even if some score under 7; Next is any other item scoring 7 or more; Later is 6 or less.
 - **Sources:** every source you name is merged; with none named, the first that exists is used.
-- **Hand-off:** each item carries a nullable `acceptance` line; items without one are flagged "needs /specify" because `/parallel-plan` defers them.
+- **Hand-off:** each item carries a nullable `acceptance` line; items without one get `needs_spec: true` ("needs /specify") because `/parallel-plan` defers them.
+- **Breakage** is read from the project's own CI workflow only; bot-maintenance runs are ignored. A blocked item that also needs a hard-stop action stays in Blocked with the flag.
 - **Workers** never touch the tracker. Proposed label changes go in `needs_lead` for you to approve.
 - Output schema: [`schemas/output.schema.json`](../../skills/prioritise/schemas/output.schema.json).
 

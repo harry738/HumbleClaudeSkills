@@ -35,6 +35,7 @@
         "register_path",
         "register_exists",
         "scope",
+        "required_checks",
         "incident_files",
         "sources_read",
         "sources_skipped",
@@ -62,12 +63,22 @@
           "type": "string",
           "description": "Source area or project this output covers"
         },
+        "required_checks": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Check names that block merges on the default branch (step 2); empty if none are required, null if unreadable or outside this worker's slice"
+        },
         "incident_files": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Every hit of the incident-record search in step 2; empty only if it returned nothing, or if incident records are outside this worker's slice (say so in sources_skipped)"
+          "description": "Every hit of the two incident-record searches in step 2 that is a record, not source or test code; empty only if both returned nothing, or if incident records are outside this worker's slice (say so in sources_skipped)"
         },
         "sources_read": {
           "type": "array",
@@ -259,7 +270,9 @@
                   "required": [
                     "ref",
                     "cause_seen",
-                    "same_cause"
+                    "outcome_seen",
+                    "same_cause",
+                    "same_impact"
                   ],
                   "properties": {
                     "ref": {
@@ -269,9 +282,17 @@
                       "type": "string",
                       "description": "Cause as read from the record"
                     },
+                    "outcome_seen": {
+                      "type": "string",
+                      "description": "What actually happened, as read from the record"
+                    },
                     "same_cause": {
                       "type": "boolean",
                       "description": "True only if cause_seen equals this row's cause"
+                    },
+                    "same_impact": {
+                      "type": "boolean",
+                      "description": "True only if outcome_seen reached this row's claimed impact"
                     }
                   }
                 }

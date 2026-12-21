@@ -46,15 +46,15 @@ flowchart TD
 | Command provenance | Meaning | Allowed in the skill |
 | --- | --- | --- |
 | `observed` | Seen in a commit, log or transcript of a past run | Yes |
-| `verified` | Read now: a script's source, `package.json` scripts, Makefile, or a published CLI's `--help` | Yes |
+| `verified` | Read now (a script's source, `package.json` scripts, Makefile), or a read-only command run once. `--help` is enough only for a command that writes | Yes |
 | `observed_not_rerun` | A push, delete or deploy seen in a past run, deliberately not run now | Only inside an approval boundary |
 | `unverified` | Plausible but not seen | No |
 
 A project script is never run to learn its flags: it may ignore `--help` and do real work.
 Asked for the most repeated workflow, it lists at least three candidates with counts.
 Counts are of commit subjects (no merges), with each hit opened and duplicates or mere mentions dropped, and each candidate carries its `count_command`.
-Cron or script runs do not count as occurrences. If no separate agent can replay the draft,
-the replay is `not_run` and the status is `partial`. Either way the author walks the draft against every recorded occurrence and records the differences.
+Each occurrence is followed to its outcome (what finally changed, what failed) with the user's approval quoted or "none recorded". Read-only commands are run once before they are tagged verified. Cron or script runs do not count as occurrences. If no separate agent can replay the draft,
+the replay is `not_run` and the status is `partial`. Either way the author records one test per occurrence (what the run did, what the draft would do; a mismatch fails) and checks each writing step against the draft's own approval boundaries.
 
 ## In a multi-agent run
 

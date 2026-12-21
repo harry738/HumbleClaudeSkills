@@ -55,14 +55,19 @@ Gather candidates from every source that exists; record the ones skipped.
   `git grep -l -i -E "blocked (by|on)|waiting (for|on)|depends on|needs decision" -- '*.md' ':!node_modules' ':!vendor'`
   (add `':!<folder>'` for any folder of tool or skill documentation: its examples
   are noise). Date each file with `git log -1 --format=%cI -- <file>`, read the hits
-  in the 3 newest, and treat hits elsewhere as leads to check, not blockers.
+  in the 3 newest, and treat hits elsewhere as leads to check, not blockers. In a
+  long log read only its "Open" and owner-action sections.
   Write long output to a temp folder outside the project and read the exit code,
   never pipe it to `head`.
-- **Tracker:** `gh pr list --state open --limit 100 --json number,title,isDraft,reviewDecision,statusCheckRollup,createdAt,updatedAt`
+- **Tracker** (add `--repo <repo>` from the registry to each `gh` call): `gh pr list --state open --limit 100 --json number,title,isDraft,reviewDecision,statusCheckRollup,createdAt,updatedAt`
   and `gh issue list --state open --limit 100 --search "label:blocked" --json number,title,labels,createdAt,updatedAt`.
   Fetch a body (`gh pr view <n> --json body`) only for items that look linked, to
   find references to other projects (`org/repo#123`, URLs). Without `gh`, or for another host, use that host's CLI
-  or skip, and record the skip in `unverified`.
+  or skip, and record the skip in `unverified`. Every open PR with a FAILURE,
+  ERROR, CANCELLED or TIMED_OUT check becomes a row even if no source names a
+  wait (kind `environment`, with `checks`). Open PRs with the same head branch
+  or title are one row naming all of them. List green PRs with no named wait in
+  one `unverified` line.
 - **Code-level links to other registered projects:** path or git dependencies
   (`file:`/`link:`/`git+` in `package.json`, path deps in `pyproject.toml` /
   `Cargo.toml`, `replace` in `go.mod`), pinned SHAs or versions, and
@@ -89,7 +94,7 @@ Give every candidate one row:
 | `kind` | `dependency` (waits on another project's work), `decision` (a choice to make), `action` (a step someone on the team must do, no choice involved), `review`, `external` (vendor, access, person outside the team) or `environment` (CI, infra, credentials) |
 | blocked → blocking | project and item on each side. The blocking side is `null` if unknown |
 | `owner` | the person or role who can clear it, only if a source names them |
-| `since` | the earliest dated evidence, not the date you found it. For a PR or issue wait use `createdAt` (not `updatedAt`), or the date of the comment that names the wait |
+| `since` | the earliest dated evidence, not the date you found it: the date written in the entry, else the commit that first added the line (not the file's latest commit). For a PR or issue wait use `createdAt` (not `updatedAt`), or the date of the comment that names the wait |
 | `unblock_action` | one concrete step ("merge api#42", "decide A vs B", "grant read on bucket X") |
 | `checks` | for a PR or CI claim only, else `null`: every check as `name=conclusion` (command below the table). Never write "green" or "passed" for a PR unless every line says SUCCESS |
 
@@ -98,8 +103,9 @@ Get `checks` with `gh pr view <n> --json statusCheckRollup --jq '.statusCheckRol
 Check staleness: if the awaited PR merged, the issue closed or the decision was
 recorded, mark the row `possibly-resolved` — do not delete it; the user confirms.
 When a row rests only on a worklog or handover, search `git log` and merged PRs
-for the item's id (ticket or PR number): a merged PR that names it makes the row
-`possibly-resolved`, citing the PR. If a row's newest source is over 7 days
+for the item's id (ticket or PR number): a merged PR that delivers the thing the
+row waits on makes it `possibly-resolved`, citing the PR. A PR that only builds
+the item, while the row waits on an owner or live step, does not. If a row's newest source is over 7 days
 older than `as_of`, cap confidence at `medium` and say so in `unverified`. A row
 whose resolution needs live state you did not read stays at its cap; name that
 state in `unverified`.
@@ -116,7 +122,8 @@ state in `unverified`.
 ## 5. Rank and hand over
 
 Rank blockers in this order: cycles, then decisions that block more than one
-project, then the highest `transitively_blocks`, then the oldest `since`.
+project, then decisions whose `needed_by` is on or before `as_of` plus 7 days,
+then the highest `transitively_blocks`, then the oldest `since`.
 `possibly-resolved` rows rank after every open row. For each decision, say who
 decides, the options the sources name, and the date it is needed by if one
 exists; write it as `YYYY-MM-DD` and take the weekday from `date -d <date> +%A`

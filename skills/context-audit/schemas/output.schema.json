@@ -14,12 +14,23 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["path", "kind", "lines", "claims_checked"],
+            "required": ["path", "kind", "claims_checked", "risk"],
             "properties": {
               "path": { "type": "string", "minLength": 1 },
-              "kind": { "enum": ["project-instructions", "nested-instructions", "local-instructions", "user-instructions", "skill", "settings", "memory", "linked-doc", "other"] },
-              "lines": { "type": "integer", "minimum": 0 },
+              "kind": { "enum": ["project-instructions", "nested-instructions", "local-instructions", "user-instructions", "agent-definition", "skill", "settings", "memory", "linked-doc", "other"] },
+              "lines": { "type": "integer", "minimum": 0, "description": "Omit when the source could not be opened" },
               "claims_checked": { "enum": ["all", "some", "search_only", "not_read"], "description": "How far this source's claims were checked; anything but all also has its own unverified line and makes status partial" },
+              "risk": {
+                "type": ["object", "null"],
+                "description": "Result of the step-3 risk-line grep; null only when it was not run on this source. hits = checked + no_claim + the length of unchecked",
+                "required": ["hits", "checked", "no_claim", "unchecked"],
+                "properties": {
+                  "hits": { "type": "integer", "minimum": 0, "description": "Lines the grep printed" },
+                  "checked": { "type": "integer", "minimum": 0, "description": "Lines whose claims went through step 3" },
+                  "no_claim": { "type": "integer", "minimum": 0, "description": "Lines that assert nothing checkable" },
+                  "unchecked": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "description": "Line numbers of risk claims not checked; empty when claims_checked is all" }
+                }
+              },
               "last_changed": { "type": "string", "description": "YYYY-MM-DD from git log, absent if unknown" },
               "private": { "type": "boolean" }
             }
@@ -67,8 +78,8 @@
               },
               "observed": { "type": "string", "description": "The command run and what it showed" },
               "proposed_fix": { "type": "string" },
-              "needs_ruling": { "type": "boolean", "description": "True when no stated precedence decides a conflict, or when the fix (any type) would loosen a safety rule, limit or hard stop to match the code. Each one has its own needs_lead row" },
-              "winner": { "type": "string", "description": "path:line that wins under the project's stated precedence, if any" }
+              "needs_ruling": { "type": "boolean", "description": "True when no stated precedence decides a conflict, or when the fix (any type) would loosen a safety rule, limit or hard stop to match the code, even if winner is set. Each one has its own needs_lead row" },
+              "winner": { "type": "string", "description": "path:line that wins under the project's stated precedence or a recorded ruling, if any" }
             }
           }
         },

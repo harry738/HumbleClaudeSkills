@@ -10,13 +10,13 @@
     "summary": { "type": "string" },
     "result": {
       "type": "object",
-      "required": ["base", "max_parallel", "items", "conflicts", "streams", "serial_lane", "deferred", "integration_owner", "merge_order", "idle_builders", "challenge"],
+      "required": ["base", "max_parallel", "items", "conflicts", "streams", "serial_lane", "deferred", "integration_owner", "merge_order", "idle_builders", "split_checks", "challenge"],
       "properties": {
         "base": {
           "type": "object",
           "required": ["branch", "sha"],
           "properties": {
-            "branch": { "type": "string" },
+            "branch": { "type": "string", "description": "Branch the SHA belongs to (the origin tip), not a local HEAD" },
             "sha": { "type": ["string", "null"], "description": "Base commit the footprints were taken against; null when there is no git base" }
           }
         },
@@ -42,12 +42,12 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["a", "b", "kind"],
+            "required": ["a", "b", "kind", "paths"],
             "properties": {
-              "a": { "type": "string" },
-              "b": { "type": "string" },
+              "a": { "type": "string", "description": "For contract and dependency: the provider, which finishes first" },
+              "b": { "type": "string", "description": "For contract and dependency: the dependant" },
               "kind": { "type": "string", "enum": ["write-write", "hot-file", "contract", "dependency", "unknown"] },
-              "paths": { "type": "array", "items": { "type": "string" } }
+              "paths": { "type": "array", "items": { "type": "string" }, "description": "File that causes the edge; for dependency, the file or output the dependant needs; for unknown, the shared area" }
             }
           }
         },
@@ -59,7 +59,7 @@
             "properties": {
               "id": { "type": "string" },
               "wave": { "type": "integer", "minimum": 1 },
-              "items": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+              "items": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "Item ids, or part ids from splits, in stacked order" },
               "owned_paths": { "type": "array", "items": { "type": "string" } },
               "branch": { "type": "string", "description": "Proposed branch name unless the project has a naming rule" },
               "worktree": { "type": "boolean" },
@@ -101,6 +101,21 @@
             "properties": {
               "item": { "type": "string" },
               "parts": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "split_checks": {
+          "type": "array",
+          "description": "One row per contract and dependency conflict: was shared code split out under step 4.2",
+          "items": {
+            "type": "object",
+            "required": ["a", "b", "shared", "split", "reason"],
+            "properties": {
+              "a": { "type": "string" },
+              "b": { "type": "string" },
+              "shared": { "type": ["string", "null"], "description": "Shared file or interface found, or null if none" },
+              "split": { "type": "boolean" },
+              "reason": { "type": "string", "description": "Why it was or was not split" }
             }
           }
         },

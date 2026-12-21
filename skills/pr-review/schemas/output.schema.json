@@ -22,7 +22,7 @@
     "summary": { "type": "string", "minLength": 1 },
     "result": {
       "type": "object",
-      "required": ["target", "intent", "verdict", "findings", "checks", "not_reviewed"],
+      "required": ["target", "intent", "verdict", "findings", "checks", "related_prs", "doc_claims", "not_reviewed"],
       "properties": {
         "target": {
           "type": "object",
@@ -66,6 +66,38 @@
               "suggested_fix": { "type": "string" },
               "rule": { "type": "string", "description": "the project rule broken or merge condition unmet, quoted with its source (file, or PR number)" },
               "handoff": { "type": "string", "description": "skill that should take it, e.g. /security-architect-review" }
+            }
+          }
+        },
+        "related_prs": {
+          "type": "array",
+          "description": "one entry per other open PR from the step 2 loop; [] when none are open, or for a file-group worker",
+          "items": {
+            "type": "object",
+            "required": ["number", "title", "head_sha", "is_ancestor", "named_in_commits", "merge_condition"],
+            "properties": {
+              "number": { "type": "integer" },
+              "title": { "type": "string" },
+              "head_sha": { "type": "string" },
+              "is_ancestor": { "type": "boolean", "description": "its head is an ancestor of this head" },
+              "named_in_commits": { "type": "boolean", "description": "a commit subject names its branch" },
+              "merge_condition": { "type": ["string", "null"], "description": "quoted condition from its title or body; null when none, or when the PR was not a hit" }
+            }
+          }
+        },
+        "doc_claims": {
+          "type": "array",
+          "description": "every behaviour, routing, rollback or timing statement in a changed doc or comment that the code can settle; [] when there are none",
+          "items": {
+            "type": "object",
+            "required": ["file", "line", "claim", "implemented_at", "holds"],
+            "properties": {
+              "file": { "type": "string" },
+              "line": { "type": "integer", "minimum": 0 },
+              "claim": { "type": "string" },
+              "implemented_at": { "type": ["string", "null"], "description": "file:line of the code that implements it, null if none found" },
+              "holds": { "type": "boolean" },
+              "finding_id": { "type": "string", "description": "required when holds is false" }
             }
           }
         },

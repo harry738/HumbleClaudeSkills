@@ -65,7 +65,8 @@ flowchart TD
 ## Tips
 
 - Figures quoted in committed logs, plans and YAML count as `low`-confidence sources when the ledger is a database the run cannot query. Among prose statements of a cap or balance the newest dated one wins; older ones are listed as superseded, and a budget's `spent_as_of` says how old its figure is.
-- On a self-hosted CI runner, wall time is reported as capacity, not cost.
+- CI wall time includes queueing, so it is reported as "elapsed including queue". Runner minutes are summed from job times on a sample of runs.
+- A cap found only in prose is searched for in code first; a stated burn rate goes in the budget's `burn_rate`.
 - State budgets and the reporting currency in `CLAUDE.md`. Step 0 reads them.
 - Drop provider billing exports in a known folder and name it. Invoices beat
   derived estimates every time.

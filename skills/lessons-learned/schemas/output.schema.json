@@ -18,7 +18,7 @@
             "episode": { "type": "string", "minLength": 1, "description": "Sprint, PR list, release, incident or run the lessons come from" },
             "slice": { "type": "string", "description": "Worker role: the slice id this output covers" },
             "from": { "type": "string", "description": "Start date or base ref" },
-            "to": { "type": "string", "description": "End date or head ref" },
+            "to": { "type": "string", "description": "End date and time used for head_sha, or head ref" },
             "head_sha": { "type": "string", "description": "Last commit inside the episode bounds" },
             "repo_head_sha": { "type": "string", "description": "Current HEAD, only if it differs from head_sha" },
             "intended_outcome": { "type": ["string", "null"], "description": "Goal the episode was meant to reach, and where it was found; null if none was found" },
@@ -34,6 +34,7 @@
             "required": ["id", "kind", "trigger", "practice", "why", "evidence_refs", "confidence", "recurrence", "destination"],
             "properties": {
               "id": { "type": "string", "minLength": 1, "description": "Worker: <slice>-NN; the lead renumbers on merge" },
+              "store_id": { "type": "string", "description": "Lead: the id of the appended store row (LL-NNNN in a new store); set when destination is lessons-store" },
               "title": { "type": "string" },
               "kind": { "enum": ["start", "stop", "keep", "change"] },
               "trigger": { "type": "string", "minLength": 1, "description": "The situation, specific enough to recognise next time" },
@@ -51,6 +52,7 @@
                 "properties": {
                   "seen_before": { "type": "boolean", "description": "false = not found in the store, instructions or memory searched; list an unsearched one in unverified" },
                   "existing_ref": { "type": "string", "description": "Store entry or instruction line that already holds it; set when seen_before is true" },
+                  "checked_level": { "enum": ["file", "index_only"], "description": "index_only = seen as a memory index line, file not opened" },
                   "count": { "type": "integer", "minimum": 1, "description": "Every dated instance found, earlier logs and retros and this episode included" }
                 }
               },

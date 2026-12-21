@@ -48,6 +48,20 @@
               "gap": { "type": "string", "description": "Difference between clause and code, or code left unread, or the source that could not be reached; always empty on match" },
               "likely_fix_side": { "enum": ["none", "code", "spec", "owner_decides"] },
               "fix_reason": { "type": "string" },
+              "callers": {
+                "type": "array",
+                "description": "Required for a clause of any kind that names a limit or a fail-closed rule: every non-test caller of the constant, resolver or check function, including later re-checks. Empty when nothing implements it; callers left unopened go in gap or unverified instead",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["ref", "value", "on_missing_input"],
+                  "properties": {
+                    "ref": { "type": "string", "description": "file:line" },
+                    "value": { "type": "string", "description": "Effective value used at this caller" },
+                    "on_missing_input": { "type": "string", "description": "What happens when the input cannot be read" }
+                  }
+                }
+              },
               "behind_switch": { "type": "string", "description": "Flag name and where its live value is read, if any" },
               "verified": { "type": "boolean", "description": "True once an independent verify pass reproduced the verdict, false if it did not; absent means no verify pass ran" }
             }
@@ -69,7 +83,7 @@
         "counts": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["clauses_in_section", "total", "match", "divergent", "missing", "partial", "untestable", "unverifiable", "undocumented"],
+          "required": ["clauses_in_section", "total", "match", "divergent", "missing", "partial", "untestable", "unverifiable", "undocumented", "unread"],
           "properties": {
             "clauses_in_section": { "type": "integer", "minimum": 0, "description": "Every statement counted in the named section (or given to this worker) before checking, untestable included; if total is lower, status is partial" },
             "total": { "type": "integer", "minimum": 0 },
@@ -79,7 +93,8 @@
             "partial": { "type": "integer", "minimum": 0 },
             "untestable": { "type": "integer", "minimum": 0 },
             "unverifiable": { "type": "integer", "minimum": 0 },
-            "undocumented": { "type": "integer", "minimum": 0 }
+            "undocumented": { "type": "integer", "minimum": 0 },
+            "unread": { "type": "integer", "minimum": 0, "description": "Clauses whose gap starts UNREAD: (readable code left unopened); also counted in their verdict" }
           }
         }
       }

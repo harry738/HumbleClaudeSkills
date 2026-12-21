@@ -81,16 +81,28 @@ quoted and dated. **One occurrence is not a workflow:** stop and offer
 
 ## 3. Extract the real procedure
 
-From the occurrences in step 1, write down only what was actually done:
+From the occurrences in step 1, write down only what was actually done. Follow
+each occurrence to its outcome: search the rest of that log, and the next one, for
+the workflow keyword and read every hit. A plan, inventory or "deferred" entry is
+not the end of a run. Fill `outcome` (what finally changed, with counts, and what
+failed or was left over; "not recorded" if only the user's word exists) and `approval`
+(the user's yes quoted with its source, or "none recorded") on each
+`result.recurrence` entry; never infer either:
 
 - **Inputs** the workflow needs and where each comes from.
 - **Steps**, in order, as imperatives. Mark each decision point and what decides it.
 - **Commands**, each tagged `observed` (seen in a log/commit/transcript),
   `verified` (read from a script's source or docstring, `package.json` scripts,
-  the Makefile, or the `--help` of a published CLI such as `gh`) or `observed_not_rerun` (a push, delete or deploy seen in a
-  past run and deliberately not run now; only inside an approval boundary).
+  the Makefile, or the `--help` of a command that writes) or `observed_not_rerun`
+  (a push, delete or deploy seen in a past run and deliberately not run now; only
+  inside an approval boundary). Run every read-only command once and tag it
+  `verified` with that run as `source`; a list that returns as many rows as its
+  `--limit` was cut off, so raise the limit or query per item (`gh pr list --state all --head <branch>`).
+  One you cannot run here stays `observed` and goes in `unverified`.
   Never run a project script to learn its flags: it may ignore `--help` and do
-  real work. An untagged command does not go in the skill.
+  real work. An untagged command does not go in the skill. For a step whose
+  command was never recorded, write the step, mark it "command not recorded", make it
+  stop and ask, and list it in `needs_lead`.
 - **Hard stops and approvals** the occurrences hit (a push, a deploy, a message
   sent) — these become the new skill's approval boundaries.
 - **Failures** that happened in past runs and how they were handled.
@@ -114,7 +126,8 @@ Write `tasks/skill-builder/<date>-<name>/SKILL.md` with: frontmatter; purpose;
 **Announce at start**; 0. Learn the conventions; numbered steps; Side effects;
 Approval boundaries; Multi-agent use; Output; Failure handling; Examples
 (normal, missing context, unexpected input); Notes. Stay under the project's
-limit (default 250 lines); cut explanation before steps. A single-agent skill
+limit (default 250 lines); cut explanation before steps. If it links
+`references/multi-agent-contract.md`, copy this skill's copy into the draft's `references/`. A single-agent skill
 has no worker output: its Output section describes the lead reply only and never
 mentions skill-builder or its schema. Project values (paths,
 branches, people) are read in the new skill's step 0 unless it is project-scoped.
@@ -124,21 +137,26 @@ branches, people) are read in the new skill's step 0 unless it is project-scoped
 - **Static:** frontmatter parses and `name` equals the directory it will have
   once installed (the draft folder's date prefix does not count); every relative
   link resolves (`ls` each target); schema, if any, parses:
-  `python -c "import json,sys;json.load(open(sys.argv[1]))" <path>`.
+  `python -c "import json,sys;json.load(open(sys.argv[1]))" <path>`. Read every
+  step that writes, deletes, pushes or sends against each line of Approval
+  boundaries, Side effects and Failure handling: the step must be reachable once
+  its approval is given. Fix any contradiction and say so in the static `notes`.
 - **Replay:** give a fresh agent only the draft and the inputs of a recorded
   occurrence, read-only (`role: worker`, no pushes, no sends). Compare its plan
   with what was actually done. Every divergence is a fix to the draft or a
   documented reason. Anyone who cannot start a replay agent (worker or lead):
   replay `not_run`, `status: partial`, the replay in `needs_lead`.
-- **Walk the occurrences:** with or without a replay agent, take every entry in
-  `result.recurrence` and ask at each draft step whether it would have led to
-  what that run did (its commit, PR or log entry), or stopped it. Fix the draft or explain each difference; record it as case
-  `normal`, `independent: false`.
+- **Walk the occurrences:** with or without a replay agent, record one `normal`
+  test per `result.recurrence` entry (counts must match), `independent: false`,
+  with `occurrence` = its source. `run_did`: what that run changed (deleted,
+  pushed, closed, merged, with counts). `draft_would`: what the draft's steps and
+  approval boundaries would have done or stopped. Any mismatch not fixed in the
+  draft is `result: fail`; an occurrence with no recorded outcome is `not_run`.
 - **Edge cases:** walk the missing-context and unexpected-input examples and
   confirm the draft says what to do. Record pass/fail per case, and mark
   `independent: false` when you walked them yourself.
 - With a draft (build or extend), `status: ok` only when the replay ran in a
-  separate agent. A route or reject has nothing to replay: `ok`, `tests: []`.
+  separate agent and no test is `fail`. A route or reject has nothing to replay: `ok`, `tests: []`.
 
 ## 7. Install (lead, with approval)
 
@@ -183,7 +201,7 @@ const schema = args.schema // skills/skill-builder/schemas/output.schema.json, p
 const done = await pipeline(args.candidates,
   (c) => agent(`role: worker. Run /skill-builder steps 1-5 and the step 6 checks except the replay for: ${c.description}. Occurrences: ${JSON.stringify(c.sources)}. Draft only to tasks/skill-builder/${args.date}-${c.id}/. Do not install.`,
     { label: `draft ${c.id}`, phase: 'Draft', schema }),
-  (r) => r && r.result.decision === 'build' && agent(`role: worker. You did not write this skill. Read ${r.result.draft_path} and replay it read-only on: ${JSON.stringify(r.result.recurrence[0])}. Edit no file. Return this object with your replay added to result.tests and status updated: ${JSON.stringify(r)}`,
+  (r) => r && r.result.decision === 'build' && agent(`role: worker. You did not write this skill. Read ${r.result.draft_path} and replay it read-only on: ${JSON.stringify(r.result.recurrence[0])}. Write your plan from the inputs first, then compare it with outcome. Edit no file. Return this object with your replay added to result.tests and status updated: ${JSON.stringify(r)}`,
     { label: `replay ${r.result.name}`, phase: 'Replay', schema }))
 phase('Compare')
 const drafts = done.filter(Boolean)

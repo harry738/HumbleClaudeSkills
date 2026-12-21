@@ -60,7 +60,7 @@
               "id": { "type": "string", "description": "Stable id, e.g. <doc-slug>-<n>" },
               "doc_ref": { "type": "string", "description": "Doc file:line; for undocumented, the line where the item belongs" },
               "claim": { "type": "string", "description": "Claim quoted exactly from the doc; for undocumented, the item the doc omits" },
-              "kind": { "enum": ["command", "path", "link", "anchor", "env", "setting", "version", "count", "status", "example", "other"] },
+              "kind": { "enum": ["command", "path", "link", "anchor", "env", "setting", "version", "count", "status", "example", "formatting", "other"] },
               "verdict": { "enum": ["current", "stale", "broken", "undocumented", "unverifiable", "skipped"] },
               "actual": { "type": "string", "description": "What the repository actually says or contains; empty when current" },
               "source": { "type": "string", "description": "The authority read: file:line, command run, or URL" },
@@ -73,7 +73,12 @@
                   "action": { "enum": ["none", "edit_doc", "regenerate", "owner_decides", "drift_check", "decision_log"], "description": "decision_log: an approved /drift-check spec fix whose spec is an ADR; /decision-log writes a superseding record instead of an edit" },
                   "replacement": { "type": "string", "description": "Exact new text for edit_doc, or the options when the right place is unknown" },
                   "command": { "type": "string", "description": "Regenerate command" },
-                  "reason": { "type": "string" }
+                  "reason": { "type": "string" },
+                  "replacement_checks": {
+                    "type": "array",
+                    "description": "Required for edit_doc: one entry per statement in replacement, with the file:line or command that shows it true; for a pointer, the quoted line in the target that covers the subject. Empty when the edit states nothing new, such as a deletion",
+                    "items": { "type": "object", "additionalProperties": false, "required": ["statement", "source"], "properties": { "statement": { "type": "string" }, "source": { "type": "string" } } }
+                  }
                 }
               },
               "applied": { "type": "boolean", "description": "True only when the edit was written and re-checked" },
