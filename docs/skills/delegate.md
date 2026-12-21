@@ -60,7 +60,8 @@ flowchart TD
 - One barrier at the end: the lead compares edit sets across all packets. Packets that claim the same file are stacked, never run in parallel.
 - Packet files are untracked, so a worktree cannot read them: paste the packet text into the recipient's prompt. Committing it does not help a worktree cut from the older pinned base.
 - A packet pins the plan's base. It pins HEAD instead only when the work needs a later commit and HEAD contains the plan's base; the extra commits are listed. A serial lane or an unapproved variant gets no packet.
-- Workers return JSON valid against [the output schema](../../skills/delegate/schemas/output.schema.json) and never dispatch a packet.
+- A packet that needs another packet's unmerged output is marked provisional: it keeps the plan's base, says "DO NOT START" until the lead re-pins after that packet merges, and lists the files that appear only then separately. The upstream packet owns the shared interface.
+- Workers (or a lead given the schema) return JSON valid against [the output schema](../../skills/delegate/schemas/output.schema.json) and never dispatch a packet.
 
 ## Install
 

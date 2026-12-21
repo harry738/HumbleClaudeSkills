@@ -39,8 +39,8 @@ flowchart TD
 
 | Verdict | Means |
 | --- | --- |
-| Delivered | Merged, the change read and checked, wired to a caller and tested (docs rows: the named file is committed) |
-| Partial | Some acceptance met, unwired, or switched off |
+| Delivered | Merged, wired to a caller and tested, with the change opened (`change_checked`) or its files and caller grepped (`files_checked`); the summary gives the split (docs rows: the named file is committed) |
+| Partial | Some acceptance met, unwired, switched off, or built and waiting on an outside step |
 | Not started | Claimed planned, and no commit, branch, PR or code |
 | Overclaimed | Roadmap says done, in progress or removed; the code does not back it |
 | Underclaimed | Roadmap says planned or in progress; the code already does it. Wins over stale |
@@ -61,6 +61,10 @@ flowchart TD
   roadmap does it too.
 - Workers are read-only, so they share the checkout; no worktrees needed. Only
   the lead runs `git fetch`, once, before handing out the SHA.
+- Unlisted work leaves out commits already cited as row evidence, docs-only commits and
+  dependency bumps; it itemises the newest 30 and gives a count and command for the rest.
+  Before proposing an edit it checks the project's inbox for one already pending.
+- A single agent cannot run the independent verify step, so it reports `partial`.
 - Under about 20 items it runs as a single agent.
 
 ## Install

@@ -69,6 +69,10 @@
             "roadmap_last_changed": {
               "type": "string",
               "description": "Commit date of the last change to the roadmap file, ISO 8601"
+            },
+            "scope": {
+              "type": "string",
+              "description": "User-given scope, e.g. an id range; counts and unlisted work follow it"
             }
           }
         },
@@ -117,7 +121,7 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Backing the verdict, each prefixed by kind: commit:, pr:, file:<path>:<line>, test:"
+                "description": "Backing the verdict, each prefixed by kind: commit:, pr:, file:<path>:<line>, test:, diff:<sha>:<path> (required for change_checked)"
               },
               "gap": {
                 "type": "string",
@@ -154,10 +158,11 @@
               "evidence_strength": {
                 "enum": [
                   "change_checked",
+                  "files_checked",
                   "commit_only",
                   "row_only"
                 ],
-                "description": "change_checked: the change was read; commit_only: only a subject or PR number matched; row_only: nothing found beyond the roadmap row (normal for not_started)"
+                "description": "change_checked: diff hunk or current code opened, cited as a diff: entry in evidence_refs; files_checked: commit resolves, touches the named files, caller or test grepped; commit_only: only a subject or PR number matched; row_only: nothing beyond the row (normal for not_started)"
               },
               "closing_condition": {
                 "type": "string",
@@ -201,7 +206,8 @@
             "underclaimed",
             "stale",
             "closed",
-            "unverifiable"
+            "unverifiable",
+            "by_strength"
           ],
           "properties": {
             "total": {
@@ -239,6 +245,35 @@
             "closed": {
               "type": "integer",
               "minimum": 0
+            },
+            "by_strength": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "change_checked",
+                "files_checked",
+                "commit_only",
+                "row_only"
+              ],
+              "description": "Items per evidence_strength; must add up to total",
+              "properties": {
+                "change_checked": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "files_checked": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "commit_only": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "row_only": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
             }
           }
         },
@@ -262,7 +297,30 @@
               },
               "reason": {
                 "type": "string"
+              },
+              "already_proposed_in": {
+                "type": "string",
+                "description": "Inbox path of a pending proposal for this item, if any"
               }
+            }
+          }
+        },
+        "unlisted_not_itemised": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "count",
+            "command"
+          ],
+          "description": "Set when more than 30 unlisted commits remain after filtering",
+          "properties": {
+            "count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "command": {
+              "type": "string",
+              "description": "Exact command that lists the rest"
             }
           }
         }

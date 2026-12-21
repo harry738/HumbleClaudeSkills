@@ -34,7 +34,7 @@
             "base_sha": { "type": ["string", "null"], "description": "null only when blocked before a target was fixed" },
             "head_sha": { "type": ["string", "null"] },
             "files_reviewed": { "type": "array", "items": { "type": "string" } },
-            "lines_changed": { "type": "integer", "minimum": 0 },
+            "lines_changed": { "type": "integer", "minimum": 0, "description": "added plus deleted" },
             "lines_changed_ignoring_whitespace": { "type": "integer", "minimum": 0 },
             "group": { "type": "string", "description": "file group id when this is one worker's slice" }
           }
@@ -57,14 +57,14 @@
             "properties": {
               "id": { "type": "string", "pattern": "^PR-[0-9]{3,}$" },
               "severity": { "enum": ["blocking", "should-fix", "nit", "question"] },
-              "category": { "enum": ["correctness", "contract", "tests", "project-rule", "maintainability", "security", "dependency"] },
+              "category": { "enum": ["correctness", "contract", "tests", "project-rule", "maintainability", "security", "dependency", "docs", "merge-condition"] },
               "confidence": { "enum": ["confirmed", "plausible", "unverified"], "description": "confirmed or plausible only after the refute pass; unverified before it" },
               "file": { "type": "string", "minLength": 1 },
               "line": { "type": "integer", "minimum": 0 },
               "summary": { "type": "string", "minLength": 1 },
               "scenario": { "type": "string", "minLength": 1, "description": "the input or state that triggers it and the wrong outcome" },
               "suggested_fix": { "type": "string" },
-              "rule": { "type": "string", "description": "the project rule broken, quoted with its source file" },
+              "rule": { "type": "string", "description": "the project rule broken or merge condition unmet, quoted with its source (file, or PR number)" },
               "handoff": { "type": "string", "description": "skill that should take it, e.g. /security-architect-review" }
             }
           }
@@ -99,6 +99,19 @@
               }
             },
             "source": { "type": "string", "description": "local run, or gh pr checks <n>" },
+            "ci": {
+              "type": "object",
+              "description": "CI rows counted from gh pr checks; the five buckets sum to total",
+              "required": ["pass", "fail", "skipping", "pending", "cancel", "total"],
+              "properties": {
+                "pass": { "type": "integer", "minimum": 0 },
+                "fail": { "type": "integer", "minimum": 0 },
+                "skipping": { "type": "integer", "minimum": 0 },
+                "pending": { "type": "integer", "minimum": 0 },
+                "cancel": { "type": "integer", "minimum": 0 },
+                "total": { "type": "integer", "minimum": 0 }
+              }
+            },
             "note": { "type": "string" }
           }
         },
@@ -113,7 +126,8 @@
             }
           }
         },
-        "split_recommended": { "type": "boolean" }
+        "split_recommended": { "type": "boolean" },
+        "split_reason": { "type": "string", "description": "why, or why not, given the groups can or cannot merge independently" }
       }
     },
     "evidence": {

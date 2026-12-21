@@ -42,7 +42,7 @@ flowchart TD
 
 | Dimension | 3 means |
 | --- | --- |
-| Urgency | Broken now, or due within 2 days |
+| Urgency | Broken now, due within 2 days, or overdue and still open |
 | Value | Unblocks users or revenue, or a stated goal |
 | Risk of delay | Security, data loss, safety or compliance exposure |
 | Unblocks | Three or more other tasks, or a whole stream |
@@ -55,7 +55,7 @@ A project's own priority scheme always wins. The skill maps its scores onto your
 - **Shape:** per-project scoring runs as a pipeline; ranking is one barrier, because every score is needed together.
 - **Verify:** an independent agent re-checks the deadline, blocker and CI evidence behind the top 5 before the lead presents.
 - **Scope:** one project by default; several only from the `/portfolio` registry. An unregistered project is out of scope and needs your word to read.
-- **Top N:** asking for the top 10 sets capacity to 10 and prints Now as the ordered list. Next is any other item scoring 7 or more; Later is 6 or less.
+- **Top N:** asking for the top 10 sets capacity to 10 and prints Now as the ordered list. Now is filled by rank even if some score under 7; Next is any other item scoring 7 or more; Later is 6 or less.
 - **Sources:** every source you name is merged; with none named, the first that exists is used.
 - **Hand-off:** each item carries a nullable `acceptance` line; items without one are flagged "needs /specify" because `/parallel-plan` defers them.
 - **Workers** never touch the tracker. Proposed label changes go in `needs_lead` for you to approve.

@@ -83,6 +83,15 @@
             "plan": { "type": "string", "description": "where the rollback steps are written, or why none exist" }
           }
         },
+        "open_prs": {
+          "type": "object",
+          "required": ["count", "numbers"],
+          "description": "open PRs targeting the release branch (RR-08 context); count equals numbers.length",
+          "properties": {
+            "count": { "type": "integer", "minimum": 0 },
+            "numbers": { "type": "array", "items": { "type": "integer" } }
+          }
+        },
         "if_merged": { "type": "string", "description": "criteria still failing or unknown once RR-01 and RR-02 clear; omit when RR-01 passed" },
         "handoffs": {
           "type": "array",

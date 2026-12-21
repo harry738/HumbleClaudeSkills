@@ -45,8 +45,7 @@ flowchart TD
 | Change | Compute VAT in the invoice total |
 | Files | modify `src/billing/invoice.ts`, create `src/billing/invoice.test.ts` |
 | Test first | `adds VAT at the configured rate` |
-| Verify | `pnpm vitest run src/billing/invoice.test.ts` |
-| Expected | 1 file, all tests pass, exit code 0 |
+| Verify | One entry per criterion: kind, command (never chained), expected. E.g. `pnpm vitest run src/billing/invoice.test.ts` expects all tests pass, exit code 0 |
 | Covers | AC1 |
 
 ## In a multi-agent run

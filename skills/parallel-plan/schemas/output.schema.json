@@ -10,7 +10,7 @@
     "summary": { "type": "string" },
     "result": {
       "type": "object",
-      "required": ["base", "max_parallel", "items", "conflicts", "streams", "serial_lane", "deferred", "integration_owner", "merge_order"],
+      "required": ["base", "max_parallel", "items", "conflicts", "streams", "serial_lane", "deferred", "integration_owner", "merge_order", "idle_builders", "challenge"],
       "properties": {
         "base": {
           "type": "object",
@@ -89,6 +89,27 @@
               "id": { "type": "string" },
               "reason": { "type": "string" }
             }
+          }
+        },
+        "idle_builders": { "type": "integer", "minimum": 0, "description": "max_parallel minus the most streams in any one wave, floor 0" },
+        "splits": {
+          "type": "array",
+          "description": "Splits made under step 4.2 that keep the item's acceptance",
+          "items": {
+            "type": "object",
+            "required": ["item", "parts"],
+            "properties": {
+              "item": { "type": "string" },
+              "parts": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "challenge": {
+          "type": "object",
+          "required": ["done"],
+          "properties": {
+            "done": { "type": "boolean", "description": "False when no independent agent tried to break the plan" },
+            "by": { "type": ["string", "null"] }
           }
         },
         "integration_owner": { "type": "string" },

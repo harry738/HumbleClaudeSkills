@@ -27,6 +27,7 @@ for (const name of fs.readdirSync('skills')) {
       const AsyncFunction = (async () => {}).constructor
       new AsyncFunction('args', 'agent', 'pipeline', 'parallel', 'phase', 'log', 'budget', 'workflow', js.replace('export const meta', 'const meta'))
     } catch (e) { bad(`workflow sketch: ${e.message}`) }
+    if (!/^return\b/m.test(js)) bad('workflow sketch returns nothing, so its result is lost')
     if (/readFile|require\(|Date\.now|Math\.random|new Date\(\)/.test(js)) bad('workflow sketch uses an API that Workflow scripts do not have')
   }
   if (/JSON\.parse\(args/.test(md)) bad('workflow sketch parses args; the lead passes the schema already parsed')

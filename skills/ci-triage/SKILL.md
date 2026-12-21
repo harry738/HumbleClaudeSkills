@@ -191,6 +191,7 @@ phase('Group')
 const report = await agent(`role: worker. Group these job diagnoses into root causes and one next action each: ${JSON.stringify(results)}`,
   { label: 'group', phase: 'Group', schema })
 log(`${results.length}/${jobs.length} jobs diagnosed; items left to the lead: ${report ? report.needs_lead.length : 'grouping failed'}`)
+return { results, report }
 ```
 
 ## Output

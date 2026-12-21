@@ -202,10 +202,18 @@
                 ]
               },
               "period_start": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Null when the source states no period"
               },
               "period_end": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Null when the source states no period"
               },
               "amount": {
                 "type": [
@@ -252,6 +260,13 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "stated_on": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Date the source states or implies for this figure (file date for prose)"
               }
             }
           }
@@ -316,6 +331,13 @@
                   "string",
                   "null"
                 ]
+              },
+              "previous_quantity": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Same unit in the comparison period"
               }
             }
           }
@@ -330,6 +352,7 @@
               "currency",
               "period",
               "spent",
+              "spent_as_of",
               "percent_used",
               "projection",
               "projection_basis",
@@ -341,7 +364,11 @@
                 "minLength": 1
               },
               "limit": {
-                "type": "number"
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Null when only a remaining balance is stated; give that balance in reason"
               },
               "currency": {
                 "type": "string"
@@ -384,7 +411,14 @@
                   "string",
                   "null"
                 ],
-                "description": "Why spent or projection is null"
+                "description": "Why limit, spent, percent_used or projection is null, the old figure with its date, and any superseded statements"
+              },
+              "spent_as_of": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Date the spent figure was stated; null when spent is null"
               }
             }
           }

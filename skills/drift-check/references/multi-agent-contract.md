@@ -144,7 +144,10 @@ Skills whose work naturally splits say so in a **Multi-agent use** section, with
 - **Barrier or pipeline** — whether the lead needs all results together (dedupe,
   rank, compare) or can process each as it arrives. Default to pipeline.
 - **Verify step** — how a second, independent agent checks a worker's claims
-  before the lead acts on them.
+  before the lead acts on them. Self-checking is not enough: when every skill
+  here was trialled, independent judges found about 8% of the claims they
+  re-checked wrong, and adding self-check rules did not lower that. Before acting on a
+  count, a cause or a "none found", have a second agent reproduce it.
 - **Workflow sketch** — a short Workflow script outline using `agent()`,
   `pipeline()` and `parallel()` that a user can adapt.
 

@@ -20,7 +20,7 @@
           "properties": {
             "ref": { "type": "string", "description": "Branch or ref the docs and code were read at, e.g. the current branch or origin/main" },
             "commit": { "type": "string", "description": "SHA of ref at read time" },
-            "read_at": { "type": "string", "description": "System clock time the snapshot was taken, as the clock command printed it" },
+            "read_at": { "type": "string", "description": "System clock time the snapshot was taken, ISO 8601 with offset (date -Iseconds)" },
             "mode": { "enum": ["report", "apply"] },
             "worktree": { "type": "string", "description": "Worktree path, when the worker ran isolated" }
           }
@@ -30,12 +30,23 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["path", "kind", "claims_checked"],
+            "required": ["path", "kind", "claims_checked", "omissions"],
             "properties": {
               "path": { "type": "string" },
               "kind": { "enum": ["reference", "guide", "readme", "generated", "historical"] },
               "claims_checked": { "type": "integer", "minimum": 0 },
-              "generator": { "type": "string", "description": "Command that regenerates this file, if generated" }
+              "generator": { "type": "string", "description": "Command that regenerates this file, if generated" },
+              "omissions": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["scope"],
+                "properties": {
+                  "scope": { "enum": ["full", "range_only", "not_checked", "not_applicable"], "description": "full: whole real set diffed against the doc; range_only: only items the range added, and the sizes cover only those; not_checked: no diff done; not_applicable: not a reference doc" },
+                  "real": { "type": "integer", "minimum": 0, "description": "Items in the code" },
+                  "listed": { "type": "integer", "minimum": 0, "description": "Items the doc lists" },
+                  "missing": { "type": "integer", "minimum": 0, "description": "Items in the code and absent from the doc" }
+                }
+              }
             }
           }
         },
@@ -53,6 +64,7 @@
               "verdict": { "enum": ["current", "stale", "broken", "undocumented", "unverifiable", "skipped"] },
               "actual": { "type": "string", "description": "What the repository actually says or contains; empty when current" },
               "source": { "type": "string", "description": "The authority read: file:line, command run, or URL" },
+              "items": { "type": "array", "items": { "type": "string" }, "description": "Every omitted name when one undocumented finding stands for more than 10" },
               "fix": {
                 "type": "object",
                 "additionalProperties": false,
@@ -65,7 +77,7 @@
                 }
               },
               "applied": { "type": "boolean", "description": "True only when the edit was written and re-checked" },
-              "verified": { "type": "boolean", "description": "True once an independent verify pass reproduced the verdict, false if it did not; absent means no verify pass ran" }
+              "verified": { "type": "boolean", "description": "True once an independent verify pass reproduced the verdict and found every statement in fix.replacement true, false if either failed; absent means no verify pass ran" }
             }
           }
         },
@@ -96,7 +108,7 @@
             "current": { "type": "integer", "minimum": 0 },
             "stale": { "type": "integer", "minimum": 0 },
             "broken": { "type": "integer", "minimum": 0 },
-            "undocumented": { "type": "integer", "minimum": 0 },
+            "undocumented": { "type": "integer", "minimum": 0, "description": "Missing items: the sum of docs[].omissions.missing, not the number of findings" },
             "unverifiable": { "type": "integer", "minimum": 0 },
             "skipped": { "type": "integer", "minimum": 0 },
             "applied": { "type": "integer", "minimum": 0 }

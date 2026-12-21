@@ -41,13 +41,18 @@ Shared rules (roles, output envelope, files, parallel safety): [multi-agent cont
 
 Asked for "the most repeated" workflow? List at least 3 candidates with
 occurrence counts (`result.candidates`) and say why the winner won. Find them in
-worklogs and in `git log --since=60.days --format=%s | sed -E 's/[0-9]+/N/g' | sort | uniq -c | sort -rn | head -20`. For the chosen one, collect **at
-least two** past occurrences, each with a source you can open. A step that a
+worklogs and by keyword (block below). Count subjects, not body mentions: open
+each hit (`git show --stat <sha>`), drop duplicates and commits that only plan or
+mention the work, report the count left, and put the exact command in `count_command`.
+Say a hit touched something only after reading its `--stat`. For the chosen
+one, collect **at least two** past occurrences, each with a source you can open. A step that a
 cron, hook or script did is not an occurrence; count only runs where a person
 or agent did the judgement:
 
 ```sh
-git log --since=60.days --oneline --grep "<keyword>"        # commits doing it
+# find keywords: most repeated subject openings
+git log --no-merges --since=60.days --format=%s | cut -d' ' -f1-3 | sort | uniq -c | sort -rn | head -20
+git log --no-merges --since=60.days --format="%h %s" | grep -iE "<keyword>"   # add | wc -l to count
 gh pr list --state all --search "<keyword>" --limit 20      # if gh is available
 grep -rniE "<keyword>" tasks/ docs/ <worklog-dir>            # logs, sprint notes
 ```
@@ -59,7 +64,7 @@ quoted and dated. **One occurrence is not a workflow:** stop and offer
 
 ## 2. Check what already exists
 
-- List installed skills: `ls .claude/skills ~/.claude/skills skills 2>/dev/null`
+- List installed skills: `ls .claude/skills ~/.claude/skills skills 2>/dev/null` (skip a location the harness forbids; list it in `unverified`)
   (PowerShell: `Get-ChildItem .claude\skills,$HOME\.claude\skills -Directory -ErrorAction SilentlyContinue`),
   then grep their `description:` lines for the workflow's keywords.
 - Overlap found: if more than half the workflow's steps match an installed skill,
@@ -109,7 +114,9 @@ Write `tasks/skill-builder/<date>-<name>/SKILL.md` with: frontmatter; purpose;
 **Announce at start**; 0. Learn the conventions; numbered steps; Side effects;
 Approval boundaries; Multi-agent use; Output; Failure handling; Examples
 (normal, missing context, unexpected input); Notes. Stay under the project's
-limit (default 250 lines); cut explanation before steps. Project values (paths,
+limit (default 250 lines); cut explanation before steps. A single-agent skill
+has no worker output: its Output section describes the lead reply only and never
+mentions skill-builder or its schema. Project values (paths,
 branches, people) are read in the new skill's step 0 unless it is project-scoped.
 
 ## 6. Test before anyone relies on it
@@ -123,6 +130,10 @@ branches, people) are read in the new skill's step 0 unless it is project-scoped
   with what was actually done. Every divergence is a fix to the draft or a
   documented reason. Anyone who cannot start a replay agent (worker or lead):
   replay `not_run`, `status: partial`, the replay in `needs_lead`.
+- **Walk the occurrences:** with or without a replay agent, take every entry in
+  `result.recurrence` and ask at each draft step whether it would have led to
+  what that run did (its commit, PR or log entry), or stopped it. Fix the draft or explain each difference; record it as case
+  `normal`, `independent: false`.
 - **Edge cases:** walk the missing-context and unexpected-input examples and
   confirm the draft says what to do. Record pass/fail per case, and mark
   `independent: false` when you walked them yourself.
@@ -170,9 +181,9 @@ export const meta = { name: 'skill-builder-batch', description: 'Draft and repla
 const schema = args.schema // skills/skill-builder/schemas/output.schema.json, parsed
 // No worktree: each worker writes only its own new tasks/ dir, and the replay must read it
 const done = await pipeline(args.candidates,
-  (c) => agent(`role: worker. Run /skill-builder steps 1-5 for: ${c.description}. Occurrences: ${JSON.stringify(c.sources)}. Draft only to tasks/skill-builder/${args.date}-${c.id}/. Do not install.`,
+  (c) => agent(`role: worker. Run /skill-builder steps 1-5 and the step 6 checks except the replay for: ${c.description}. Occurrences: ${JSON.stringify(c.sources)}. Draft only to tasks/skill-builder/${args.date}-${c.id}/. Do not install.`,
     { label: `draft ${c.id}`, phase: 'Draft', schema }),
-  (r) => r && r.result.decision === 'build' && agent(`role: worker. You did not write this skill. Read ${r.result.draft_path} and replay it read-only on: ${JSON.stringify(r.result.recurrence[0])}. Fill result.tests; change nothing.`,
+  (r) => r && r.result.decision === 'build' && agent(`role: worker. You did not write this skill. Read ${r.result.draft_path} and replay it read-only on: ${JSON.stringify(r.result.recurrence[0])}. Edit no file. Return this object with your replay added to result.tests and status updated: ${JSON.stringify(r)}`,
     { label: `replay ${r.result.name}`, phase: 'Replay', schema }))
 phase('Compare')
 const drafts = done.filter(Boolean)
@@ -185,9 +196,11 @@ return { drafts, compare: cmp }
 
 Lead: a short markdown reply — the decision (build / extend / route / reject)
 with the occurrences behind it, the draft path, the command list with
-provenance, the test table (case, result), overlaps found, and the install
-question. Worker: exactly one JSON object, no prose, valid against
-[`schemas/output.schema.json`](schemas/output.schema.json).
+provenance, the test table (case, result), overlaps found, the approval
+boundaries, and the install question. Worker, or a lead given the schema: exactly one JSON object, no prose, valid against
+[`schemas/output.schema.json`](schemas/output.schema.json). With a draft, fill
+`result.install` and `approval_boundaries`; set `independent: false` on every
+check you ran yourself.
 
 ## Failure handling
 

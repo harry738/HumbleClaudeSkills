@@ -9,7 +9,7 @@
     "summary": { "type": "string", "minLength": 1 },
     "result": {
       "type": "object",
-      "required": ["window", "projects", "next_week_priorities"],
+      "required": ["window", "projects", "state_counts", "next_week_priorities"],
       "properties": {
         "window": {
           "type": "object",
@@ -87,6 +87,19 @@
             }
           }
         },
+        "state_counts": {
+          "description": "Rows in planned_vs_done per state, summed over projects; the summary quotes only these",
+          "type": "object",
+          "required": ["done", "superseded", "partial", "unverifiable", "slipped", "dropped"],
+          "properties": {
+            "done": { "type": "integer", "minimum": 0 },
+            "superseded": { "type": "integer", "minimum": 0 },
+            "partial": { "type": "integer", "minimum": 0 },
+            "unverifiable": { "type": "integer", "minimum": 0 },
+            "slipped": { "type": "integer", "minimum": 0 },
+            "dropped": { "type": "integer", "minimum": 0 }
+          }
+        },
         "next_week_priorities": {
           "description": "Empty when the worker was given one project as its slice; filled by the lead, or by a worker given the whole job",
           "type": "array",
@@ -100,7 +113,8 @@
               "why_now": { "type": "string" },
               "acceptance": { "type": "string" },
               "evidence_ref": { "type": "string" },
-              "carry_over": { "type": "boolean" }
+              "carry_over": { "type": "boolean" },
+              "status_since": { "description": "Retrospective window only: what happened to this proposal after the window end", "type": "string" }
             }
           }
         }

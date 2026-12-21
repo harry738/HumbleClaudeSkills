@@ -66,9 +66,18 @@ release itself stays with the user. It follows the
   which findings fall in the candidate delta (files in
   `git diff --name-only origin/<release-branch>..<sha>`).
 - From `git diff --name-status <prev>..<sha>` pick out: new or edited
-  **migrations**, **env / settings / feature-flag** additions, **lockfile and
-  manifest** changes (note major-version jumps), removed or renamed **public API**
-  (exports, routes, CLI flags, schema fields) and **CI or build config**.
+  **migrations**, removed or renamed **public API** (exports, routes, CLI flags,
+  schema fields) and **CI or build config**.
+- **Dependencies:** run `git diff -U0 <prev>..<sha> -- '*package.json' '*requirements*.txt' '*pyproject.toml'`
+  (plus any other manifest). Pair the `-` and `+` lines by name and list every
+  pair whose first version number differs, and every dependency added or
+  removed, in `changes.dependency_changes`.
+- **Config:** `git diff -U0 <prev>..<sha> -- '*.env*' | grep -oE '^\+(# *)?[A-Z][A-Z0-9_]*='`
+  prints every key on an added line without its value. List them all in
+  `changes.config_keys` as `KEY (active)`, or `KEY (commented)` when the line
+  starts `+#`, plus new keys from the settings registry's diff.
+- A list you could not make exhaustive starts with `partial:`. Never present a
+  sample as the whole list.
 - Each of these is a breaking-change candidate until its criterion clears it.
 
 ## 3. Check each criterion
@@ -79,15 +88,15 @@ Give each one a verdict `pass | fail | unknown | waived | n/a`, mark whether you
 | Id | Criterion | How |
 | --- | --- | --- |
 | RR-01 (B) | Candidate identity | Step 1 results |
-| RR-02 (B) | CI green on this SHA | `gh run list --commit <sha> --json name,status,conclusion`, or `gh api repos/{owner}/{repo}/commits/<sha>/check-runs`. A green run on another SHA does not count. No runs and the SHA is pushed: `fail`; not pushed, or the project has no CI: `unknown` |
+| RR-02 (B) | CI green on this SHA | `gh run list --commit <sha> --json name,status,conclusion`, or `gh api repos/{owner}/{repo}/commits/<sha>/check-runs`. A green run on another SHA does not count. No runs and the SHA is pushed (RR-01's `git branch -r --contains`): `fail`; not pushed, or the project has no CI: `unknown` |
 | RR-03 (B) | Tests pass at this SHA | Run the project's test command only if `HEAD` equals the SHA and the tree is clean (contract: tracked files only); otherwise rely on RR-02 and put a scratch-worktree run in `needs_lead`. Read the exit code directly (`$?` / `$LASTEXITCODE`), not through a pipe |
-| RR-04 | Version and changelog | Version source matches the intended version (`n/a` with the reason when none was named or the project derives it from `git describe`); changelog has an entry covering the user-visible commits in the range |
-| RR-05 (B) | Migrations safe | Ordered, unique numbering; a down path or a written forward-only reason; no destructive step without a backup note |
-| RR-06 (B) | Config and env | Every new key has a default, is documented (for example `.env.example`) and risky features ship off |
-| RR-07 | Dependencies | Major bumps named; run the project's audit command (`npm audit`, `pnpm audit`, `pip-audit`) only if installed. Unavailable = `unknown`, not `pass` |
-| RR-08 (B) | No open release blockers | Open issues with the step 0 blocker label or milestone; if the project defines none, only open issues and PRs that name the candidate's commits or branch. List other open PRs (`gh pr list --base <release-branch> --state open`) as context, not blockers, with a count taken from the list. Also added lines in `git diff -U0 <prev>..<sha>` that contain `TODO` or `FIXME` |
-| RR-09 | Upstream evidence | `/verify`, `/quality-gate`, `/security-architect-review` reports under `tasks/` that name this SHA. A report for an older SHA is `unknown` |
-| RR-10 (B) | Rollback path | Previous release identifiable and redeployable; migrations reversible or flagged; rollback steps written somewhere the user can find |
+| RR-04 | Version and changelog | Version source matches the intended version (`n/a` with the reason when none was named or the project derives it from `git describe`); changelog has an entry covering the user-visible commits in the range (`n/a` when the project has no changelog) |
+| RR-05 (B) | Migrations safe | Ordered, unique numbering. Grep (`-i`) every new migration in the range for `DROP`, `DELETE`, `TRUNCATE`, `UPDATE`, `ALTER COLUMN` (or the migration tool's equivalents) and read each file that hits. A down path, a per-file forward-only note or a project-wide written rollback policy (cite it) counts. `pass` when one of these exists and every destructive step has a guard or backup note; `fail` when either is missing or numbering collides; `unknown` only if files could not be read |
+| RR-06 (B) | Config and env | Every key from step 2 has a default, is documented (for example `.env.example`) and risky features ship off; for a commented key, read the default in the code that uses it |
+| RR-07 | Dependencies | Every major bump from step 2 named; run the project's audit command (`npm audit`, `pnpm audit`, `pip-audit`) only if installed. Unavailable = `unknown`, not `pass` |
+| RR-08 (B) | No open release blockers | Open issues with the step 0 blocker label or milestone; if the project defines none, only open issues and PRs that name the candidate's commits or branch. List other open PRs as context, not blockers, and copy `result.open_prs` from the output of `gh pr list --base <release-branch> --state open --limit 200 --json number --jq '{count: length, numbers: map(.number)}'`. Also added lines in `git diff -U0 <prev>..<sha>` that contain `TODO` or `FIXME` |
+| RR-09 | Upstream evidence | `/verify`, `/quality-gate`, `/security-architect-review` reports under `tasks/` that name this SHA. A report for an older SHA is `unknown`. A `/quality-gate` verdict `fail` at this SHA, or a `/verify` `not_met` on a must criterion (must unless its source says should or may), is a `fail` with `blocking: true`; a missing or older report stays non-blocking `unknown`. A report naming this SHA that quotes the project's full test command and its exit code settles RR-03 with `observed: false`; a run of some test files does not |
+| RR-10 (B) | Rollback path | Previous release identifiable and redeployable; migrations reversible or flagged; rollback steps written somewhere the user can find. A written procedure plus an existing previous tag is `pass`; list an untested redeploy under unverified |
 | RR-11 | Window and freeze | Project deploy windows, freezes, required sign-offs from step 0 |
 
 Mark `n/a` only with a reason (for example "no migrations in range").
@@ -95,8 +104,8 @@ Mark `n/a` only with a reason (for example "no migrations in range").
 
 ## 4. Verdict
 
-- **NO-GO:** any blocking criterion is `fail`.
-- **UNKNOWN:** no `fail`, but a blocking criterion is `unknown`.
+- **NO-GO:** any blocking criterion is `fail`, including an RR-09 gate or must-criterion failure.
+- **UNKNOWN:** no blocking criterion is `fail`, but one is `unknown`.
 - **GO WITH CONDITIONS:** every blocking criterion is `pass`, `n/a` or `waived`;
   some non-blocking ones `fail` or are `unknown`. List each condition as an
   action with an owner.
@@ -176,6 +185,7 @@ const disputed = done.flatMap(({ p, v }) => claims(p).filter(c => {
   return !r || r.verdict !== c.verdict
 }).map(c => c.id))
 log(`${done.length} groups back; disputed or unverified: ${disputed.join(', ') || 'none'}. Lead treats those as unknown, applies step 4, writes the report`)
+return { done, disputed }
 ```
 
 ## Output

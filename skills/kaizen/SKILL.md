@@ -38,8 +38,10 @@ It does not implement the change. Contract:
   `tasks/kaizen/<YYYY-MM-DD>-<slug>.md`. Earlier proposals live there too; read
   them first so you never re-propose a countermeasure already tried.
 - Default window: the last 90 days. The user may name another. A source younger
-  than the window (a new workflow) is measured from its first run; record that
-  date as `window.measured_from` and divide by its age, not the window's.
+  than the window (a new workflow) is measured from the day it reached the
+  default branch (`git log --first-parent --reverse --format=%cs <default branch> -- <workflow file>`, first row;
+  drop earlier branch runs); record that date as `window.measured_from` and
+  divide by its age, not the window's.
 - Read uncommitted lessons or worklog files as they are and list them in
   `unverified`.
 
@@ -49,7 +51,8 @@ It does not implement the change. Contract:
   observable symptom, not a cause: "CI job `e2e` fails then passes on rerun".
 - **Unnamed** ("what should we improve"): build a candidate list from step 2's
   sources, group by symptom, and keep the top five by count. Say which you dropped.
-  Starters: `gh run list --status failure --created '>=<from>' --limit 300 --json name --jq 'group_by(.name)|map({name:.[0].name,n:length})'`
+  Starters: `gh run list --status failure --created '>=<from>' --limit 1000 --json name --jq '{total:length,by:(group_by(.name)|map({name:.[0].name,n:length})|sort_by(-.n)|.[:10])}'`
+  (if `total` equals the limit, narrow `--created` and add the parts; GitHub returns at most 1000)
   and `git log --since=90.days --format=%s | sed -E 's/[0-9]+/N/g' | sort | uniq -c | sort -rn | head`.
 - **`/kaizen check`**: skip to step 7.
 
@@ -62,7 +65,7 @@ does not and record it in `unverified`:
 git log --since=90.days --format='%h %cs %s' -i --grep='<keyword>'   # fixes, hotfixes
 git log --since=90.days --format='%h %cs %s' --grep='^Revert'        # reverts
 git log --since=90.days --format='%h %cs' -- <path> | wc -l          # churn on a hot file
-gh run list --workflow <name> --status failure --created '>=<from>' --limit 300 --json databaseId,headBranch,createdAt,url
+gh run list --workflow <name> --status failure --created '>=<from>' --limit 1000 --json databaseId,headBranch,createdAt,url
 gh issue list --state all --search '<keyword>' --limit 200 --json number,title,createdAt,labels
 ```
 
@@ -72,9 +75,15 @@ symptom (`grep -rni '<keyword>' <dir>`). PowerShell:
 
 - **Recurring** means at least two occurrences on different days with the same
   symptom. One occurrence goes to `/lessons-learned`, not here.
+- A run can fail in several jobs. Before naming a cause, list them:
+  `gh run view <id> --json jobs --jq '[.jobs[]|select(.conclusion=="failure")|.name]'`.
+  Read the log of each and put them all in `failed_jobs`. The run is an
+  occurrence of every failed job's problem: it counts in `explains` if the cause
+  accounts for this problem's job, whatever else failed.
 - Deduplicate: a commit, its CI failure and its worklog line are one occurrence.
 - `gh` lists are capped by `--limit` and silently drop the oldest rows. If
-  the count equals the limit, raise it or narrow with `--created`.
+  the count equals the limit, raise it or narrow with `--created`. A command
+  that prints only a rate hides this: run it once with `--jq length` first.
 - No `gh` or no CI access: use git and logs only, status `partial`.
 
 ## 3. Set the baseline
@@ -82,9 +91,9 @@ symptom (`grep -rni '<keyword>' <dir>`). PowerShell:
 Pick one number the change should move, and the exact command that produces it.
 Choose the unit of count (a failing run, a failing day, an advisory) and use the
 same one for the baseline, the occurrence rows and `root_cause.explains`. The
-command must print `value` itself, division included, over fixed start and end
+command must print `value` itself, division included (weeks = days/7, as a number), over fixed start and end
 dates, so a checker gets the same number later. Failing days per week over 12.9
-weeks: `gh run list --workflow <name> --status failure --created '<from>..<to>' --limit 300 --json createdAt --jq '([.[].createdAt[:10]]|unique|length)/12.9'`.
+weeks: `gh run list --workflow <name> --status failure --created '<from>..<to>' --limit 1000 --json createdAt --jq '([.[].createdAt[:10]]|unique|length)/12.9'`.
 For a git count, append `| wc -l | awk '{printf "%.2f\n", $1/12.9}'`.
 
 | Problem shape | Metric | Example measure |
@@ -126,6 +135,13 @@ how to reverse it, and which skill builds it (`/build-plan`, `/delegate`,
 `/skill-builder` for a recurring manual workflow, `/context-audit` for
 instructions that keep rotting). Prefer one S or M change over a large one.
 
+Replay each countermeasure against the occurrence rows: count those it would
+have prevented (`would_have_prevented`) and derive the target from that count.
+A change that only detects an already-known failure prevents none, and a run
+stays red if another of its `failed_jobs` is untouched. Below half the rows,
+rank it under one that reaches half whatever its level, or start `change` with
+"Instrumentation only:".
+
 ## 6. Write the proposal
 
 Lead: write the step-0 file with the problem, occurrences table, baseline,
@@ -153,8 +169,9 @@ and reopen at step 4). Not landed is not a verdict; say "not implemented".
 
 - Implementing any countermeasure: hand it to `/build-plan` or `/delegate`.
 - Any countermeasure that relaxes a guard, test, limit or protected rule: flag
-  it (`relaxes_safety: true`) and stop. Lead asks the user; a worker sets status
-  `blocked` and records the question in `needs_lead`. Kaizen tightens systems;
+  it (`relaxes_safety: true`) and stop that countermeasure; the others go on. Lead asks the user; a worker
+  records the question in `needs_lead`, status `partial` (`blocked` if nothing
+  else is left to propose). Kaizen tightens systems;
   it never trades safety for speed.
 - Reading or quoting private logs or client data in a committed proposal: cite
   path and date only.
@@ -171,7 +188,7 @@ and reopen at step 4). Not landed is not a verdict; say "not implemented".
 - **Pipeline then barrier:** per-problem analysis pipelines; ranking across
   problems is a barrier, because it compares baselines and effort.
 - **Verify:** a second agent re-runs each baseline command and re-counts the
-  cited occurrences; a baseline it cannot reproduce is dropped to `unverified`.
+  cited occurrences, `failed_jobs` and `would_have_prevented`; a baseline it cannot reproduce is dropped to `unverified`.
 
 ```js
 export const meta = { name: 'kaizen', description: 'Measure recurring problems and propose ranked countermeasures', phases: [{ title: 'Frame' }, { title: 'Analyse' }, { title: 'Verify' }, { title: 'Rank' }] }
@@ -180,7 +197,7 @@ phase('Frame')
 const frame = await agent(`role: worker. /kaizen steps 1-2 (candidate list only) in ${args.repo}, window ${args.window}. Return up to five result.problems, ids KZ-001.., each with title, symptom, recurring and occurrences; no countermeasures.`, { label: 'frame', phase: 'Frame', schema })
 const analysed = (await pipeline(frame ? frame.result.problems.filter((p) => p.recurring) : [],
   (p) => agent(`role: worker. /kaizen steps 2-5 for problem ${JSON.stringify(p)} in ${args.repo}. Cite every occurrence.`, { label: `analyse ${p.id}`, phase: 'Analyse', schema }),
-  (r) => r && agent(`role: worker. Independently re-run the baseline command and re-count occurrences in ${JSON.stringify(r.result.problems)}. Return status ok if they reproduce, failed if not.`, { label: 'verify', phase: 'Verify', schema }).then((v) => (v && v.status === 'ok' ? r : null))
+  (r) => r && agent(`role: worker. Independently re-run the baseline command and re-count occurrences, failed_jobs and would_have_prevented in ${JSON.stringify(r.result.problems)}. Return status ok if they reproduce, failed if not.`, { label: 'verify', phase: 'Verify', schema }).then((v) => (v && v.status === 'ok' ? r : null))
 )).filter(Boolean)
 phase('Rank')
 return agent(`role: worker. /kaizen: rank these verified problems by baseline cost and countermeasure effort; return result.problems in rank order: ${JSON.stringify(analysed.map((a) => a.result))}`, { label: 'rank', phase: 'Rank', schema })

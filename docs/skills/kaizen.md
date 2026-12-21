@@ -9,7 +9,7 @@
 | **Command** | `/kaizen`, "this keeps happening", or `/kaizen check` to re-measure earlier proposals |
 | **Purpose** | Prove a problem recurs, measure it, find the shared cause, and propose the smallest change that moves the number |
 | **Changes** | One proposal or check file in `tasks/kaizen/`. No code, CI or instruction edits |
-| **Stops when** | Fewer than two occurrences (no proposal; points to `/lessons-learned`), or a countermeasure would relax a guard, test or limit. It asks you |
+| **Stops when** | Fewer than two occurrences (no proposal; points to `/lessons-learned`), or a countermeasure would relax a guard, test or limit: that one waits for your answer, the others go on |
 | **Never** | Implements the fix, blames a person as the root cause, or reports a baseline it did not measure |
 | **Pairs with** | `/lessons-learned` feeds it and takes one-offs · `/decision-log` records the countermeasure you adopt · `/build-plan` or `/delegate` builds it · `/skill-builder` for a manual workflow that recurs |
 | **Multi-agent role** | Worker per candidate problem, lead ranks across problems. Single agent for one named problem |
@@ -28,7 +28,7 @@ flowchart TD
     F --> G["4 · Shared root cause<br/>cited whys, confidence"]
     G --> H["5 · Countermeasures<br/>eliminate > automate > default > checklist > document"]
     H --> I{"Relaxes a guard,<br/>test or limit?"}
-    I -->|Yes| Y(["Flag and stop<br/>ask you"])
+    I -->|Yes| Y(["Hold that one<br/>ask you"])
     I -->|No| J["6 · Write proposal<br/>target, check command, review date"]
     J --> Z(["You pick one<br/>/decision-log · /build-plan"])
     classDef kaizen fill:#dcfce7,stroke:#16a34a,color:#14532d
@@ -51,7 +51,7 @@ flowchart TD
 | checklist | A line in the PR template or an existing skill | Still relies on someone reading it |
 | document | A rule in `CLAUDE.md` | Weakest; proposed alone only when nothing stronger fits |
 
-Every countermeasure carries a target, a check command and a review date. One without a check command is dropped.
+Every countermeasure carries a target, a check command and a review date. One without a check command is dropped. The target comes from replaying the change against the occurrences already found: a change that would have prevented fewer than half of them ranks lower or is labelled instrumentation only. A failed CI run is checked for every failed job, not just the first error.
 
 The baseline names its unit (failing run, failing day, advisory) and its measured period. If a source is younger than the 90-day window, the rate is divided by its real age. The baseline command prints the value itself, over fixed dates; the check re-runs it from the day the change landed. The default review date is at least 4 weeks out.
 

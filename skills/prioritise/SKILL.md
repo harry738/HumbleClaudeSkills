@@ -43,7 +43,8 @@ cross-project decisions (`/blockers`).
 
 Use every source the user names and merge them. Otherwise take the first that
 exists. Say which you used. "Newest file" means the latest date in the file
-name, else `git log -1 --format=%cI -- <path>`; never mtime.
+name (files tying on it are all used; undated names are ignored), else
+`git log -1 --format=%cI -- <path>`; never mtime.
 
 1. A list the user gave, or a `/portfolio` output file.
 2. The project's plan/roadmap file (`tasks/`, `docs/roadmap*`, `ROADMAP.md`).
@@ -74,7 +75,8 @@ For each candidate, check the facts the score depends on, and record where:
   (`git log -1 --format=%cI <branch>`). Stale is a fact, not a demotion.
 
 Anything you could not check goes in `unverified`, not into the score as fact.
-A report of breakage you could not re-check now scores Urgency 2 at most. If
+A report of breakage, or an overdue date, you could not confirm is still open
+scores Urgency 2 at most. If
 no item has a date, say so and rank on value, risk and unblocks.
 
 ## 3. Score
@@ -84,7 +86,7 @@ precision invites false confidence.
 
 | Dimension | 3 | 2 | 1 | 0 |
 | --- | --- | --- | --- | --- |
-| **Urgency** | Broken now, or deadline ≤ 2 days | Deadline ≤ 2 weeks | Dated but distant | No date |
+| **Urgency** | Broken now, deadline ≤ 2 days, or overdue and the source says it still matters | Deadline ≤ 2 weeks | Dated but distant | No date |
 | **Value** | Unblocks users/revenue, or a stated goal | Clear improvement to a goal | Nice to have | No link to any goal |
 | **Risk of delay** | Security, data loss, safety or compliance exposure | Cost grows weekly (drift, rot, rebase pain) | Small cost | None |
 | **Unblocks** | ≥ 3 other tasks or a whole stream | 2 tasks | 1 task | None |
@@ -100,11 +102,14 @@ Then apply overrides, in this order, and name each one used:
    overrides them. If your score disagrees, say so; do not reorder silently.
 3. **Hard stops** — a task that needs a hard-stop action (live/production,
    risk limits, protected branch) is ranked but flagged "needs the user".
+4. **Dependency order / already done** — a dependency lifted above its
+   dependant (`dependency-order`); an item already built or rejected goes to
+   Park (`already-done`).
 
 ## 4. Bucket and order
 
 - **Now** — the top items that fit the stated capacity (ask once if unknown;
-  default 3). "Top N" means capacity N, with Now printed as the ordered 1..N.
+  default 3), filled by rank even when some score under 7. "Top N" means capacity N, with Now printed as the ordered 1..N.
   Order dependencies before dependants. Items with `acceptance` null will be
   deferred by `/parallel-plan`; flag them "needs /specify" here.
 - **Next** — ready, not in Now, score ≥ 7.
@@ -125,7 +130,7 @@ shared cause (a red check), list every item that has it. Fix, then present.
 
 - Read-only: git log/grep, `gh issue/pr/run list`, project files.
 - Writes (lead only): the ranking file under the artifact home (UTF-8; the
-  template uses ASCII separators). Nothing else.
+  Output block uses ASCII separators). Nothing else.
   Never changes labels, milestones, assignees or issue state; never closes,
   comments or reorders a board. Proposed label changes go in the output.
 

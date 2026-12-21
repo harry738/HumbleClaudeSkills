@@ -47,15 +47,15 @@ flowchart TD
 | done | The stated change is on the default branch, with a PR number or commit hash |
 | superseded | Met by a different merged change, which is cited |
 | partial | Some of it merged, the rest still open |
-| unverifiable | The deliverable lives outside the repo; says where and why it cannot be checked |
-| slipped | Not started or not merged, including work only logged or noted, with the reason if recorded |
+| unverifiable | The deliverable lives outside the repo, or there is no record either way; says where and why it cannot be checked |
+| slipped | A repo change absent from the default branch at the window end (an open PR alone is not enough), or a record says it was not done (work only logged or noted counts), with the reason if recorded |
 | dropped | A recorded decision abandoned it |
 
-"PR opened", "logged" and "finished in chat" are not done. Merges that match no commitment are listed as unplanned work.
+"PR opened", "logged" and "finished in chat" are not done. Merges that match no commitment are listed as unplanned work. One row per stated objective; items the plan marks excluded or gated are not commitments. The per-state counts are recorded in `state_counts` and are the only numbers the summary quotes.
 
 ## Past windows
 
-If the window ended before today, open PRs and CI are read as of the window end, not today, and ages are measured from that date. Day boundaries use a stated timezone. A baseline written inside the window is flagged, and carry-over week counts are left out when there is no earlier review.
+If the window ended before today, open PRs and CI are read as of the window end, not today, and ages are measured from that date. Worklogs are read from the last commit before the window end, and each proposed priority is checked against what merged since, so a week that has already passed is flagged and anything already resolved is marked and listed last. Day boundaries use a stated timezone. A baseline written inside the window is flagged, and carry-over week counts are left out when there is no earlier review.
 
 ## In a multi-agent run
 

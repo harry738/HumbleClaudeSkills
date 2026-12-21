@@ -40,7 +40,8 @@
                     "date": { "type": "string", "description": "YYYY-MM-DD" },
                     "source": { "enum": ["commit", "revert", "ci-run", "issue", "pr", "worklog", "rca", "lesson", "other"] },
                     "ref": { "type": "string", "description": "Commit hash, run id, issue number or file:line" },
-                    "description": { "type": "string" }
+                    "description": { "type": "string" },
+                    "failed_jobs": { "type": "array", "items": { "type": "string" }, "description": "source ci-run: every job that failed in this run, not just this problem's" }
                   }
                 }
               },
@@ -81,12 +82,13 @@
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "required": ["id", "level", "change", "hypothesis", "target", "check_command", "review_on", "effort", "risk", "reversal", "hands_to"],
+                  "required": ["id", "level", "change", "hypothesis", "would_have_prevented", "target", "check_command", "review_on", "effort", "risk", "reversal", "hands_to"],
                   "properties": {
                     "id": { "type": "string", "pattern": "^KZ-[0-9]{3,}-C[0-9]+$" },
                     "level": { "enum": ["eliminate", "automate", "default", "checklist", "document"] },
                     "change": { "type": "string" },
                     "hypothesis": { "type": "string", "description": "If X, the metric falls because Y" },
+                    "would_have_prevented": { "type": "integer", "minimum": 0, "description": "Occurrence rows this change would have prevented, replayed against the table" },
                     "target": { "type": "string", "description": "Target value of the baseline metric" },
                     "check_command": { "type": "string", "minLength": 1, "description": "Baseline command with its dates and weeks set to the period since the change landed" },
                     "review_on": { "type": "string", "description": "YYYY-MM-DD" },
@@ -94,7 +96,7 @@
                     "risk": { "type": "string" },
                     "reversal": { "type": "string", "description": "How to undo it" },
                     "hands_to": { "enum": ["/build-plan", "/delegate", "/skill-builder", "/context-audit", "/documentation-sync", "user"] },
-                    "relaxes_safety": { "type": "boolean", "description": "True stops the proposal for user review" }
+                    "relaxes_safety": { "type": "boolean", "description": "True stops this countermeasure until the user decides; the others go on" }
                   }
                 }
               },

@@ -26,8 +26,8 @@ Accepting or closing a risk is the owner's decision, not the agent's.
 
 - Read the clock (`date`, or `Get-Date` in PowerShell). Review dates,
   proximity and "stale since" are measured against it.
-- Read the project's instructions (`CLAUDE.md` / `AGENTS.md` / `README`) and
-  memory for: an existing **risk register** (path, columns, scoring scale), the
+- Read the project's instructions (`CLAUDE.md` / `AGENTS.md` / `README`) and,
+  as lead, memory for: an existing **risk register** (path, columns, scoring scale), the
   **hard stops** and risk rules (these mark the highest-impact areas), the
   **decision log**, the **worklog / handovers**, the **test command**, and who
   owns what. Project rules override the defaults below.
@@ -49,10 +49,13 @@ Accepting or closing a risk is the owner's decision, not the agent's.
 
 Gather from each source that exists; record those skipped.
 
-- **Incidents and backlog:** read the incident log, post-mortems and the
-  roadmap or backlog source file. For each candidate, `git grep` its key term
-  and record the **latest** occurrence and whether the existing control worked
-  that time. A mitigation the backlog marks done that failed again is the finding.
+- **Incidents and backlog:** find the records first:
+  `git ls-files | grep -i -E "incident|issues?[_-]|post[-_]?mortem|(^|[^a-z])rca([^a-z]|$)|runbook|outage"`.
+  Put every hit in `result.incident_files` and in `sources_read` or
+  `sources_skipped`; say "no incident log" only when it returns nothing. Read
+  them and the roadmap or backlog file. For each candidate, `git grep` its key
+  term and record the **latest** occurrence and whether the control worked that
+  time. A mitigation marked done that failed again is the finding.
 - **Written concerns:** `git grep -n -i -E "fragile|workaround|hack|until [0-9]{4}-|expires?|deprecated|single point"`
   over docs, worklogs and handovers; `TODO` / `FIXME` near hard-stop code paths.
   Over ~200 lines? Run `git grep -c` first and read incident logs, runbooks and
@@ -67,9 +70,13 @@ Gather from each source that exists; record those skipped.
   or an obvious alias and drop bots; list any merge in `unverified` unless a
   `.mailmap` confirms it. One person over ~80% of a critical path's commits is
   a bus-factor risk.
-- **Delivery health:** `gh run list --branch <default> --limit 50 --json conclusion,workflowName,event,createdAt`
-  for the same workflow failing 3 or more times (leave out bot housekeeping runs;
-  note how far back the list reaches); `gh pr list --state open --json number,title,createdAt,files`
+- **Delivery health:** `gh run list --branch <default> --limit 500 --json conclusion,workflowName,event,createdAt,databaseId`
+  to find a workflow failing 3 or more times; rerun for each with `-w "<name>"`
+  (raise `--limit` until it reaches 90 days back or 1000 runs). The denominator
+  is that workflow's runs that ended `success` or `failure`, not cancelled ones.
+  Read the failing lines of the latest failure and of one per earlier cluster
+  (`gh run view <id> --log-failed`) and count per cause. If new causes keep
+  arriving, that pattern is a candidate too. Skip housekeeping bot runs. `gh pr list --state open --json number,title,createdAt,files`
   for PRs open > 30 days that touch critical paths. Without `gh`, skip and record it.
 - **Dependencies:** missing lockfile, `latest` ranges, git deps on branches. Run
   `npm audit --json` / `pip-audit` / `cargo audit` only if the project uses it (network).
@@ -78,8 +85,8 @@ Gather from each source that exists; record those skipped.
 - **Other skills' output:** recent `/security-architect-review`, `/blockers`,
   `/drift-check`, `/architecture-review`, `/cost-review`, `/ci-triage` reports
   under `tasks/`. Cite them; don't re-run them. `/security-architect-review`
-  reports live where the user approved (outside the repo by design); ask the
-  lead for the path, else list them in `unverified`. Never run it from a worker.
+  reports live where the user approved (outside the repo by design); list
+  them in `unverified` unless a path was given. Never run it from a worker.
 
 ## 3. Write each candidate as a risk
 
@@ -89,8 +96,8 @@ Gather from each source that exists; record those skipped.
   `operational`, `compliance` or `cost`.
 - Dedupe against the register: same cause and event = update the existing row,
   attach the new evidence. Never open a second row for one risk.
-- Already happened? It is an issue: hand it to `/blockers` or `/ci-triage` and
-  mark any matching register row `realised`.
+- Already happened? Put it in `handoffs` (`/blockers` or `/ci-triage`), never in
+  `not_a_risk_yet`, and mark any matching register row `realised`.
 
 ## 4. Score and review
 
@@ -103,14 +110,19 @@ Gather from each source that exists; record those skipped.
 | 5 | Trigger date passed or under 2 weeks away | Money, security, legal, or irreversible harm |
 
 - **Before scoring, re-open every source you cite** (you do this yourself, with
-  or without a verify worker) and check: it is the same event, not a similar
-  one; its recorded outcome matches the impact you claim; the mitigation
-  removes the stated cause (a second runner on the same host does not cover a
-  host outage); a count ("N of M failing") is recounted from the list. Correct
-  or drop what fails.
+  or without a verify worker). Fill `precedents` with one entry per past event
+  you rely on: its `cause_seen` read from the log, and `same_cause` true only if
+  that cause equals the row's cause (a failure from another advisory is not a
+  precedent for this one). Fill `counts` with every count or rate in the row
+  as `n` of `of`, naming the denominator (null for a plain total). Also check that the recorded outcome
+  matches the impact you claim, and that the mitigation removes the stated cause
+  (a second runner on the same host does not cover a host outage). Correct or
+  drop what fails.
 - `score = likelihood × impact`. Give one line of rationale per number tied to
   evidence; if nothing observed shows the cause or trigger is present, cap
-  likelihood at 2 and add to `unverified`.
+  likelihood at 2 and add to `unverified`. Likelihood 3 or more needs a
+  `same_cause` precedent, a dated trigger you read, or conditions observed present.
+  Score for the environment the project runs today; note the other in the rationale.
 - Proximity: `now` (< 2 weeks), `soon` (< 3 months), `later`.
 - For every existing open row: re-check its evidence and trigger, compare the
   score with last time (`trend`: up, down, flat; `new` for a first-time row), and check the mitigation

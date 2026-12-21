@@ -39,9 +39,9 @@ flowchart TD
 
 | Verdict | Means |
 | --- | --- |
-| Match | The code does what the clause says, wired and tested. For limits it follows the value through every override and clamp to the effective figure |
+| Match | The code does what the clause says on every path, wired and tested, with nothing left unread. For limits it follows the value through every override and clamp to the effective figure |
 | Divergent | The code does something different: another value, field, order or error, or the spec says "only/never/every" and one counterexample exists |
-| Missing | No implementation for the clause |
+| Missing | No implementation for the clause, or a process rule that no hook, CI job or setting enforces |
 | Partial | Some cases only, behind a switch that is off, or right by default but replaced by an override |
 | Untestable | The clause is too vague to check |
 | Unverifiable | A source it could not reach, such as live config. Code it can read is always read first |
@@ -52,13 +52,15 @@ flowchart TD
   worker one section (10-25 clauses), that SHA and the module paths.
 - Each section moves through check, then verify, as soon as it is ready. The
   verifier re-checks the evidence behind every `divergent`, `missing` or
-  `partial` verdict and corrects any it cannot reproduce.
+  `partial` verdict, and each `match` on a constraint, default or error clause,
+  and corrects any it cannot reproduce.
 - Undocumented behaviour is found once, after all sections are merged (by the
   lead or one merge-step agent), because that needs every clause. Workers
   never fetch; they all read the one SHA the lead recorded. Only the lead can
   save the report or, with your approval, open the fix.
 - Workers are read-only, so they share the checkout and need no worktrees.
 - Under about 25 clauses it runs as a single agent.
+- Every statement in the named section gets a row, even when its code is outside the named modules. The report counts them, and a run that returns fewer rows than that count is marked partial.
 
 ## Install
 

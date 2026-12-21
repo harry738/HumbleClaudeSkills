@@ -30,7 +30,9 @@
                 "properties": {
                   "branch": { "type": "string", "minLength": 1 },
                   "commit": { "type": "string", "pattern": "^[0-9a-f]{7,64}$" },
-                  "dirty": { "type": "boolean", "description": "True only if the work depends on uncommitted changes the recipient cannot see; unrelated untracked files do not count." }
+                  "dirty": { "type": "boolean", "description": "True only if the work depends on uncommitted changes the recipient cannot see; unrelated untracked files do not count." },
+                  "provisional": { "type": "boolean", "description": "True when commit is only the plan's base and the packet needs another packet's unmerged output; the lead must re-pin before dispatch." },
+                  "rebase_after": { "type": "string", "description": "Id of the packet whose merge the lead waits for before re-pinning; set with provisional." }
                 }
               },
               "isolation": { "enum": ["worktree", "none", "read-only"] },
@@ -42,6 +44,7 @@
                   "edit": { "type": "array", "items": { "type": "string" } },
                   "create": { "type": "array", "items": { "type": "string" } },
                   "read": { "type": "array", "items": { "type": "string" } },
+                  "read_after_merge": { "type": "array", "items": { "type": "string" }, "description": "Files that exist only once the base.rebase_after packet is merged; exempt from the exists-at-base check." },
                   "off_limits": { "type": "array", "items": { "type": "string" } }
                 }
               },

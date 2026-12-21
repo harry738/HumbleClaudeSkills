@@ -53,7 +53,7 @@
                 }
               },
               "unblocks_ids": { "type": "array", "items": { "type": "string" } },
-              "needs_user": { "type": "boolean", "description": "Requires a hard-stop action only the user may take" },
+              "needs_user": { "type": "boolean", "description": "Needs a hard-stop action or a decision only the user (or needs_user_from) may take" },
               "needs_user_from": { "type": ["string", "null"], "description": "Who decides, if not the user (owner, council); null if unknown" }
             }
           }
@@ -65,7 +65,7 @@
             "required": ["id", "override", "reason"],
             "properties": {
               "id": { "type": "string" },
-              "override": { "enum": ["blocked", "project-ruling", "existing-p0", "hard-stop", "user-order"] },
+              "override": { "enum": ["blocked", "project-ruling", "existing-p0", "hard-stop", "user-order", "dependency-order", "already-done"] },
               "reason": { "type": "string" }
             }
           }

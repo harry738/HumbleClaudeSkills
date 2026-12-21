@@ -36,9 +36,13 @@ preference is not a decision until a named decider accepts it.
   (PowerShell: pipe to `Select-String -Pattern` with the same pattern).
   Common shapes: `docs/adr/NNNN-<slug>.md` (one file per decision),
   `DECISIONS.md` or `docs/decisions.md` (a table or dated sections).
-- Several stores: use the one with an index or convention file, and check the
-  others for an id that clashes with the next one. Put the choice and any clash
-  in `needs_lead` (a lead tells the user).
+- Several stores: use the one with an index or convention file. In each other
+  store search headings and table rows for the next number, written without
+  leading zeros: `git grep -n -E '^(#+|\|)[^0-9|]*0*<n>([^0-9]|$)' -- <store>`
+  (outside the repository: `grep -rnE`), then compare its file names too:
+  `0007-x.md` can be headed `ADR-0007`. A hit means the number is taken: try the
+  next until it is free in every store. List each store, command and hit count
+  in `store.other_stores`, and the choice in `needs_lead`.
 - No store anywhere: propose `tasks/decision-log/decisions.md`, one markdown
   section per decision, ids `D-0001` upward, and create it only after the
   user says yes (see Approval boundaries). A worker reports `store.exists:
@@ -53,7 +57,7 @@ From the user's words, or the source handed over, extract exactly:
 - **Decider** and **date decided**. Both come from the source. If the decider
   is unknown or is the agent itself, stop: it is a proposal, not a decision.
   "I decided" in this turn names the requester: use their name from git config
-  or project memory, else write the role ("requester").
+  or project memory (not a placeholder), else write "requester" and list it in `unverified`.
 - **Options considered**, including "do nothing" if it was on the table. Only
   options the source names; never invent alternatives to look thorough.
 - **Rationale**: the reasons given, in the decider's terms. Mark any reason you
@@ -74,8 +78,10 @@ puts the question in `needs_lead`.
   user that the new decision replaces the old one, then link both ways. A
   worker fills `supersedes` and puts the confirmation in `needs_lead`.
 - **Narrows or extends one:** record it as new and reference the related id.
-- `git grep` the code for the thing decided. If it already contradicts the
-  decision, list that under follow-ups for `/drift-check`; change no code here.
+- `git grep` the code for what the decision rules out, and for code that fails
+  its stated reason (for "no install step": scripts run through a loader or
+  importing packages). Name the files under follow-ups for `/drift-check`;
+  change no code here.
 
 ## 3. Draft the record
 
@@ -90,7 +96,7 @@ Use the store's format. Without one, use these fields, in order:
 | `options` | each with a one-line trade-off |
 | `decision` · `rationale` | what was chosen and why |
 | `consequences` | positive, negative (cost, risk accepted, what it rules out), follow-ups |
-| `revisit_when` | a concrete trigger: a metric, a date, an event. `null` if none given |
+| `revisit_when` | a concrete trigger: a metric, a date, an event. `null` if none given, unless the store requires the section: then write one marked `Inferred:` in the record and the JSON |
 | `supersedes` · `related` · `evidence` | ids, and links to the source (PR, handover, file:line) |
 
 Keep it short. Link the discussion; do not paste it.
@@ -102,14 +108,24 @@ Keep it short. Link the discussion; do not paste it.
   show the draft and wait for a yes. With nobody to ask, write nothing: return
   the draft as `needs_confirmation` and the run is `partial`.
 - Start each consequence you inferred with `Inferred:`, in the record and the JSON.
-- Re-read the store right before writing; take the next free id from that read.
+- Re-read the store right before writing; take the next free id from that read
+  (free in the other stores too, step 0).
 - **Append only.** A new row, section or ADR file, in the existing file's line
   endings (the `w/` column of `git ls-files --eol <file>`). The one permitted edit to an
   existing record is its `status` and a `superseded_by` pointer, and only after
   the user confirmed the supersession.
-- Mirror it wherever the project requires (step 0) in the same turn. A mirror into a memory or instruction store is written per /remember steps 4-6 (dedupe, store format, index line, read back). List each mirror in
-  `result.mirrors`; a required mirror the lead did not write makes the run
-  `partial`. A worker lists it with `done: false` and in `needs_lead`.
+- Set `result.mirror_rule`: `none` (the project requires no copy), `required`,
+  or `unclear` (a rule exists but may not cover this decision). List every
+  mirror the rule names in `result.mirrors`.
+  - `required`: write each in the same turn; a memory or instruction store per
+    /remember steps 4-6 (dedupe, store format, index line, read back).
+  - `unclear`: ask the user. Until they answer, `done: false`, the question in
+    `needs_lead`.
+  - Lead: status is `ok` only if the rule is `none` or every mirror has
+    `done: true`, else `partial`. A worker reports `done: false` and lists the
+    write in `needs_lead`.
+- An index or README row for the new record is part of the append, not an edit
+  of history.
 - Commit only if the project's conventions or the user say to: stage the
   explicit path (`git add <store-path>`), never `git add -A`.
 

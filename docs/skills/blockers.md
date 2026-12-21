@@ -44,11 +44,12 @@ flowchart TD
 
 | Field | Contains |
 | --- | --- |
-| Kind | `dependency`, `decision`, `review`, `external` or `environment` |
+| Kind | `dependency`, `decision`, `action` (a team step, no choice), `review`, `external` or `environment` |
 | Blocked → waiting on | Project and item on each side. The waiting-on side stays empty if unknown |
 | Owner | Who can clear it, only if a source names them |
 | Since | Earliest dated evidence (a PR's creation date, not its last update) |
-| Holds up | How many items wait on it, directly or down a chain |
+| Holds up | How many other rows wait on it, directly or down a chain |
+| Checks | For PR or CI claims, every check with its conclusion, so "green" is never guessed |
 | Confidence | High if both sides cite it, medium if one side does, low if only a dependency pin suggests it |
 
 ## In a multi-agent run
@@ -67,6 +68,8 @@ flowchart TD
 
 ## Tips
 
+- A worker given the whole job re-checks its own evidence before returning.
+- Possibly-resolved rows rank after open ones.
 - A wait that only a worklog states is checked against merged PRs. If the log is
   more than a week old, confidence is capped at medium.
 

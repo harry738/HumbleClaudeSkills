@@ -50,11 +50,12 @@
                 "required": ["seen_before"],
                 "properties": {
                   "seen_before": { "type": "boolean", "description": "false = not found in the store, instructions or memory searched; list an unsearched one in unverified" },
-                  "existing_ref": { "type": "string", "description": "Store entry or instruction line that already holds it" },
-                  "count": { "type": "integer", "minimum": 1 }
+                  "existing_ref": { "type": "string", "description": "Store entry or instruction line that already holds it; set when seen_before is true" },
+                  "count": { "type": "integer", "minimum": 1, "description": "Every dated instance found, earlier logs and retros and this episode included" }
                 }
               },
-              "destination": { "enum": ["lessons-store", "project-instructions", "kaizen", "skill-builder", "decision-log", "remember"], "description": "project-instructions means handed to /remember (kind rule, store instruction-file); lessons-learned does not edit the file itself" },
+              "destination": { "enum": ["lessons-store", "project-instructions", "kaizen", "skill-builder", "decision-log", "remember", "already-recorded"], "description": "project-instructions means handed to /remember (kind rule, store instruction-file); lessons-learned does not edit the file itself. already-recorded means no write: the rule exists and was followed; existing_ref is set" },
+              "applied_ref": { "type": "string", "description": "kind keep: the line showing the practice was applied before the result; without one, confidence is low" },
               "proposed_text": { "type": "string", "description": "Row or instruction wording the lead would append or propose" }
             }
           }

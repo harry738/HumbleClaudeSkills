@@ -176,6 +176,7 @@ const graded = (await pipeline(criteria,
 phase('Verdict')
 const rows = graded.flatMap(g => g.result.criteria)
 log(`${rows.length} of ${criteria.length} criteria graded, ${rows.filter(c => c.grade === 'met').length} met after refutation; the lead sets the verdict and handles waivers`)
+return rows
 ```
 
 ## Output

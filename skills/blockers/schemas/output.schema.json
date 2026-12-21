@@ -31,10 +31,10 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["id", "kind", "title", "blocked_project", "blocked_item", "blocking_project", "blocking_item", "owner", "since", "status", "confidence", "unblock_action", "transitively_blocks", "evidence_refs"],
+            "required": ["id", "kind", "title", "blocked_project", "blocked_item", "blocking_project", "blocking_item", "owner", "since", "status", "confidence", "unblock_action", "checks", "transitively_blocks", "evidence_refs"],
             "properties": {
               "id": { "type": "string", "pattern": "^[^/\\s]+/B[0-9]+$", "description": "<project>/B<n>, unique across workers" },
-              "kind": { "enum": ["dependency", "decision", "review", "external", "environment"] },
+              "kind": { "enum": ["dependency", "decision", "action", "review", "external", "environment"] },
               "title": { "type": "string", "minLength": 1 },
               "blocked_project": { "type": "string", "minLength": 1 },
               "blocked_item": { "type": "string", "description": "PR, issue, branch, task or goal that cannot move" },
@@ -45,6 +45,7 @@
               "status": { "enum": ["open", "possibly-resolved", "resolved"] },
               "confidence": { "enum": ["high", "medium", "low"] },
               "unblock_action": { "type": "string", "minLength": 1 },
+              "checks": { "type": ["array", "null"], "items": { "type": "string" }, "description": "Each CI check as name=conclusion from statusCheckRollup; null when the row makes no PR or CI claim" },
               "transitively_blocks": { "type": "integer", "minimum": 0 },
               "evidence_refs": { "type": "array", "items": { "type": "string" }, "description": "Sources (file:line, PR/issue URL, command) backing this row" }
             }
@@ -60,7 +61,7 @@
               "question": { "type": "string", "minLength": 1 },
               "options": { "type": "array", "items": { "type": "string" } },
               "decider": { "type": ["string", "null"] },
-              "needed_by": { "type": ["string", "null"] },
+              "needed_by": { "type": ["string", "null"], "description": "YYYY-MM-DD; weekday, if written, from date -d" },
               "blocks": { "type": "array", "items": { "type": "string" }, "description": "Blocker ids this decision holds up" },
               "source": { "type": "string" }
             }

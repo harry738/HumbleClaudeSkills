@@ -187,6 +187,7 @@ const review = await agent(
   `role: worker. /architecture-review cross-decision pass: find decisions that contradict each other or share a failure mode. Inputs: ${JSON.stringify(assessed.map(a => a.result))}`,
   { label: 'combine', phase: 'Combine', schema })
 log(`${decisions.length} decisions assessed, ${review ? review.result.findings.length : 0} findings; report write left to the lead`)
+return { assessed, review }
 ```
 
 ## Output

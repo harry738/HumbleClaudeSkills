@@ -54,6 +54,13 @@ worktrees or send messages.
   (`git log --oneline <plan-base>..HEAD`) in the packet. If the work needs
   commits from both and neither contains the other, write no packet: return
   `blocked` with a gap.
+- A packet that needs another packet's unmerged output (`depends_on`, or the stream's `after_streams` in a `/parallel-plan`): pin the
+  plan's base, set `base.provisional: true` and `base.rebase_after` to that
+  packet's id, and open its Base section with "DO NOT START until the lead
+  re-pins to the commit where <id> is merged". Files that exist only after that
+  merge go in `scope.read_after_merge`, exempt from step 3's check. Its scope
+  check (step 4) takes `$(git merge-base HEAD <base.branch>)` as the base,
+  never a placeholder.
 - `git status --short`: a worktree is cut from a commit, so uncommitted changes
   are **invisible** to the recipient. If the work depends on them, say so and ask
   the lead to commit first (a `needs_lead` item in worker role). Never paste a
@@ -65,14 +72,14 @@ worktrees or send messages.
 - Find the real files at the base, not in your working tree:
   `git ls-tree -r --name-only <base> -- <path>` (no output = not there),
   `git grep -n "<symbol>" <base>`. Every
-  path in the packet must exist at the base commit, or be listed as **create**.
+  path in the packet must exist at the base commit, or be listed as **create**
+  (or `read_after_merge`, step 2).
 - Four lists: **edit** (may change; empty is fine for purely additive work),
   **create** (new files, exact paths), **read** (context it should open),
   **off-limits** (shared registers, lockfiles, generated files, other packets'
   files, anything a hard stop covers). The recipient's return file is in none of
   them; the scope check ignores it.
-- Keep **edit + create** as small as the outcome allows. A packet whose edit list
-  is "the `src/` folder" is not scoped; narrow it or split it.
+- Keep **edit + create** minimal; "the `src/` folder" is not scoped: narrow or split.
 - Name the isolation: `worktree` (edits code alongside other agents),
   `none` (sole editor), or `read-only` (investigation, writes only its output).
 
@@ -86,14 +93,21 @@ worktrees or send messages.
   (and exits 1, which is the pass here).
 - Use the project's own test command from step 0. Not knowing it is a gap: write
   "test command unknown — recipient must report how it verified" rather than
-  inventing `npm test`.
+  inventing `npm test`. A known command the project forbids here (live database,
+  network): use a safe equivalent from the project's docs and add the conflict
+  to `gaps`.
+- Acceptance commands run on the recipient's machine: use POSIX `grep -E`, never
+  `-P`.
 - Include at least one check that the scope held (diff against the base touches
   nothing outside edit + create, apart from the return file).
 
 ## 5. Give context as pointers
 
-- Link `file:line`, issue numbers, docs and prior decisions with one line each on
-  why they matter. Quote only the few lines that are load-bearing.
+- Link `file:line`, issues, docs and decisions, one line each on why they matter;
+  quote only load-bearing lines. Keep it one page.
+- When one packet imports another's code, the upstream packet owns the interface:
+  it documents its exports in a docblock and reports them; the downstream packet
+  reads the merged code and never assumes names.
 - State the binding rules from the project instructions verbatim when they apply
   (a hard stop, a never-commit value, a commit prefix). Paraphrased rules drift.
   If no convention covers this kind of change, say so in the packet, ask for a
@@ -109,7 +123,7 @@ worktrees or send messages.
 - Stop and return `blocked` when: a needed file is outside scope, a hard stop is
   reached, acceptance needs a decision, or the base no longer matches.
 - Budget: say roughly how big the change should be ("one module, under ~200
-  changed lines"). Overshooting is a signal to stop and report, not to push on.
+  changed lines"); overshooting means stop and report.
 - Return contract: the schema the recipient's skill ships (for example
   `skills/verify/schemas/output.schema.json`) or, when none fits, the envelope in
   contract §2 (`return.schema: "envelope"`). The recipient may not have this
@@ -193,7 +207,7 @@ order), **Gaps** (unknown test command, dirty base, missing issue text) and
 **Next** (usually `/worktree-manager`, then dispatch). Packet files are
 untracked, so a worktree cannot read them: Next says to paste the packet text
 into the recipient's prompt. (Committing it does not help a worktree cut from the
-pinned base, which is older than that commit.) Worker role: the final answer is
+pinned base, which is older than that commit.) Worker role, or a lead given the schema: the final answer is
 exactly one JSON object valid against
 [schemas/output.schema.json](schemas/output.schema.json), with no prose around it.
 
@@ -222,6 +236,5 @@ exactly one JSON object valid against
 
 - **Never fabricate.** No path, command or test result in a packet that you did
   not see exist or run. Unknowns are labelled, not guessed.
-- Small beats complete: a recipient follows a one-page packet; it skims a long one.
 - After the work returns, judge it with `/agent-review` against these acceptance
   checks, then `/integration-review` when several packets land together.

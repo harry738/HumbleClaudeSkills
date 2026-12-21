@@ -22,10 +22,11 @@
           "description": "When asked for the most repeated workflow: at least 3, with counts",
           "items": {
             "type": "object",
-            "required": ["workflow", "occurrences", "reason"],
+            "required": ["workflow", "occurrences", "count_command", "reason"],
             "properties": {
               "workflow": { "type": "string" },
-              "occurrences": { "type": "integer", "minimum": 0 },
+              "occurrences": { "type": "integer", "minimum": 0, "description": "Count left after opening the hits and dropping duplicates and commits that only plan or mention the work" },
+              "count_command": { "type": "string", "description": "Exact command that produced the raw count" },
               "reason": { "type": "string", "description": "Why it won or lost" }
             }
           }

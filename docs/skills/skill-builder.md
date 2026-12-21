@@ -52,8 +52,9 @@ flowchart TD
 
 A project script is never run to learn its flags: it may ignore `--help` and do real work.
 Asked for the most repeated workflow, it lists at least three candidates with counts.
+Counts are of commit subjects (no merges), with each hit opened and duplicates or mere mentions dropped, and each candidate carries its `count_command`.
 Cron or script runs do not count as occurrences. If no separate agent can replay the draft,
-the replay is `not_run` and the status is `partial`.
+the replay is `not_run` and the status is `partial`. Either way the author walks the draft against every recorded occurrence and records the differences.
 
 ## In a multi-agent run
 

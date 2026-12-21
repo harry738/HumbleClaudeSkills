@@ -30,8 +30,9 @@ from the diff. It does not fix, merge or push. It follows the
 - Read `CLAUDE.md` / `AGENTS.md` / `README` for: the **test, typecheck and lint
   commands**, **hard stops**, **protected paths and branches**, commit and
   staging rules, and any definition of done. Project rules win.
-- Reviews go to `tasks/agent-review/<YYYY-MM-DD>-<work-item-id>.md` unless the
-  project keeps them elsewhere. A worker writes only the path it was given.
+- Reviews go to `tasks/agent-review/<YYYY-MM-DD>-<id>.md` (id = the packet's id,
+  else the branch slug) unless the project keeps them elsewhere. A worker writes
+  only the path it was given.
 
 ## 1. Pin the submission and its criteria
 
@@ -48,10 +49,17 @@ from the diff. It does not fix, merge or push. It follows the
   defines it (an untracked report at the packet's return path does not count).
   Uncommitted work is not submitted work: review the committed head and flag the
   other dirty files.
-- Several reports for one worktree (say, a blocked agent, then one that
-  committed): review the committed head once, and list each other report in
-  `result.other_reports` as `superseded` or `unassessable`. A report with no
-  commit of its own has no head to review: `cannot_assess`, head and base null.
+- Count the submissions and reports in the request into
+  `result.submissions_given` (usually 1). One object reviews one committed head.
+  Several committed streams get one object each, as an array if the caller
+  allows; if only one object fits, review the first. List every entry that got
+  no object in `result.other_reports` with its `id` and a one-line `detail`:
+  `superseded` (replaced by a later report on the same worktree),
+  `cannot_assess` (no commit to review, such as a blocked stream),
+  `unassessable` (names a commit that cannot be checked out) or `not_reviewed`
+  (reviewable, but no object left: also add it to `needs_lead`).
+  `submissions_given` must equal objects returned + `other_reports.length`.
+  Only `unassessable` and `not_reviewed` entries make `status` `partial`.
 - No criteria anywhere: do not invent a bar and grade against it. Return
   `cannot_assess`, draft candidate criteria from the goal, and hand them to the
   lead (lead role: ask the user, or hand to `/specify`) to confirm.
@@ -114,8 +122,8 @@ Flag each with file and line:
 
 ## 6. Decide and write the rework list
 
-- `reject`: only work to discard: an off-limits path touched, a contract
-  breach, or a secret committed (write it `[redacted]` in the review).
+- `reject`: only work to discard: an off-limits path touched, a `blocking`
+  contract breach, or a secret committed (write it `[redacted]` in the review).
 - `rework`: any criterion `not_met`, a `blocking` flag, or any contradicted
   claim (record it and say trust is lowered).
 - `accept_with_fixes`: no criterion `not_met`, and either only `review` flags
@@ -162,8 +170,8 @@ Flag each with file and line:
 - **Verify step:** a second agent re-runs the commands behind every `met` on an
   `accept` verdict and every `contradicted` claim, at the same head SHA, and
   confirms or overturns them before the lead merges or sends rework. A single
-  worker given the whole job has no second agent: it re-runs those commands
-  itself in a fresh tree, and if it cannot, returns `status: partial`.
+  agent (lead or worker) with no second agent re-runs those commands itself in a fresh detached tree (the agent's own worktree is not fresh); if it
+  cannot, it returns `status: partial` and says so in `unverified`.
 
 ```js
 export const meta = { name: 'agent-review', description: 'Review each worker submission against its packet, then verify', phases: [{ title: 'Review' }, { title: 'Verify' }] }
@@ -177,6 +185,7 @@ const reviewed = await pipeline(submissions,
     : r)
 const done = reviewed.filter(Boolean)
 log(`${done.filter(r => r.result.verdict === 'accept').length} of ${submissions.length} accepted; rework goes to /delegate`)
+return done
 ```
 
 ## Output
@@ -185,7 +194,7 @@ Lead role, markdown: **Submission** (id, ref, head SHA, base SHA, packet) ·
 **Verdict** with one-line reason · **Criteria** table (id, criterion, command,
 expected, observed, exit code, verdict) · **Scope** (outside, off-limits,
 budget) · **Claims** (claim, check, detail) · **Flags** (kind, severity,
-file:line) · **Rework** · **Unverified** · **Needs you**.
+file:line) · **Rework** · **Other submissions** (id, status, detail) · **Unverified** · **Needs you**.
 Worker role, or a lead given the schema: the JSON in
 [schemas/output.schema.json](schemas/output.schema.json), same content.
 

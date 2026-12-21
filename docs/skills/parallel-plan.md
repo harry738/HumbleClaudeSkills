@@ -46,7 +46,7 @@ flowchart TD
 | --- | --- | --- |
 | Write-write | Both edit `src/billing/invoice.ts` | Stacked in one stream |
 | Hot file | Both add a migration or change the lockfile | Stacked in one stream |
-| Contract | One changes an API type the other reads | Split the type change into an earlier wave |
+| Contract | One changes an API type the other reads | Split the type change into an earlier wave; the two streams run in separate waves |
 | Dependency | One needs the other's feature to start | Later wave |
 | Unknown | Footprint confidence is low and the areas are near | Stacked; with no clean area, serial lane run by the integration owner |
 
@@ -60,6 +60,7 @@ flowchart TD
 
 ## Tips
 
+- If you give more builders than the plan can use, it makes every split that keeps acceptance (such as pulling out a shared module) and reports any idle builders left.
 - With nobody to ask, the skill plans the conservative way and lists any split that changes acceptance as a variant for you to approve.
 - Name your shared files (registries, migrations, generated code) in `CLAUDE.md` so step 2 treats them as hot.
 - State your agent cap and CI capacity. The skill caps each wave at the number of builders you give it, or at the smaller of the two if you give none.

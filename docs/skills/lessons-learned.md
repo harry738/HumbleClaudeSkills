@@ -26,7 +26,8 @@ flowchart TD
     F -->|Yes| R(["Listed as rejected"])
     F -->|No| G["5 · Dedupe + recurrence<br/>grep store, instructions, memory"]
     G --> H{"Seen before?"}
-    H -->|Yes| K(["Route to /kaizen"])
+    H -->|"Yes, followed"| N(["already-recorded<br/>no new row"])
+    H -->|"Yes, broken again"| K(["Route to /kaizen"])
     H -->|No| I["6 · Route<br/>store · instructions · check · skill · decision"]
     I --> J{"Instruction-file rule?"}
     J -->|Yes| Y(["Hand to /remember"])
@@ -36,7 +37,7 @@ flowchart TD
     classDef stop fill:#fde8e8,stroke:#dc2626,color:#7f1d1d
     class A,B,C,D,E,G,I,S work
     class F,H,J gate
-    class R,K,Y stop
+    class R,K,N,Y stop
 ```
 
 ## What counts as a lesson
@@ -46,6 +47,8 @@ flowchart TD
 | "When a test reads the clock, pin the date, because PR 41 failed on Monday (run 8812)" | "Test more carefully" (no trigger, no action) |
 | "Keep the review-first step: it caught a bad migration in PR 37" | "Alex broke the build" (blames a person) |
 | A rule that exists but was broken again, recorded as a recurrence | A cause guessed from one event, with nothing read to back it |
+
+A lesson already in the store gets no new row. If its rule was followed it is marked `already-recorded`; if it was broken again, the lesson is why the rule went unseen, routed to `/kaizen`. A `keep` lesson must cite the line showing the practice was applied before the result, or it is stored with low confidence.
 
 ## In a multi-agent run
 

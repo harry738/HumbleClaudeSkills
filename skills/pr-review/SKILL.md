@@ -25,7 +25,7 @@ It follows the [multi-agent contract](references/multi-agent-contract.md).
 
 ## 0. Learn the conventions
 
-- Read the clock (`date` / `Get-Date`); the lead's report is filed under it.
+- Lead: read the clock (`date` / `Get-Date`) for the report file name.
 - Read `CLAUDE.md` / `AGENTS.md` / `CONTRIBUTING` / `README` for: the **test,
   typecheck and lint commands**, **review rules** (required reviewers, commit
   prefixes, "every X needs a test"), **forbidden patterns** and **protected
@@ -60,7 +60,10 @@ It follows the [multi-agent contract](references/multi-agent-contract.md).
   another open PR's head is an ancestor of `<head>` (`git merge-base
   --is-ancestor`), or a commit subject names its branch, read its title and
   body. A duplicate or a merge condition stated there ("do not merge until...")
-  is a finding.
+  is a finding, category `merge-condition`. First search the PR body and the
+  changed files for the same condition and quote it if present. `should-fix` if
+  merging, or a documented step that follows, does harm while it is unmet; else
+  `nit`. Cite the changed line the condition guards; quote its source in `rule`.
 - Write down in one or two lines what the change claims to do and any
   acceptance criteria. A finding is often "does not do what it says".
 - No stated intent: infer it from the diff, mark it `inferred`, review anyway.
@@ -69,11 +72,13 @@ It follows the [multi-agent contract](references/multi-agent-contract.md).
 
 - Sum the added and deleted columns of `git diff --numstat <base>...<head>` and
   of `git diff -w --numstat <base>...<head>`. A large gap is whitespace or
-  line-ending churn; say so and review the `-w` diff.
+  line-ending churn; say so and review the `-w` diff. `lines_changed` is added
+  plus deleted.
 - Skip generated, lockfile and vendored code for line review, but a new
   dependency in a lockfile is a finding to check.
 - Over about 400 changed lines or 15 files: group files by concern (module plus
-  tests) for fan-out; recommend splitting the PR.
+  tests) for fan-out. Set `split_recommended` only if the groups can merge
+  independently, and give `split_reason` either way.
 
 ## 4. Review each file group
 
@@ -92,7 +97,11 @@ group, in this order:
    mocks: a mock that returns the expected value proves nothing. A deleted or
    loosened assertion is a finding.
 4. **Project rules.** Each rule from step 0 that applies to these files.
-5. **Maintainability.** Duplication of an existing helper (`git grep` for it),
+5. **Docs against code.** For each behaviour, routing, rollback or timing
+   statement in a changed doc, runbook or comment, find the line that
+   implements it (changed or not) and test it for every job, branch and hour. A statement the
+   code contradicts is `should-fix`, category `docs`.
+6. **Maintainability.** Duplication of an existing helper (`git grep` for it),
    dead code, misleading names or comments, flexibility nothing uses, a change
    that makes the next edit harder. Report as `should-fix` or `nit`, never `blocking`.
 
@@ -108,10 +117,13 @@ it to `needs_lead` (that skill is manual-trigger only; never invoke it yourself)
 - If the head is checked out in a clean tree (yours or an assigned worktree),
   run the project's test, typecheck and lint commands. Read the exit code
   directly (`echo $?` / `$LASTEXITCODE`), not through a pipe.
-- Otherwise read CI: `gh pr checks <n>`. Record it as reported, not observed.
-  A red job goes to `/ci-triage`; do not diagnose it here.
-- Never check out the head over someone's uncommitted work. Ask the lead for a
-  worktree (`/worktree-manager`) instead.
+- Otherwise read CI: `gh pr checks <n> --json name,bucket`, then again with
+  `--jq 'group_by(.bucket)[] | "\(.[0].bucket) \(length)"'` to count. Copy the
+  counts into `checks.ci` (absent bucket = 0; the five add up to `total`) and name
+  each non-pass job. `result`: `fail` if any `fail` or `cancel`, else `not_run`
+  if any `pending`, else `pass`; `observed: false`. Red jobs go to `/ci-triage`.
+- Never check out the head over uncommitted work; ask the lead for a worktree
+  (`/worktree-manager`).
 
 ## 6. Verify every finding
 
@@ -122,9 +134,8 @@ it to `needs_lead` (that skill is manual-trigger only; never invoke it yourself)
   Also re-read the cited line of every `nit` and `question`. Use `question`
   only when the code cannot settle the point; if you can trace it, grade it
   `should-fix` or `blocking` and verify it. Before claiming something is
-  missing, silent or "never" handled, search the file, its docs and its callers
-  for the counter-example (a control, a fallback, a README line) and quote
-  what you found.
+  missing, never handled, or that "every" X does Y, run `git grep -n <X> <head>`
+  and quote the line that decides each hit, pinned exceptions included.
   An independent verifier replies as a structured object (`$defs/refutation`
   in `schemas/output.schema.json`): `{id, verdict: confirmed|plausible|refuted,
   evidence: [file:line], reason}`. Refuted findings move to `result.refuted`.
@@ -139,8 +150,8 @@ it to `needs_lead` (that skill is manual-trigger only; never invoke it yourself)
   absent by design. Nits do not prevent `approve`. Rank findings most severe
   first. A worker given one file group returns `verdict: "none"` and
   `checks.result: "not_run"`; a worker given the whole PR gives a real verdict.
-- Hand-offs: acceptance is `/agent-review` or `/verify`; cross-branch conflicts
-  `/integration-review`; design doubts `/architecture-review`; fixes `/delegate`.
+- Hand-offs: acceptance `/agent-review` or `/verify`; cross-branch conflicts
+  `/integration-review`; design `/architecture-review`; fixes `/delegate`.
 
 ## Side effects
 
@@ -191,6 +202,7 @@ phase('Verdict')
 const report = await agent(`role: worker. /pr-review step 7: dedupe, drop refuted, rank and give a verdict from ${JSON.stringify(verified.filter(Boolean))}`,
   { label: 'verdict', phase: 'Verdict', schema })
 if (report) log(`${report.result.findings.length} findings, verdict ${report.result.verdict}; posting left to the lead`)
+return report || verified
 ```
 
 ## Output
@@ -206,10 +218,9 @@ status, summary, result, evidence, unverified, needs_lead, artifacts` (`[]` when
 
 - **No target and no diff:** `status: blocked`, say what to pass (PR number,
   branch, or uncommitted work).
-- **`gh` absent or unauthenticated:** review from git alone
+- **`gh` absent, unauthenticated, or host not GitHub:** fetch the source branch by name, review from git alone
   (`git fetch origin pull/<n>/head` on GitHub), mark PR body and CI as
   `unverified`, `status: partial`.
-- **Host is not GitHub:** fetch the source branch by name; otherwise as above.
 - **Checks cannot run** (missing deps, DB, network): `checks.result: "error"`
   with the cause, never as a code failure.
 - **Head moved mid-review:** re-review the changed files or mark it stale.
@@ -227,4 +238,3 @@ status, summary, result, evidence, unverified, needs_lead, artifacts` (`[]` when
 
 - **Never fabricate.** No finding without a file:line at the recorded head; no
   "tests pass" unless you saw the exit code. Fewer, defended findings beat many guesses.
-- Quote the head SHA beside the verdict; a push makes it stale.

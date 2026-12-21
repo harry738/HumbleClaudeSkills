@@ -9,20 +9,34 @@
     "summary": { "type": "string", "minLength": 1 },
     "result": {
       "type": "object",
-      "required": ["as_of", "store", "records", "skipped"],
+      "required": ["as_of", "store", "mirror_rule", "mirrors", "records", "skipped"],
       "properties": {
         "as_of": { "type": "string", "description": "System clock reading used as the logged date, ISO 8601 with offset (date -Iseconds)" },
         "store": {
           "type": "object",
-          "required": ["path", "format", "id_scheme", "exists", "writable"],
+          "required": ["path", "format", "id_scheme", "exists", "writable", "other_stores"],
           "properties": {
             "path": { "type": ["string", "null"], "description": "Decision store path, or null if none found and none created" },
             "format": { "enum": ["table", "sections", "adr-files", "other", "none"] },
             "id_scheme": { "type": ["string", "null"], "description": "Observed id pattern, e.g. D-0001 or NNNN-slug" },
             "exists": { "type": "boolean" },
-            "writable": { "type": ["boolean", "null"], "description": "null if not tested (worker role)" }
+            "writable": { "type": ["boolean", "null"], "description": "null if not tested (worker role)" },
+            "other_stores": {
+              "type": "array",
+              "description": "Every other decision store found; empty if there is only one. The id number must be free in all of them",
+              "items": {
+                "type": "object",
+                "required": ["path", "command", "hits"],
+                "properties": {
+                  "path": { "type": "string", "minLength": 1 },
+                  "command": { "type": "string", "description": "The id search that was run, with the number assigned (worker: the next number)" },
+                  "hits": { "type": "integer", "minimum": 0, "description": "Matches for that number; must be 0 before the lead writes it" }
+                }
+              }
+            }
           }
         },
+        "mirror_rule": { "enum": ["none", "required", "unclear"], "description": "none: the project requires no copy. unclear: a rule exists but may not cover this decision; ask, and do not write the copy yet. For required and unclear, list each store in mirrors; a lead run is partial until all are done" },
         "records": {
           "type": "array",
           "items": {
@@ -79,7 +93,7 @@
                   }
                 }
               },
-              "revisit_when": { "type": ["string", "null"], "description": "Concrete trigger: metric, date or event" },
+              "revisit_when": { "type": ["string", "null"], "description": "Concrete trigger: metric, date or event; starts with Inferred: when the store requires one and the source gave none" },
               "supersedes": { "type": "array", "items": { "type": "string" }, "description": "Existing record ids this replaces; needs user confirmation" },
               "related": { "type": "array", "items": { "type": "string" } },
               "source": { "type": "string", "minLength": 1, "description": "Where the decision was made: chat turn, PR, handover path" },
@@ -91,7 +105,7 @@
         },
         "mirrors": {
           "type": "array",
-          "description": "Copies the project requires elsewhere (memory file, wiki); empty if none",
+          "description": "Copies the project requires elsewhere (memory file, wiki); empty only if mirror_rule is none or nothing was recorded",
           "items": {
             "type": "object",
             "required": ["store", "done"],

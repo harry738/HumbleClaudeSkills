@@ -14,11 +14,12 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["path", "kind", "lines"],
+            "required": ["path", "kind", "lines", "claims_checked"],
             "properties": {
               "path": { "type": "string", "minLength": 1 },
               "kind": { "enum": ["project-instructions", "nested-instructions", "local-instructions", "user-instructions", "skill", "settings", "memory", "linked-doc", "other"] },
               "lines": { "type": "integer", "minimum": 0 },
+              "claims_checked": { "enum": ["all", "some", "search_only", "not_read"], "description": "How far this source's claims were checked; anything but all also has its own unverified line and makes status partial" },
               "last_changed": { "type": "string", "description": "YYYY-MM-DD from git log, absent if unknown" },
               "private": { "type": "boolean" }
             }
@@ -36,7 +37,7 @@
               "kind": { "enum": ["path", "command", "setting", "branch", "rule", "coverage", "dated", "marker"] },
               "subject": { "type": "string", "description": "What the claim is about, normalised, e.g. 'test command'" },
               "assertion": { "type": "string", "description": "What it says, without strengthening it" },
-              "check": { "enum": ["holds", "fails", "unchecked"] }
+              "check": { "enum": ["holds", "fails", "conflicts", "unchecked"] }
             }
           }
         },
@@ -66,7 +67,7 @@
               },
               "observed": { "type": "string", "description": "The command run and what it showed" },
               "proposed_fix": { "type": "string" },
-              "needs_ruling": { "type": "boolean", "description": "True when no stated precedence decides a conflict" },
+              "needs_ruling": { "type": "boolean", "description": "True when no stated precedence decides a conflict, or when the fix (any type) would loosen a safety rule, limit or hard stop to match the code. Each one has its own needs_lead row" },
               "winner": { "type": "string", "description": "path:line that wins under the project's stated precedence, if any" }
             }
           }

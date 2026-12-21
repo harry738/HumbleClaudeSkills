@@ -68,6 +68,7 @@ probabilities.
 ## Tips
 
 - Run alone or unattended, it drafts a missing register and records the request to create it for you instead of asking.
+- Each risk lists its past events with the cause seen in each, and an event with a different cause never raises the score. Likelihood 3 or more needs a same-cause event, a dated trigger or conditions observed present. Every rate in a row names its denominator, and every incident-record file found is listed.
 - Name your hard stops in `CLAUDE.md`. Risks touching them score highest impact.
 - Put an expiry date on every ignore or suppression. Dated triggers are the
   easiest risks to find and the most often missed.

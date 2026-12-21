@@ -48,7 +48,7 @@ flowchart TD
 | `accept` | Every criterion met, scope held, no flag above `info`, no contradicted claim |
 | `accept_with_fixes` | No criterion `not_met`, and only `review` flags left or a criterion left `unverified` |
 | `rework` | A criterion not met (including a named requirement the work lacks even though its command passes), a `blocking` flag, or any contradicted claim |
-| `reject` | Work to discard: off-limits path touched, contract breach, or secret committed |
+| `reject` | Work to discard: off-limits path touched, `blocking` contract breach, or secret committed |
 | `cannot_assess` | No criteria, or the head cannot be checked out |
 
 ## In a multi-agent run
@@ -57,6 +57,7 @@ flowchart TD
 - Reviewers run checks in their own worktree checked out at the submitted head SHA, so parallel test runs never share a tree.
 - A second agent re-runs the commands behind every `met` on an accept verdict, and every contradicted claim, before the lead merges or sends rework.
 - No barrier until `/integration-review`, which takes all accepted streams together.
+- A request with several submissions gets one review per committed stream. Any other entry (blocked, superseded, cannot be checked out, or left over when only one object is allowed) is listed in `other_reports`, and `submissions_given` must account for all of them.
 - Workers return JSON valid against [the output schema](../../skills/agent-review/schemas/output.schema.json); the lead owns report files and the hand-off to `/delegate`.
 
 ## Install

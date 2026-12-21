@@ -188,6 +188,7 @@ const checks = (await pipeline(blocking, c => agent(
   `role: worker. Read-only. Re-run at the recorded SHAs and say whether finding ${c.id} reproduces: ${c.reproduce}`,
   { label: `verify-${c.id}`, phase: 'Verify', schema: verdict }))).filter(Boolean)
 log(`${blocking.length} blocking, ${checks.filter(v => v.reproduced).length} reproduced; integration run left to the lead`)
+return { blocking, checks }
 ```
 
 ## Output

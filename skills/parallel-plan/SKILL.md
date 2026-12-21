@@ -81,14 +81,18 @@ Add an edge between two items when any of these holds:
 
 ## 4. Form streams and waves
 
-1. Connected components over `write-write`, `hot-file`, `contract` and
-   `unknown` edges become one **stream**; its items are stacked in dependency
-   order. (An `unknown` edge is treated as a conflict: stack, never race.)
+1. Connected components over `write-write`, `hot-file` and `unknown` edges
+   become one **stream**, stacked in dependency order (an `unknown` edge is a
+   conflict: stack, never race). A `dependency` edge, or a `contract` edge
+   whose provider finishes first, never joins streams: it gives two streams in
+   two waves (item 3). A pair may have several `conflicts` entries.
 2. Try a cheap split first: an interface change two items share can become its
-   own item in wave 1, after which the rest may run in parallel. A split that
-   only separates files an item already writes is not a scope change: make it
-   and record it; each part keeps the item's acceptance line. A split that
-   changes acceptance is one (see Approval boundaries).
+   own item in wave 1, after which the rest may run in parallel. Splitting out
+   code an item already writes is not a scope change, even if the part has no
+   test of its own: the part inherits the item's acceptance line and is
+   verified by that item's tests. **Make this split whenever item 8 would find
+   an idle builder**, and list it in `splits`. Only a split that changes
+   acceptance needs approval (see Approval boundaries).
 3. `dependency` edges set **waves**: a stream starts only after every stream
    it depends on, or shares a path with in an earlier wave, has merged. List
    those in the stream's `after_streams`.
@@ -103,6 +107,10 @@ Add an edge between two items when any of these holds:
    it supports that). `max_parallel` is the number of builders given, or the
    lower of agent cap and CI capacity if the project states them.
 7. Name **one integration owner** (normally the lead) and the merge order.
+8. `idle_builders` = `max_parallel` minus the most streams in any one wave
+   (0 if negative). If it is above 0, go back to item 2 and apply every split
+   it allows before accepting the plan; what stays above 0 goes in `unverified`
+   with the split that would use it, if any.
 
 ## 5. Check the plan before handing it over
 
@@ -133,7 +141,8 @@ Worker returns the JSON only.
   touches a hard stop (park it in `deferred`).
 - Ask before a split that changes an item's acceptance. With nobody to ask,
   plan the conservative way and put the split in `needs_lead` (lead: under
-  "Variants" in the output) as a ready-made alternative.
+  "Variants" in the output) as a ready-made alternative. Splits that keep the
+  acceptance (step 4.2) are made, not offered.
 - The plan is a proposal. Starting agents on it needs the user's go.
 
 ## Multi-agent use
@@ -151,7 +160,9 @@ Worker returns the JSON only.
   is global), so a barrier follows footprinting.
 - **Verify step:** a second agent gets the finished plan and tries to break it:
   for each same-wave stream pair, find one file both would have to change
-  (`git grep`, co-change). A found file is a defect; the lead re-plans.
+  (`git grep`, co-change). A found file is a defect; the lead re-plans. Fill
+  `result.challenge`; with no agent to run it, `done` is false and `unverified`
+  says so.
 
 ```js
 export const meta = { name: 'parallel-plan', description: 'Footprint items, plan streams, challenge the plan', phases: [{ title: 'Footprint' }, { title: 'Plan' }, { title: 'Challenge' }] }
@@ -186,11 +197,12 @@ Lead renders markdown in this shape:
 Serial lane: <ids + why> · Deferred: <ids + why>
 Conflicts that shaped the plan: <a–b kind paths>
 Integration owner: <who> · Merge order: <streams>
+Idle builders: <n> · Splits made: <item → parts> · Challenge: <done by whom, or not done>
 Unverified: <low-confidence footprints, unreachable sources, proposed branch names>
 Variants / needs the user: <alternative plans and what each needs approved>
 ```
 
-Worker returns one object valid against
+Worker (or a lead given the schema) also returns one object valid against
 [`schemas/output.schema.json`](schemas/output.schema.json).
 
 ## Failure handling

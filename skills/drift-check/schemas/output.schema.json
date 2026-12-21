@@ -21,7 +21,7 @@
             "spec_path": { "type": "string", "description": "Spec file, plus section if only one was checked" },
             "ref": { "type": "string", "description": "Ref both spec and code were read at, e.g. origin/main" },
             "commit": { "type": "string", "description": "SHA of ref at read time" },
-            "read_at": { "type": "string", "description": "System clock time the snapshot was taken" },
+            "read_at": { "type": "string", "description": "System clock time the snapshot was taken, ISO 8601 with offset" },
             "spec_last_changed": { "type": "string" },
             "code_last_changed": { "type": "string" },
             "modules": { "type": "array", "items": { "type": "string" }, "description": "Code paths the spec covers" }
@@ -45,7 +45,7 @@
                 "description": "file:line, test names or commands backing the verdict"
               },
               "observed": { "type": "string", "description": "What the code actually does, or a short note on a match" },
-              "gap": { "type": "string", "description": "Difference between clause and code, or the source that could not be reached; empty on match" },
+              "gap": { "type": "string", "description": "Difference between clause and code, or code left unread, or the source that could not be reached; always empty on match" },
               "likely_fix_side": { "enum": ["none", "code", "spec", "owner_decides"] },
               "fix_reason": { "type": "string" },
               "behind_switch": { "type": "string", "description": "Flag name and where its live value is read, if any" },
@@ -69,8 +69,9 @@
         "counts": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["total", "match", "divergent", "missing", "partial", "untestable", "unverifiable", "undocumented"],
+          "required": ["clauses_in_section", "total", "match", "divergent", "missing", "partial", "untestable", "unverifiable", "undocumented"],
           "properties": {
+            "clauses_in_section": { "type": "integer", "minimum": 0, "description": "Every statement counted in the named section (or given to this worker) before checking, untestable included; if total is lower, status is partial" },
             "total": { "type": "integer", "minimum": 0 },
             "match": { "type": "integer", "minimum": 0 },
             "divergent": { "type": "integer", "minimum": 0 },

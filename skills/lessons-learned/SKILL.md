@@ -23,7 +23,7 @@ problem (`/kaizen` proposes measured improvements), record a decision
 (`/decision-log`) or store plain facts (`/remember`). It follows the
 [multi-agent contract](references/multi-agent-contract.md).
 
-**Announce at start:** "I'm using the lessons-learned skill on <episode>, <from> to <to>."
+**Announce at start (lead, when chatting):** "I'm using the lessons-learned skill on <episode>, <from> to <to>."
 
 ## 0. Learn the conventions
 
@@ -32,20 +32,21 @@ problem (`/kaizen` proposes measured improvements), record a decision
   existing **lessons store** (`LESSONS.md`, `docs/lessons/`, a retro folder, a
   memory index), where **sprint logs, worklogs, judgement logs and RCAs** live,
   commit and PR conventions, and who may edit the project instructions.
-  Project rules win. Note where **project memory** lives (the path the
-  instructions or a memory index name); step 5 searches it too.
+  Project rules win. Note where **project memory** lives; step 5 searches it.
 - Defaults if the project has none: report at
   `tasks/lessons-learned/<YYYY-MM-DD>-<slug>.md`, store at
-  `tasks/lessons-learned/lessons.md`. A worker writes only the path it was given.
+  `tasks/lessons-learned/lessons.md`. A retro section inside a log is
+  evidence of an earlier instance, not the store.
 
 ## 1. Scope the episode
 
-- Name it and pin its bounds: a date range, a commit range (`<base>..<head>`),
-  a PR list, a sprint log, or one incident. Record the last commit inside the
-  bounds (`git rev-list -1 --before="<to> 23:59:59" HEAD`, or `<head>` of a
+- Pin its bounds: a date range, commit range (`<base>..<head>`), PR list,
+  sprint log or incident. Record the last commit inside them (`git rev-list -1 --before="<to> 23:59:59" HEAD`, or `<head>` of a
   commit range) as `head_sha`, and
   `git rev-parse HEAD` as `repo_head_sha` only if it differs.
-- No bounds given: since the last store entry, else the last 7 days; say which.
+- No bounds given: a named sprint log's own header gives them; else since the
+  last store entry, else the last 7 days. Say which, and say what you did with
+  commits after the close.
 - Write down the **intended outcome** first (sprint goal, PR body, spec,
   `/build-plan` file). A lesson is a gap between intent and result; without
   the intent you can only list events.
@@ -59,7 +60,8 @@ date git uses the current time of day and drops commits at both ends.
 - Commits: `git log --since=<from> --until=<to> --format="%h %ad %s" --date=short`.
   For a commit range use `git log <base>..<head> --format=...` instead of the dates.
 - Rework signals: `git log --since=<from> --until=<to> -i --grep=revert --grep=fixup --grep=hotfix --oneline`
-  (several `--grep` match any of them), and files churned most:
+  (several `--grep` match any of them; they also match commit bodies, so open
+  each hit and drop those that only mention the word), and files churned most:
   `git log --since=<from> --until=<to> --name-only --format= | grep -v "^$" | sort | uniq -c | sort -rn | head`
   (PowerShell: pipe to `Where-Object { $_ } | Group-Object | Sort-Object Count -Descending | Select-Object -First 10`).
 - PRs: `gh pr list --state all --limit 100 --search "updated:>=<from>" --json number,title,state,mergedAt`,
@@ -67,7 +69,7 @@ date git uses the current time of day and drops commits at both ends.
 - CI: `gh run list --status failure --created "<from>..<to>" --limit 100 --json databaseId,name,headBranch,conclusion,createdAt`,
   then `gh run view <id> --log-failed` for the failing step of any run a lesson
   cites. Add `-w <workflow>` to narrow to one workflow.
-  Both `gh` lists stop at their `--limit`; if the count equals it, say the list may be truncated.
+  If a `gh` list's count equals its `--limit`, it may be truncated; say so.
 - The project's own records: sprint and judgement logs, worklog entries,
   handovers, RCAs, and `tasks/` outputs from `/verify`, `/agent-review`,
   `/integration-review`, `/ci-triage`.
@@ -88,7 +90,9 @@ unexpected win. Typical sources of lessons:
 | Something faster than planned | What made it work, and can it be repeated? |
 
 Each surprise needs at least one evidence item you actually read (a SHA, a PR
-comment, a log line). Without one it goes in `unverified`, not in a lesson.
+comment, a log line with its time). Without one it goes in `unverified`, not in
+a lesson. Before writing `why`, re-open each cited line and copy its dates,
+times and numbers from it, not from memory or a summary of it.
 A lesson resting only on a log's own account of events (not git, a PR or CI)
 is at most `medium`; say so in `unverified`.
 
@@ -103,26 +107,37 @@ is at most `medium`; say so in `unverified`.
   person, or rests on one guess about cause.
 - `kind`: `start`, `stop`, `keep` (worked, repeat it) or `change`. Confidence:
   `high` (cause shown), `medium` (plausible, one instance), `low` (suspected).
+- `keep` claims a practice caused a good result. Put the line showing the
+  practice was applied (not just proposed, or listed as not done) before the
+  result in `applied_ref`, and check that no other source explains the result.
+  No such line, or both merely happened: confidence is `low`.
 
 ## 5. Dedupe and count recurrence
 
 - Search the store, the project instructions and project memory for the same
   trigger, once per lesson, with two or three synonyms (`line ending`, `CRLF`,
-  `eol`): `grep -rniE "<word>|<synonym>|<synonym>" <store> CLAUDE.md AGENTS.md <memory path>`
+  `eol`): `grep -rniE "<word>|<synonym>|<synonym>" <store> CLAUDE.md AGENTS.md <memory path> <earlier logs and retros>`
   (PowerShell: `Select-String -Pattern "<word>|<synonym>" -Path <store>,CLAUDE.md,AGENTS.md`).
   Leave out files that do not exist. Not `git grep`: the store may be untracked, ignored or outside the repository.
   Exit code 1 from `grep` means no match, not an error.
 - Set `seen_before: false` only after that search. A hit in `CLAUDE.md` counts
-  even if the wording differs. If the project has a memory you could not reach,
+  even if the wording differs. A hit only in an earlier log or retro is an
+  earlier instance: add it to `count`, but `seen_before` stays `false` and
+  step 6 still routes it. If the project has a memory you could not reach,
   `false` means "not found in what was searched": name the unsearched source in
   `unverified`.
-- Already recorded: add no new store row; emit the lesson with
-  `recurrence.seen_before: true`, `existing_ref` set to the matching entry and
-  `count` updated. A rule that exists and was broken again is a stronger
-  lesson about **why the rule was not seen**, not a repeat of the rule.
-- Seen twice or more: route to `/kaizen` with the instances as its baseline.
+- Already recorded: never add a store row. Emit the lesson with
+  `recurrence.seen_before: true`, `existing_ref` set, and `count` = every dated
+  instance found, this episode included.
+  - Rule followed: `destination: already-recorded`.
+  - Rule broken again: write the lesson about **why the rule was not seen**,
+    `destination: kaizen` (instances as its baseline), unless the step 6 table
+    names `decision-log` or `skill-builder`.
 
 ## 6. Route each lesson
+
+This table sets `destination` for every lesson step 5 has not already routed. The
+lead makes the hand-off, or lists it in `needs_lead` if it cannot.
 
 | Lesson is | Destination |
 | --- | --- |
@@ -133,14 +148,13 @@ is at most `medium`; say so in `unverified`.
 | A choice with alternatives and rationale | `/decision-log` |
 | A plain fact about the project | `/remember` |
 
-Lead role: re-read the store right before writing, append rows only (never
-rewrite past entries), write the report, then hand instruction-file rules to `/remember`.
+Lead role: re-read the store right before writing (create it if absent), append
+rows only for `destination: lessons-store`, never rewrite past entries, write the report, then make the hand-offs.
 
 ## Side effects
 
-- Reads git history, local logs and `tasks/` files; read-only `gh` calls.
-  Lead only: writes the report and appends to the lessons store.
-- No commits, pushes or PR comments. Workers write only their assigned path.
+- Reads git history, local logs, `tasks/` files; read-only `gh`. Lead only:
+  writes the report, appends to the store. No commits, pushes or PR comments.
 
 ## Approval boundaries
 
@@ -152,8 +166,8 @@ rewrite past entries), write the report, then hand instruction-file rules to `/r
 
 ## Multi-agent use
 
-- **Worker:** given an episode slice and a schema, do steps 2-5 for that slice
-  and return one JSON object valid against `schemas/output.schema.json`, no
+- **Worker:** given an episode slice and a schema, do steps 2-5 for that slice,
+  propose a `destination` from step 6, and return one JSON object valid against `schemas/output.schema.json`, no
   prose. Given the whole episode, also do steps 1 and 6 and fill every field.
   Store appends, instruction edits and hand-offs go in `needs_lead`.
 - **Lead:** scopes the episode and states the intended outcome (step 1),
@@ -167,7 +181,8 @@ rewrite past entries), write the report, then hand instruction-file rules to `/r
 - **Verify:** a second agent, given only each lesson and its evidence
   references, re-reads every reference and rejects lessons the evidence does
   not show or that name no trigger and action. Rejected ones drop to `rejected`.
-  Read-only throughout, so no worktree isolation is needed.
+  No worktree needed (read-only). With no second agent, re-read the references
+  yourself, say in `unverified` that no independent check ran, `status: partial`.
 
 ```js
 export const meta = { name: 'lessons-learned', description: 'Turn a delivery episode into reusable practices', phases: [{ title: 'Extract' }, { title: 'Challenge' }, { title: 'Consolidate' }] }
@@ -183,6 +198,7 @@ phase('Consolidate')
 const merged = await agent(`role: worker. Merge and dedupe these slice results for "${episode}"; count recurrences; propose a destination for each lesson; keep every rejected item: ${JSON.stringify(checked.map(c => c.result))}`,
   { label: 'consolidate', phase: 'Consolidate', schema })
 log(merged ? `${merged.result.lessons.length} lessons from ${checked.length}/${slices.length} slices; lead appends and asks before instruction edits` : 'consolidate failed; lead merges the checked slices by hand')
+return merged || checked
 ```
 
 ## Output
@@ -193,7 +209,8 @@ destination) · **Recurring** with the existing reference · **Handed to
 /remember** (instruction-file rules) · **Rejected** with reasons ·
 **Unreachable sources** · **Needs you**. Worker role, or a lead given a schema:
 the JSON in [schemas/output.schema.json](schemas/output.schema.json), with the
-report path in `artifacts`. The sections map onto it: Recurring is each
+report and any store written in `artifacts`. A log entry is a valid
+`evidence_refs` string ("<file> <time>"). The sections map onto it: Recurring is each
 lesson's `recurrence`, Handed to /remember is `destination: project-instructions`,
 Needs you is `needs_lead`.
 
@@ -204,11 +221,8 @@ Needs you is `needs_lead`.
 - **Unreachable sources** (`gh` not authenticated, vault not mounted, a CI
   provider without an API): use git and local files, list the rest in
   `unverified`, `status: partial`.
-- **No JSON Schema validator** (the usual case): check required keys by hand
-  and say so in `unverified`.
-- **Unexpected input** (a range with no commits, a PR from another repo, a
-  request to blame someone): say so, narrow to what the evidence supports,
-  carry on.
+- **Unexpected input** (no commits, a PR from another repo, a request to blame
+  someone): say so, narrow to the evidence, carry on.
 
 ## Examples
 
@@ -216,13 +230,11 @@ Needs you is `needs_lead`.
   1 flaky CI job; 3 lessons (pin dates in clock-reading tests, stack PRs that
   touch the same router, keep the review-first step that caught a bad
   migration), 1 recurrence routed to `/kaizen`, 2 platitudes rejected.
-- *Missing context:* "what did we learn?" with no log or goal → last 7 days,
-  lessons marked low, goal requested.
-- *Unexpected input:* "lessons from PR 99" where PR 99 is open with no
-  reviews → nothing has happened yet to learn from; report that and stop.
+- *Missing context:* "what did we learn?" with no log or goal → last 7 days, lessons low, goal requested.
+- *Unexpected input:* "lessons from PR 99", open with no reviews → nothing to learn from yet; report that and stop.
 
 ## Notes
 
 - **Never fabricate.** A cause you inferred is a hypothesis; say so and keep
   confidence low. No SHA, comment or run you did not read.
-- Fewer, sharper lessons beat a long list; wins count too (`kind: keep`).
+- Fewer, sharper lessons beat a long list; wins count too.

@@ -180,6 +180,7 @@ const confirmed = checked.filter(Boolean).flatMap((r) => r.result.entries.filter
 log(`${confirmed.length} confirmed candidates`)
 const out = await agent(`role: lead (integration owner, no user available). Deduplicate these against each other and ${args.store}, then write per /remember step 5 only those needing no approval; return the rest in result.questions and needs_lead: ${JSON.stringify(confirmed)}`, { label: 'write', phase: 'Write', schema })
 log(`written: ${out ? out.artifacts.length : 0}; waiting on user: ${out ? out.needs_lead.length : 'write agent failed'}`)
+return out || confirmed
 ```
 
 ## Output

@@ -9,8 +9,9 @@
     "summary": { "type": "string", "minLength": 1 },
     "result": {
       "type": "object",
-      "required": ["submission", "verdict", "verdict_reason", "criteria", "scope", "claims", "flags", "rework"],
+      "required": ["submission", "submissions_given", "verdict", "verdict_reason", "criteria", "scope", "claims", "flags", "rework"],
       "properties": {
+        "submissions_given": { "type": "integer", "minimum": 1, "description": "submissions and reports in the request; equals objects returned + other_reports length" },
         "submission": {
           "type": "object",
           "required": ["id", "ref", "head_sha", "base_sha", "criteria_source"],
@@ -97,13 +98,14 @@
         },
         "other_reports": {
           "type": "array",
-          "description": "further reports targeting the same worktree",
+          "description": "every submission or report that got no object of its own: superseded, cannot_assess (no commit to review), unassessable (commit cannot be checked out) or not_reviewed (only one object allowed)",
           "items": {
             "type": "object",
-            "required": ["ref", "status", "detail"],
+            "required": ["id", "ref", "status", "detail"],
             "properties": {
+              "id": { "type": "string", "minLength": 1 },
               "ref": { "type": "string" },
-              "status": { "enum": ["superseded", "unassessable"] },
+              "status": { "enum": ["superseded", "cannot_assess", "unassessable", "not_reviewed"] },
               "detail": { "type": "string" }
             }
           }

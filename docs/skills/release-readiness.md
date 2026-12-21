@@ -22,16 +22,18 @@
 | RR-02 | CI green on this exact SHA | yes |
 | RR-03 | Tests pass at this SHA | yes |
 | RR-04 | Version and changelog | no |
-| RR-05 | Migrations ordered and reversible (or forward-only on purpose) | yes |
+| RR-05 | Migrations ordered; every destructive step guarded; reversible, or forward-only on purpose (a project rollback policy counts) | yes |
 | RR-06 | New config and env keys defaulted, documented, risky ones off | yes |
 | RR-07 | Dependency changes and audit | no |
 | RR-08 | No open release blockers | yes |
-| RR-09 | Upstream `/verify` and `/quality-gate` evidence for this SHA | no |
+| RR-09 | Upstream `/verify` and `/quality-gate` evidence for this SHA | no, unless the gate failed or a must criterion is not met at this SHA |
 | RR-10 | Rollback path | yes |
 | RR-11 | Deploy window and freeze rules | no |
 
-A project's own release checklist replaces this list. No evidence is `unknown`,
-never `pass`.
+Dependency majors and new config keys are extracted from the manifest and `.env` diffs, not sampled; a list that is not exhaustive starts with `partial:`.
+
+A project's own release checklist replaces the criteria above. No evidence is
+`unknown`, never `pass`.
 
 Criteria are judged on the release range (previous release to the SHA). The
 report also counts the candidate delta (release branch to the SHA) and, when the

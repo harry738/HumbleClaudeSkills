@@ -95,17 +95,23 @@ Per work item, plan and show it before running anything:
 1. Branch name from the project convention; check it is free:
    `git show-ref --verify --quiet refs/heads/<branch>` (exit 0 = exists) and not
    already checked out in another worktree (step 1 list).
-2. Path from the convention; it must not exist. If it sits inside the repo,
-   `git check-ignore -q <path>` must succeed, or stop: it would be committed.
+2. Path from the convention; it must not exist. If it sits inside the repo
+   (`git rev-parse --show-toplevel`), `git check-ignore -q <path>` must succeed,
+   or stop: it would be committed. Outside the repo skip it: it exits 128 there.
 3. Base: the commit the task or packet pins, if any (check
    `git rev-parse --verify --quiet '<sha>^{commit}'`; it may not be on
    `origin/<base>`, so do not swap it for that). Otherwise `origin/<base>` after
-   the fetch, never a stale local branch. Pinned commit not found: refuse that item.
+   the fetch, never a stale local branch. Pinned commit not found: refuse that
+   item. Packet says its base is provisional or waits on a stream not yet merged
+   (`depends_on`, "cut from where X is merged"): do not create it. Put the exact
+   `git worktree add` in `needs_lead`, mark its register row `deferred`, and set
+   status `partial`, even if the commit it names exists.
 4. Command: `git worktree add -b <branch> <path> <base-ref>`.
 5. In the new worktree run install, then tests (read the exit code directly).
    Record a red baseline so the assigned agent knows it starts red. If install
    or tests are absent or forbidden, record `baseline: not run (<reason>)`. The
-   baseline goes in the register and the worktree's `notes`.
+   baseline goes in the register and the worktree's `notes`. Create mode lists
+   the new worktrees; pre-existing ones are optional.
 6. Two work items that touch the same files do not get two worktrees at once:
    stack them and say so (`/parallel-plan` owns that decision).
 
@@ -130,7 +136,7 @@ Per work item, plan and show it before running anything:
 
 Lead only: update the register (step 0 path), one row per worktree (path,
 branch, base ref and commit, owner/work item, state, baseline, created/removed
-time), re-reading it right before writing; it stays untracked unless the project says otherwise. Then
+time, from `date` at that action), re-reading it right before writing; it stays untracked unless the project says otherwise. Then
 render the Output below.
 
 ## Side effects
@@ -211,6 +217,7 @@ Worker role: one JSON object matching `schemas/output.schema.json`, nothing else
   if that fails, ask (lead) or return `blocked` (worker).
 - **Fetch fails (or was skipped in worker role), or `gh` missing/unauthenticated:** use local refs and ancestry
   only, list what is unverified, `status: partial`; never classify `merged` without proof.
+- **Packet base provisional or unmerged:** defer that item as step 3.3 says; `partial`.
 - **Unexpected input** (a path that is not a worktree, a branch that does not
   exist, "remove main"): refuse that item, explain, continue with the rest.
 

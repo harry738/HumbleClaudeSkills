@@ -52,22 +52,27 @@ do not ask); `unreachable` (tried, error seen); or `absent`.
   project's own DB client), usage logs, budget-guard settings. Find them with
   `git grep -n -i -E "spend|cost|usage|tokens|budget"` over config and schema.
 - **Figures quoted in committed prose** (logs, plans, README, handovers):
-  `git grep -n -i -E '(\$|£|€) ?[0-9]|\b(USD|EUR|GBP)\b' -- '*.md' '*.txt'` (single
-  quotes: in double quotes bash rewrites `$[`). When the ledger is
-  a database you cannot query, these are often the only record. Make each amount
-  spent a `low` line item (source `kind` `project-record`) with its `file:line`
-  and the period the text states, never as the current total. Do not write "no
-  spend values" before running this.
+  `git grep -n -i -E '(\$|£|€) ?[0-9]|\b(USD|EUR|GBP)\b' -- '*.md' '*.txt' '*.yaml' '*.yml'`
+  (single quotes: in double quotes bash rewrites `$[`). That returns hundreds of
+  lines, so pipe it through `grep -i -E "spend|spent|used|left|remaining|credit|burn|per day|/day|MTD|budget|cap"`.
+  Date each hit from its text, its file name or `git log -1 --format=%cs -- <file>`,
+  and open the newest first. When the ledger is a database you cannot query,
+  these are often the only record. Make each amount spent a `low` line item
+  (source `kind` `project-record`) with its `file:line` and the period the text
+  states (null if none, with `stated_on` set to the file's date), never as the
+  current total. Do not write "no spend values" before running this.
 - **Exports the user supplied:** CSV/JSON billing exports from an LLM provider,
   cloud console or SaaS invoice, at a path the user named.
-- **CI usage:** `gh run list --limit 200 --created ">=<period start>" --json databaseId,workflowName,startedAt,updatedAt,conclusion,attempt`
+- **CI usage:** first check each job's `runs-on` and `gh variable list`: on a
+  self-hosted runner, wall time is capacity, not cost. Then `gh run list --limit 1000 --created ">=<period start>" --json databaseId,workflowName,startedAt,updatedAt,conclusion,attempt`
   gives run counts and approximate wall time (`updatedAt − startedAt`; a run
   later re-run or edited skews it, so label it `low`). Wall time is not billable
   minutes: those need the host's billing endpoint and admin rights, so mark them
   `needs-approval` or `absent`. Results come newest first, so a full list loses
-  the oldest runs. If the row count equals `--limit`, split the period
-  (`--created "<start>..<middle>"`, then the rest), merge the pieces by
-  `databaseId`, and report a gap only for a range that itself hits the limit.
+  the oldest runs. If the row count equals `--limit`, halve the period
+  (`--created "<start>..<middle>"`, then the rest), keep halving any piece that
+  still equals the limit, merge by `databaseId`, and report a gap only for a
+  single day that hits it.
 - **Cloud CLIs, if installed and signed in:** `aws ce get-cost-and-usage`
   (Cost Explorer charges per request), `az consumption usage list`, and for GCP
   a BigQuery query over the billing export if one is set up (`gcloud billing`
@@ -92,7 +97,8 @@ One row per source × service × project × period: `category` (`ai`, `ci`,
 `quantity` + `unit`, and `confidence` (`high` = invoice or provider export,
 `medium` = project's own records, `low` = quoted in prose, or derived from counts
 × a published price, with the price and its date cited). When only a quantity is
-known, leave `amount` null here and in `totals`, and total `quantity` + `unit`.
+known, leave `amount` null here and in `totals`, and total `quantity` + `unit`
+(and `previous_quantity` for the comparison period).
 
 ## 4. Reconcile and check
 
@@ -103,8 +109,14 @@ known, leave `amount` null here and in `totals`, and total `quantity` + `unit`.
   `coverage-gap` to explain. Raise `double-count` only when one source sums the
   same spend twice (or a report added both sources).
 - **Budgets:** for each stated cap, spent so far, percent used, and the
-  straight-line month-end projection with its formula shown. A projection is
-  labelled as one.
+  month-end projection, labelled as one, with its formula. A cap set in code or
+  config outranks prose (step 0). Among prose statements of one cap or prepaid
+  balance the newest dated wins: list older ones in `reason` as superseded, and
+  raise `budget-conflict` if the limit differs. `spent_as_of` is the date the
+  spent figure was stated; if that is before the review period, leave
+  `percent_used` and `projection` null, give the old figure, percentage and date
+  in `reason`, and put it in the headline if it was over 80%. Do not write
+  "latest" until the newest matching files were opened.
 - **Anomalies:** day-over-day or month-over-month jumps above 50% (or the
   project's threshold), a new service or model with no prior rows, resources
   with spend but no recent use (a runner with zero jobs, an idle database),
@@ -225,5 +237,4 @@ it as markdown:
 
 - **Never fabricate** a price, rate or total. Cite the price page and its date,
   or leave the figure `null`.
-- Never put account ids, keys or invoice line detail that identifies a client in
-  the report; aggregate instead. A cost that has not happened yet is `/risk-register`.
+- Never put account ids, keys or client-identifying invoice detail in the report.

@@ -25,7 +25,8 @@ Contract for roles, output and parallel safety: [multi-agent contract](reference
 
 ## 0. Learn the conventions
 
-- Read the clock (`date`, or `Get-Date` on Windows); record it in the report.
+- Read the clock (`date -Iseconds`, or `Get-Date -Format o` on Windows); record that
+  ISO 8601 string as `read_at`.
 - Read the project's instructions (`CLAUDE.md` / `AGENTS.md` / `README`) and
   memory for: **where docs live**, which are **generated** (and by what
   command), any **test that pins docs to code**, the **default branch**, doc
@@ -40,7 +41,8 @@ Contract for roles, output and parallel safety: [multi-agent contract](reference
   paths: `git grep -l "<changed path or symbol>" -- '*.md'`). If neither, list
   `git ls-files '*.md' '*.mdx' '*.rst'` and ask which (worker: `status: blocked`,
   the list in `needs_lead`); do not sweep the repo. "The last N commits" means
-  `HEAD~N..HEAD`; say so in the report.
+  `HEAD~N..HEAD`; say so in the report. Files plus a range: check each named
+  file whole, items the range added or changed first.
 - Default snapshot is the working tree of the current branch. Record
   `git branch --show-current` and `git rev-parse HEAD`. For a "what does main
   say" question, the lead runs `git fetch --all --prune`, then reads
@@ -58,7 +60,8 @@ One row per checkable statement, quoted exactly with `file:line`. Kinds:
 ("12 skills", a table meant to list them all), `status` ("planned", "coming
 soon", "deprecated"), `example` (a code block that should run or parse), and
 `other`. Opinion and rationale are not claims; skip them. In a table row, the
-name, the default and each behaviour statement are separate claims.
+name and the default are one claim each and the behaviour text is one more; a
+claim whose source you searched for and could not find is `unverifiable`, never `current`.
 
 ## 3. Check each claim against its authority
 
@@ -71,9 +74,9 @@ Go to the thing, not to another doc about it:
   directory; the target heading exists after slugging. External URLs are
   `unverifiable` unless the user (for a worker, the lead's prompt) allows one HEAD each (`curl -sI -o /dev/null
   -w "%{http_code}" <url>`, or `Invoke-WebRequest -Method Head <url>`).
-- **env / setting:** `git grep -nE "process\.env\.|os\.environ|getenv|<KEY>"`
-  for the read site, the literal default in code, and `.env.example` or the
-  settings registry. A live value in a DB or deployed service you cannot read
+- **env / setting:** `git grep -nE "process\.env|os\.environ|getenv|\benv\.[A-Z][A-Z0-9_]+|env\.get\(|<KEY>"`
+  for the read site, the literal default in code, and the names in `.env.example`,
+  the compose file or the settings registry. A live value in a DB or deployed service you cannot read
   is `unverifiable`; report the code default.
 - **version:** the manifest or `git describe --tags`. **count / list:** diff the real set.
 - **status:** the feature's code and caller exist (`git grep` the call site),
@@ -81,11 +84,16 @@ Go to the thing, not to another doc about it:
 - **example:** parse it cheaply if a tool exists; else compare names with code.
 - **"only", "never", "all", "every":** look for the counter-example in code
   before calling it current; for a limit, trace every place that sets or
-  overrides it.
-- **omissions:** in a reference doc, also diff the real set (settings registry,
-  env reads) against the listed one. In a change-scoped run, check at least
-  every item the range added. Each missing item is an `undocumented` finding;
-  its `claim` names the item.
+  overrides it, and read the code that acts on the value, not just where it is
+  read.
+- **omissions:** for each reference doc, diff the real set (settings registry,
+  every env read) against the listed one and fill `docs[].omissions`: `real`,
+  `listed`, `missing`, and `scope`: `full` (whole sets; required for a doc the
+  user named), `range_only` (sizes cover only items the range added) or
+  `not_checked`; both of those go in `unverified`. Other docs: `not_applicable`.
+  Up to 10 missing items get one `undocumented` finding each, its `claim` naming
+  the item; beyond 10, one finding with the total in `claim` and every name in
+  `items`. `counts.undocumented` is the sum of `missing`, not of findings.
 
 Verdicts: `current`, `stale` (true once, now wrong), `broken` (dead link,
 missing path or anchor), `undocumented` (in the code, absent from the doc),
@@ -95,7 +103,9 @@ record the actual state, its source, and a fix: `edit_doc` with exact
 replacement text (if the right place is unknown, describe the options and
 settle the place before applying), `regenerate` with the command,
 `owner_decides`, or `drift_check` when the code may be wrong (a spec, contract
-or ADR): never "fix" a spec to match a bug.
+or ADR): never "fix" a spec to match a bug. The replacement is a new claim:
+check each statement in it against the code, above all "only", "never" and
+"unless", before reporting it.
 Exception: when the input is a `/drift-check` report whose clause has
 `likely_fix_side` `spec`, verified true, and the spec owner's approval, that
 report is the authority. Emit `edit_doc` with the replacement, not
@@ -125,7 +135,7 @@ report is the authority. Emit `edit_doc` with the replacement, not
 ## Side effects
 
 - Reads docs, code, manifests, git history; `git fetch` (lead only). Runs
-  `--help`/`--version`, parse checks, the doc test; external HEADs on consent.
+  `--help`, parse checks, the doc test; external HEADs on consent.
 - Writes: approved edits to doc files in scope; the report under
   `tasks/documentation-sync/` (lead, on agreement). Commit and push are lead-only.
 - Never touches code, tests, issues, PRs or historical records.
@@ -151,12 +161,12 @@ report is the authority. Emit `edit_doc` with the replacement, not
   mode unless told to apply.
 - **Unit of fan-out:** one doc file. Under ~5 files or ~40 claims, run as a
   single agent. Two workers never get the same file.
-- **Pipeline:** each file flows check → verify → (apply) as it finishes; no
-  barrier except the lead's final merge and cross-file link pass.
+- **Pipeline:** each file flows check → verify → (apply); the only barrier is the lead's final merge and link pass.
 - **Verify step:** a second, read-only agent re-runs the authority check for
   every `stale`, `broken` and `undocumented` verdict from the cited source
-  alone and sets `verified: true` on each it reproduces. Any other gets the
-  verdict the source supports and `verified: false`, and is not edited.
+  alone, checks every statement in `fix.replacement` against the code, and sets
+  `verified: true` where both hold. Any other gets the verdict and replacement
+  the source supports and `verified: false`, and is not edited.
 - `report` workers share the checkout; `apply` workers need `isolation: 'worktree'`.
 
 ```js
@@ -166,7 +176,7 @@ phase('Check')
 const results = await pipeline(files,
   (f) => agent(`role: worker. Use the documentation-sync skill in report mode on ${f} at ${sha}; do not fetch. Return the schema.`,
     { label: `check ${f}`, phase: 'Check', schema }),
-  (out) => !out ? null : agent(`role: worker. Read-only verify: re-check every stale, broken and undocumented finding from its cited source at ${sha}; set verified true on each you reproduce, else correct the verdict and set verified false. Recompute counts. Same schema. Input: ${JSON.stringify(out)}`,
+  (out) => !out ? null : agent(`role: worker. Read-only verify: re-check every stale, broken and undocumented finding from its cited source at ${sha}; check every statement in fix.replacement against the code; set verified true where both hold, else correct the verdict or replacement and set verified false. Recompute counts. Same schema. Input: ${JSON.stringify(out)}`,
     { label: 'verify', phase: 'Verify', schema }),
   (checked) => mode !== 'apply' || !checked ? checked : agent(`role: worker. documentation-sync apply mode: edit only ${checked.result.docs.map((d) => d.path).join(', ')}, applying edit_doc fixes only from findings with verified true. Commit on your own branch, explicit paths. Input: ${JSON.stringify(checked)}`,
     { label: 'apply', phase: 'Apply', schema, isolation: 'worktree' }))
@@ -196,6 +206,8 @@ listed; put the command that checked them in `evidence`. Never call a doc
 current in the summary while any of its claims are unread: say what was
 checked, e.g. "keys and defaults match; descriptions not checked". Claims not
 opened stay out of `counts`, go in `unverified`, and make the status `partial`.
+Before returning, check `counts.claims` = current + stale + broken + unverifiable +
+skipped, and that stale, broken, unverifiable and skipped equal their findings.
 
 Worker role: one JSON object valid against
 [schemas/output.schema.json](schemas/output.schema.json).
@@ -206,8 +218,7 @@ Worker role: one JSON object valid against
   ask which files. Never invent docs the project never had.
 - **Authority unreachable** (live config, another repo, no network): continue,
   mark those claims `unverifiable`, `status: partial`.
-- **Generator missing or failing:** never hand-edit its output; report the
-  command and error under "Needs a decision".
+- **Generator missing or failing:** never hand-edit its output; report the command and error.
 - **Unexpected input:** a spec or ADR that may be right and the code wrong →
   `/drift-check`; roadmap commitments → `/roadmap`; conflicting agent
   instructions (`CLAUDE.md`, rules files) → `/context-audit`; a request to write
@@ -218,16 +229,12 @@ Worker role: one JSON object valid against
 - *"/documentation-sync README.md"*: `pnpm start` no longer exists (now `pnpm
   dev`), a link to `docs/setup.md` moved to `docs/guide/setup.md`, "7 skills"
   is now 12; proposes three one-line edits, applies after "yes".
-- *"Sync the docs"*, nothing named, clean branch: lists doc files, asks which.
-- *"Update the API spec to match the code"*: a spec may be the right side;
-  offers `/drift-check` first.
+- *"Update the API spec to match the code"*: offers `/drift-check` first.
 
 ## Notes
 
 - **Never fabricate.** No verdict without a quoted claim and a source actually
-  read or run. If the source is readable, open it; "probably still right" is
-  not a verdict.
-- A comment, handover or second doc is not an authority; code and manifests are.
+  read or run; "probably still right" is not a verdict. A comment, handover or
+  second doc is not an authority; code and manifests are.
 - Hand-offs: `/drift-check` for spec-versus-code, `/decision-log` for an
-  `owner_decides` ruling, `/remember` for a durable fact found along the way,
-  `/kaizen` when the same doc drifts every release (propose a pinning test).
+  `owner_decides` ruling, `/kaizen` when a doc drifts every release.

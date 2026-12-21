@@ -36,7 +36,7 @@ This skill plans **one work item**. Splitting many items across agents is
   **hard stops** (production flags, security controls, risk limits), files the
   project treats as owner-only, and where plans live. Project rules win.
 - Plan files go to `tasks/build-plan/<YYYY-MM-DD>-<item-id>.md` unless the
-  project has its own place for plans.
+  project has its own place for plans. No item id: use the spec's slug.
 
 ## 1. Pin the input
 
@@ -49,7 +49,8 @@ This skill plans **one work item**. Splitting many items across agents is
   criteria and plan against them.
 - Record the base: branch from `git rev-parse --abbrev-ref HEAD`, SHA from
   `git rev-parse HEAD` (or `git rev-parse origin/<branch>` when planning against
-  the remote tip). Lead: run `git fetch --all --prune` first. Fan-out worker: use the
+  the remote tip). Lead: run `git fetch --all --prune` first (if fetching is not
+  allowed, plan against the local tip and say so in `unverified`). Fan-out worker: use the
   base the lead handed over and do not fetch (parallel fetches in one repository
   contend for the same ref locks). Paths and line numbers are only valid for it.
 
@@ -79,10 +80,13 @@ Order them so each leaves the tree green and could be committed alone:
    (routes, UI, config), then docs. Migrations get their own step.
 2. Per step: **id** (`S1..n`), **change** (one sentence, imperative),
    **files** (create/modify/delete, real paths), **test first** (the test name
-   and what it asserts, or "none — reason"), **verify** (the exact command,
-   e.g. `pnpm vitest run src/billing/invoice.test.ts`, `pytest tests/test_x.py -q`,
-   `go test ./pkg/x -run TestY`), **expected** (what passing output shows),
-   **covers** (which `AC` ids), **depends_on**.
+   and what it asserts, or "none — reason"), **verify** (a list, one entry per
+   check: `criterion` (the AC id), `kind` (`automated` or `manual`), `command`
+   (exact, e.g. `pnpm vitest run src/billing/invoice.test.ts`, `go test ./pkg/x
+   -run TestY`; for a manual check, what to inspect) and `expected` (what passing
+   output shows)). One command per entry, never chained with `;` or `&&`, so each
+   exit code is read on its own. **covers** (the `AC` ids the entries prove),
+   **depends_on**.
 3. Keep steps small: roughly one commit, under a few hundred changed lines. A
    step that touches more than one subsystem is two steps.
 4. Anything behind a hard stop (enabling a production flag, weakening a check,
@@ -122,8 +126,8 @@ Order them so each leaves the tree green and could be committed alone:
   skips the baseline unless told otherwise.
 - Writes the plan file — **lead only**, or a worker's assigned output path.
 - No code edits or pushes. Commit only when the user or task asks to keep the
-  plan in git: the plan and spec files only, on a new local branch, never the
-  default branch; say so.
+  plan in git: the plan and spec files only, on a new local branch (`plan/<item-id>`, or the spec slug if no id, unless the
+  project names one), never the default branch; say so.
 
 ## Approval boundaries
 

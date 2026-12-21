@@ -160,6 +160,7 @@ const results = await pipeline(args.streams,
   (c) => c?.result.checkpoint_path && agent(`Read only ${c.result.repo_root}/${c.result.checkpoint_path}. State the branch and the first next step. Reply MATCH or MISMATCH against: ${c.result.branch} / ${c.result.next_steps[0]}`,
     { label: `cold-read ${c.result.task_id}`, phase: 'Cold-read' }).then((v) => ({ c, v })))
 log(args.streams.map((s, i) => `${s.id}: ${results[i] ? results[i].v : 'NO CHECKPOINT WRITTEN'}`).join('\n'))
+return results
 ```
 
 ## Output

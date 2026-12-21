@@ -59,6 +59,10 @@ branch, so it is checked with `rev-parse` and never swapped for `origin/<base>`)
 Otherwise `origin/<base>` after a fetch. The base used goes in the register and
 in `base_commit` of the output.
 
+A packet whose base is provisional, or waits on a stream that is not merged yet, gets
+no worktree: the exact command goes in `needs_lead`, the register row says
+`deferred`, and the status is `partial`.
+
 A task message that says the creation is approved counts as approval for it; one
 that only asks for worktrees does not. Removals always need your yes.
 

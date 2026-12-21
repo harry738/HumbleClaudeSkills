@@ -49,12 +49,15 @@ Never look outside the registry for "related" repositories.
 
 Gather candidates from every source that exists; record the ones skipped.
 
-- **Written blockers:** the latest worklog and handover sections such as "Open
-  & blockers", "Waiting on" and "Next". Search with
-  `git grep -n -i -E "blocked (by|on)|waiting (for|on)|depends on|needs decision" -- ':!node_modules' ':!vendor'`
-  (also exclude any folder of tool or skill documentation, by name: its examples
-  are noise; keep decision logs and ADRs in).
-  Write long output to a temp file and read the exit code, never pipe it to `head`.
+- **Written blockers:** the newest worklog and handover file, sections such as
+  "Open & blockers", "Waiting on" and "Next", plus decision logs and ADRs. To find
+  more, list files first:
+  `git grep -l -i -E "blocked (by|on)|waiting (for|on)|depends on|needs decision" -- '*.md' ':!node_modules' ':!vendor'`
+  (add `':!<folder>'` for any folder of tool or skill documentation: its examples
+  are noise). Date each file with `git log -1 --format=%cI -- <file>`, read the hits
+  in the 3 newest, and treat hits elsewhere as leads to check, not blockers.
+  Write long output to a temp folder outside the project and read the exit code,
+  never pipe it to `head`.
 - **Tracker:** `gh pr list --state open --limit 100 --json number,title,isDraft,reviewDecision,statusCheckRollup,createdAt,updatedAt`
   and `gh issue list --state open --limit 100 --search "label:blocked" --json number,title,labels,createdAt,updatedAt`.
   Fetch a body (`gh pr view <n> --json body`) only for items that look linked, to
@@ -83,33 +86,41 @@ Give every candidate one row:
 
 | Field | Meaning |
 | --- | --- |
-| `kind` | `dependency` (waits on another project's work), `decision`, `review`, `external` (vendor, access, person outside the team) or `environment` (CI, infra, credentials) |
+| `kind` | `dependency` (waits on another project's work), `decision` (a choice to make), `action` (a step someone on the team must do, no choice involved), `review`, `external` (vendor, access, person outside the team) or `environment` (CI, infra, credentials) |
 | blocked → blocking | project and item on each side. The blocking side is `null` if unknown |
 | `owner` | the person or role who can clear it, only if a source names them |
 | `since` | the earliest dated evidence, not the date you found it. For a PR or issue wait use `createdAt` (not `updatedAt`), or the date of the comment that names the wait |
 | `unblock_action` | one concrete step ("merge api#42", "decide A vs B", "grant read on bucket X") |
+| `checks` | for a PR or CI claim only, else `null`: every check as `name=conclusion` (command below the table). Never write "green" or "passed" for a PR unless every line says SUCCESS |
+
+Get `checks` with `gh pr view <n> --json statusCheckRollup --jq '.statusCheckRollup[] | "\(.name // .context)=\(.conclusion // .state)"'`.
 
 Check staleness: if the awaited PR merged, the issue closed or the decision was
 recorded, mark the row `possibly-resolved` — do not delete it; the user confirms.
 When a row rests only on a worklog or handover, search `git log` and merged PRs
 for the item's id (ticket or PR number): a merged PR that names it makes the row
 `possibly-resolved`, citing the PR. If a row's newest source is over 7 days
-older than `as_of`, cap confidence at `medium` and say so in `unverified`.
+older than `as_of`, cap confidence at `medium` and say so in `unverified`. A row
+whose resolution needs live state you did not read stays at its cap; name that
+state in `unverified`.
 
 ## 4. Join the projects into a graph
 
 - Match each row's blocking side to the other project. Confirmed from both
   sides = `high`; one side = `medium`; a dependency pin alone = `low`.
 - Follow chains: if A waits on B and B waits on a decision, the decision blocks
-  both. Count `transitively_blocks` for each blocker.
+  both. `transitively_blocks` is the number of other rows that wait on this one,
+  directly or down a chain (0 if none, also within a single project).
 - Flag **cycles** (A waits on B, B on A): they never clear alone; they go to the user.
 
 ## 5. Rank and hand over
 
 Rank blockers in this order: cycles, then decisions that block more than one
-project, then the highest `transitively_blocks`, then the oldest `since`. For
-each decision, say who decides, the options the sources name, and the date it
-is needed by if one exists. Do not recommend an option unless the user asks.
+project, then the highest `transitively_blocks`, then the oldest `since`.
+`possibly-resolved` rows rank after every open row. For each decision, say who
+decides, the options the sources name, and the date it is needed by if one
+exists; write it as `YYYY-MM-DD` and take the weekday from `date -d <date> +%A`
+(PowerShell: `([datetime]'<date>').DayOfWeek`), never from memory. Do not recommend an option unless the user asks.
 
 Hand-offs: ranking blockers into the work plan → `/prioritise`. Asking someone
 to decide or act → `/handover` or `/delegate`. Recording a decision once it is
@@ -147,6 +158,8 @@ Follows the [multi-agent contract](references/multi-agent-contract.md).
   `cycles` and `ranking` empty. Given the whole job (every registry entry), it
   runs steps 1–5 and fills them; given verified results instead of
   entries, it runs steps 4–5 only. Approvals and shared writes → `needs_lead`.
+  A worker given the whole job has no verify step after it, so before returning
+  it re-opens each row's cited evidence once and downgrades what does not reproduce.
 - **Lead:** owns the registry, the join (step 4), ranking, the report file and
   every question to the user.
 - **Unit of fan-out:** one registered project per worker. For one repository,
