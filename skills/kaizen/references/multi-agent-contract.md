@@ -88,6 +88,10 @@ All schemas share this envelope; skills add their own fields under `result`:
   file. Make sure "none found" names where you looked. When a claim says "only",
   "never", "all" or "missing", look for the counter-example first. A list as long
   as its `--limit` was cut off: raise the limit or narrow the query.
+- A proposed fix or replacement text is a claim too: check each statement in it
+  before offering it.
+- A run with no second agent cannot verify itself. Where the skill has a verify
+  step, say in `unverified` that it was not done and return `partial`.
 - If no JSON Schema validator is at hand, check required keys, enums and patterns
   by hand. A failed or skipped validator is not a reason for `partial`.
 - A secret never appears in any field, including search patterns, quoted requests
@@ -109,7 +113,8 @@ All schemas share this envelope; skills add their own fields under `result`:
   it), or put its content in the prompt.
 - **Clean tree** means no modified tracked files, and no untracked files that the
   check could read. Untracked reports under `tasks/` do not make a tree dirty.
-- Write timestamps as ISO 8601 with a numeric offset. Give `git log --since` and
+- Write timestamps as ISO 8601 with a numeric offset (`date -Iseconds`,
+  `Get-Date -Format o`). Give `git log --since` and
   `--until` a time as well as a date; a bare date uses the current time of day.
 - Read the clock from the system (`date` / `Get-Date`); never trust your own sense
   of the date.
