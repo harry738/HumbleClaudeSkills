@@ -6,7 +6,7 @@ A community-driven collection of reusable Claude Code skills for running multipl
 
 Built around practical workflows rather than one-off prompts. Start with a daily brief, preserve context when switching projects, delegate safely, verify results and improve the way you work.
 
-![Skills](https://img.shields.io/badge/skills-7%20available-blue)
+![Skills](https://img.shields.io/badge/skills-39%20available-blue)
 ![Format](https://img.shields.io/badge/format-Agent%20Skills-blue)
 ![Platform](https://img.shields.io/badge/platform-Claude%20Code-orange)
 
@@ -324,7 +324,7 @@ flowchart TB
 
 ### Multi-project engineering lifecycle
 
-The following is the intended future workflow; only GoodMorning, GoodNight, Handover, Weekend Sprint, Security Architect Review, Decision Paper and Articulation Check are currently implemented. Other commands shown are roadmap proposals.
+Every command shown is implemented. The newer skills share one [multi-agent contract](docs/multi-agent-contract.md): each runs as a lead in your session or as a worker inside a Workflow script or subagent, and returns JSON that validates against its `schemas/output.schema.json`.
 
 ```mermaid
 flowchart TD
@@ -343,7 +343,7 @@ flowchart TD
     classDef neutral fill:#f1f5f9,stroke:#64748b,color:#334155
     classDef planned fill:#f1f5f9,stroke:#64748b,color:#334155,stroke-dasharray: 5 3
     class A morning
-    class B,F planned
+    class B,F work
     class C work
     class D,H handover
     class E neutral
@@ -354,7 +354,7 @@ Keep project instructions, worklogs, decisions and credentials separate. Portfol
 
 ## Skill catalogue
 
-**Available** = implemented in this repository. **P0** = proposed core workflows; **P1** = proposed expansion; **P2** = proposed optimisation. Planned commands are not installable yet.
+**Available** = implemented in this repository. Every roadmap skill is now available; all but the original five follow the [multi-agent contract](docs/multi-agent-contract.md).
 
 ### Session and context management
 
@@ -362,55 +362,55 @@ Keep project instructions, worklogs, decisions and credentials separate. Portfol
 | --- | --- | --- |
 | [GoodMorning](skills/goodmorning/SKILL.md) | Reload recent work, state and priority-ranked blockers | Available |
 | [GoodNight](skills/goodnight/SKILL.md) | Capture completed work, verification and next-session priorities | Available |
-| /checkpoint | Save working context before switching or compacting | P0 |
-| /resume | Recover an interrupted task from saved context | P0 |
+| [Checkpoint](skills/checkpoint/SKILL.md) | Save working context before switching or compacting | Available |
+| [Resume](skills/resume/SKILL.md) | Recover an interrupted task from saved context | Available |
 | [Handover](skills/handover/SKILL.md) | Send and receive written handovers, decisions and evidence | Available |
-| /context-audit | Find conflicting or stale project instructions | P1 |
+| [Context Audit](skills/context-audit/SKILL.md) | Find conflicting or stale project instructions | Available |
 
 ### Portfolio and project management
 
 | Skill | Purpose | Status |
 | --- | --- | --- |
-| /portfolio | Consolidate status across explicitly registered projects | P0 |
-| /switch-project | Checkpoint the current project and prepare context for the next | P0 |
-| /prioritise | Rank tasks by urgency, value, risk and dependencies | P0 |
-| /roadmap | Compare roadmap commitments with implementation | P1 |
-| /blockers | Identify cross-project dependencies and decisions | P1 |
-| /weekly-review | Summarise progress and next-week priorities | P1 |
+| [Portfolio](skills/portfolio/SKILL.md) | Consolidate status across explicitly registered projects | Available |
+| [Switch Project](skills/switch-project/SKILL.md) | Checkpoint the current project and prepare context for the next | Available |
+| [Prioritise](skills/prioritise/SKILL.md) | Rank tasks by urgency, value, risk and dependencies | Available |
+| [Roadmap](skills/roadmap/SKILL.md) | Compare roadmap commitments with implementation | Available |
+| [Blockers](skills/blockers/SKILL.md) | Identify cross-project dependencies and decisions | Available |
+| [Weekly Review](skills/weekly-review/SKILL.md) | Summarise progress and next-week priorities | Available |
 
 ### Parallel agents and development
 
 | Skill | Purpose | Status |
 | --- | --- | --- |
-| /delegate | Create scoped task packets for another agent | P0 |
+| [Delegate](skills/delegate/SKILL.md) | Create scoped task packets for another agent | Available |
 | [Weekend Sprint](skills/weekend-sprint/SKILL.md) | Run a bounded autonomous development sprint with plans, tests, reviews and a judgement log | Available |
-| /parallel-plan | Decompose work into independent execution streams | P0 |
-| /agent-status | Report status from accessible registered agents and jobs | P1 |
-| /worktree-manager | Manage isolated Git worktrees with explicit approval | P0 |
-| /integration-review | Detect conflicts between concurrent workstreams | P1 |
-| /agent-review | Assess agent output against acceptance criteria | P1 |
+| [Parallel Plan](skills/parallel-plan/SKILL.md) | Decompose work into independent execution streams | Available |
+| [Agent Status](skills/agent-status/SKILL.md) | Report status from accessible registered agents and jobs | Available |
+| [Worktree Manager](skills/worktree-manager/SKILL.md) | Manage isolated Git worktrees with explicit approval | Available |
+| [Integration Review](skills/integration-review/SKILL.md) | Detect conflicts between concurrent workstreams | Available |
+| [Agent Review](skills/agent-review/SKILL.md) | Assess agent output against acceptance criteria | Available |
 
 ### Software engineering and delivery
 
 | Skill | Purpose | Status |
 | --- | --- | --- |
-| /specify | Turn requirements into testable specifications | P1 |
-| /build-plan | Produce implementation steps and verification criteria | P1 |
-| /verify | Collect evidence against acceptance criteria | P0 |
-| /pr-review | Review changes for correctness and maintainability | P1 |
-| /ci-triage | Diagnose failed or queued CI jobs | P0 |
-| /release-readiness | Assess release readiness without deploying | P1 |
+| [Specify](skills/specify/SKILL.md) | Turn requirements into testable specifications | Available |
+| [Build Plan](skills/build-plan/SKILL.md) | Produce implementation steps and verification criteria | Available |
+| [Verify](skills/verify/SKILL.md) | Collect evidence against acceptance criteria | Available |
+| [PR Review](skills/pr-review/SKILL.md) | Review changes for correctness and maintainability | Available |
+| [CI Triage](skills/ci-triage/SKILL.md) | Diagnose failed or queued CI jobs | Available |
+| [Release Readiness](skills/release-readiness/SKILL.md) | Assess release readiness without deploying | Available |
 
 ### Governance, security and assurance
 
 | Skill | Purpose | Status |
 | --- | --- | --- |
 | [Security Architect Review](skills/security-architect-review/SKILL.md) | Whole-solution security architecture, vulnerability, threat and control assessment | Available |
-| /architecture-review | Assess design decisions and trade-offs | P1 |
-| /drift-check | Compare specifications with implementation | P1 |
-| /quality-gate | Assess acceptance criteria and evidence | P1 |
-| /risk-register | Maintain a prioritised risk register | P2 |
-| /cost-review | Review available AI and infrastructure usage data | P2 |
+| [Architecture Review](skills/architecture-review/SKILL.md) | Assess design decisions and trade-offs | Available |
+| [Drift Check](skills/drift-check/SKILL.md) | Compare specifications with implementation | Available |
+| [Quality Gate](skills/quality-gate/SKILL.md) | Assess acceptance criteria and evidence | Available |
+| [Risk Register](skills/risk-register/SKILL.md) | Maintain a prioritised risk register | Available |
+| [Cost Review](skills/cost-review/SKILL.md) | Review available AI and infrastructure usage data | Available |
 
 ### Writing and decisions
 
@@ -423,12 +423,12 @@ Keep project instructions, worklogs, decisions and credentials separate. Portfol
 
 | Skill | Purpose | Status |
 | --- | --- | --- |
-| /remember | Capture durable project knowledge in its approved store | P0 |
-| /decision-log | Record decisions, rationale and consequences | P1 |
-| /kaizen | Propose measurable improvements to recurring problems | P1 |
-| /lessons-learned | Convert delivery experience into reusable practices | P1 |
-| /documentation-sync | Reconcile documentation with actual state | P1 |
-| /skill-builder | Package recurring workflows into reusable skills | P1 |
+| [Remember](skills/remember/SKILL.md) | Capture durable project knowledge in its approved store | Available |
+| [Decision Log](skills/decision-log/SKILL.md) | Record decisions, rationale and consequences | Available |
+| [Kaizen](skills/kaizen/SKILL.md) | Propose measurable improvements to recurring problems | Available |
+| [Lessons Learned](skills/lessons-learned/SKILL.md) | Convert delivery experience into reusable practices | Available |
+| [Documentation Sync](skills/documentation-sync/SKILL.md) | Reconcile documentation with actual state | Available |
+| [Skill Builder](skills/skill-builder/SKILL.md) | Package recurring workflows into reusable skills | Available |
 
 ## Repository structure
 
@@ -437,6 +437,7 @@ HumbleClaudeSkills/
   README.md
   docs/
     security-architecture.md
+    multi-agent-contract.md
     skills/            illustrated guide, one page per skill
     images/            SVG illustrations (built by images/src/build.py)
   skills/
@@ -456,7 +457,13 @@ HumbleClaudeSkills/
       SKILL.md
     articulation-check/
       SKILL.md
+    <32 contract skills>/   checkpoint, resume, portfolio, delegate, verify, ...
+      SKILL.md
+      schemas/output.schema.json   worker-role output contract
+      references/multi-agent-contract.md   bundled copy of the contract
 ```
+
+`docs/multi-agent-contract.md` defines the lead and worker roles, the shared output envelope, where artifacts go and the parallel-safety rules every contract skill follows. Each skill bundles a copy so it still works when installed on its own; edit the one in `docs/`, then run `sh scripts/sync-contract.sh` (`--check` reports stale copies).
 
 Future skills may include scripts/, references/ and assets/ alongside SKILL.md. Keep each skill independently installable.
 
