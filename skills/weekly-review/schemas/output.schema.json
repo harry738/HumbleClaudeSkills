@@ -1,0 +1,172 @@
+{
+  "title": "weekly-review output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "weekly-review" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "required": ["window", "projects", "state_counts", "next_week_priorities"],
+      "properties": {
+        "window": {
+          "type": "object",
+          "required": ["start", "end"],
+          "properties": {
+            "start": { "type": "string", "format": "date" },
+            "end": { "type": "string", "format": "date" }
+          }
+        },
+        "projects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "default_branch", "baseline_source", "planned_vs_done", "shipped", "unplanned", "carry_overs", "blockers"],
+            "properties": {
+              "name": { "type": "string" },
+              "path": { "type": "string" },
+              "default_branch": { "type": "string" },
+              "baseline_source": {
+                "description": "Where last week's commitments came from, or 'none'",
+                "type": "string"
+              },
+              "baseline_in_window": { "description": "True when the baseline was written inside the review window", "type": "boolean" },
+              "planned_vs_done": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["item", "state", "ref"],
+                  "properties": {
+                    "item": { "type": "string" },
+                    "state": { "enum": ["done", "superseded", "partial", "unverifiable", "slipped", "dropped"] },
+                    "ref": { "description": "PR number, commit hash, decision pointer or, for unverifiable, where the deliverable lives", "type": "string" },
+                    "reason": { "type": "string" }
+                  }
+                }
+              },
+              "shipped": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["ref", "title"],
+                  "properties": {
+                    "ref": { "type": "string" },
+                    "title": { "type": "string" },
+                    "merged_at": { "type": "string" }
+                  }
+                }
+              },
+              "unplanned": { "type": "array", "items": { "type": "string" } },
+              "carry_overs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["item"],
+                  "properties": {
+                    "item": { "type": "string" },
+                    "ref": { "type": "string" },
+                    "weeks_carried": { "description": "Omit when no earlier review exists", "type": "integer", "minimum": 1 }
+                  }
+                }
+              },
+              "blockers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["item", "waiting_on"],
+                  "properties": {
+                    "item": { "type": "string" },
+                    "waiting_on": { "type": "string" },
+                    "since": { "type": "string" }
+                  }
+                }
+              },
+              "ci_default_branch": { "description": "State at the window end", "enum": ["green", "red", "running", "unknown"] },
+              "ci": {
+                "description": "Default-branch runs in the window, from the run list rows, dynamic (Dependabot) runs left out; timed_out counts as failure; omit when the run list was unreachable",
+                "type": "object",
+                "required": ["runs", "success", "failure", "cancelled"],
+                "properties": {
+                  "runs": { "type": "integer", "minimum": 0 },
+                  "success": { "type": "integer", "minimum": 0 },
+                  "failure": { "type": "integer", "minimum": 0 },
+                  "cancelled": { "type": "integer", "minimum": 0 },
+                  "failed": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["workflow", "sha", "conclusion"],
+                      "properties": {
+                        "workflow": { "type": "string" },
+                        "sha": { "type": "string" },
+                        "conclusion": { "enum": ["failure", "timed_out", "cancelled"] }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "state_counts": {
+          "description": "Rows in planned_vs_done per state, summed over projects; the summary quotes only these",
+          "type": "object",
+          "required": ["done", "superseded", "partial", "unverifiable", "slipped", "dropped"],
+          "properties": {
+            "done": { "type": "integer", "minimum": 0 },
+            "superseded": { "type": "integer", "minimum": 0 },
+            "partial": { "type": "integer", "minimum": 0 },
+            "unverifiable": { "type": "integer", "minimum": 0 },
+            "slipped": { "type": "integer", "minimum": 0 },
+            "dropped": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "next_week_priorities": {
+          "description": "Empty when the worker was given one project as its slice; filled by the lead, or by a worker given the whole job",
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "required": ["goal", "why_now", "acceptance", "evidence_ref"],
+            "properties": {
+              "goal": { "type": "string" },
+              "project": { "type": "string" },
+              "why_now": { "type": "string" },
+              "acceptance": { "type": "string" },
+              "evidence_ref": { "type": "string" },
+              "carry_over": { "type": "boolean" },
+              "status_since": { "description": "Retrospective window only: what happened to this proposal after the window end", "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

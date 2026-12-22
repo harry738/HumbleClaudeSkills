@@ -1,0 +1,138 @@
+{
+  "title": "skill-builder output",
+  "type": "object",
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "skill-builder" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "required": ["decision", "name", "recurrence", "overlaps", "commands", "tests"],
+      "properties": {
+        "decision": { "enum": ["build", "extend", "route", "reject"] },
+        "name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "Proposed skill name; equals its directory" },
+        "route_to": { "type": "string", "description": "Target when decision is route, e.g. '/remember', 'hook', 'script'" },
+        "extends": { "type": "string", "description": "Existing skill path when decision is extend" },
+        "scope": { "enum": ["project", "user", "collection"] },
+        "description": { "type": "string", "description": "Frontmatter description as drafted" },
+        "trigger_phrases": { "type": "array", "items": { "type": "string" } },
+        "candidates": {
+          "type": "array",
+          "description": "When asked for the most repeated workflow: at least 3, with counts",
+          "items": {
+            "type": "object",
+            "required": ["workflow", "occurrences", "count_command", "reason"],
+            "properties": {
+              "workflow": { "type": "string" },
+              "occurrences": { "type": "integer", "minimum": 0, "description": "Count left after opening the hits and dropping duplicates and commits that only plan or mention the work" },
+              "count_command": { "type": "string", "description": "Exact command that produced the raw count" },
+              "reason": { "type": "string", "description": "Why it won or lost" }
+            }
+          }
+        },
+        "recurrence": {
+          "type": "array",
+          "description": "Past occurrences of the workflow; fewer than two means reject or route",
+          "items": {
+            "type": "object",
+            "required": ["source", "date", "what", "outcome", "approval"],
+            "properties": {
+              "source": { "type": "string", "description": "commit sha, PR URL, file:line, or 'user_stated'" },
+              "date": { "type": "string", "description": "YYYY-MM-DD" },
+              "what": { "type": "string" },
+              "outcome": { "type": "string", "description": "What the run finally changed, with counts, and what failed or was left over; read to the end of the run. 'not recorded' when only the user stated it" },
+              "approval": { "type": "string", "description": "The user's yes, quoted with its source, or 'none recorded'" }
+            }
+          }
+        },
+        "overlaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["skill_path", "overlap"],
+            "properties": {
+              "skill_path": { "type": "string" },
+              "overlap": { "type": "string", "description": "Shared trigger phrase or duplicated step" }
+            }
+          }
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["command", "provenance"],
+            "properties": {
+              "command": { "type": "string" },
+              "provenance": { "enum": ["observed", "verified", "observed_not_rerun", "unverified"] },
+              "source": { "type": "string" }
+            }
+          }
+        },
+        "approval_boundaries": { "type": "array", "items": { "type": "string" } },
+        "multi_agent": { "enum": ["fans-out", "single-agent"] },
+        "draft_path": { "type": "string", "description": "Path of the drafted SKILL.md" },
+        "schema_path": { "type": "string" },
+        "line_count": { "type": "integer", "minimum": 0 },
+        "tests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["case", "result"],
+            "properties": {
+              "case": { "enum": ["static", "replay", "normal", "missing_context", "unexpected_input"] },
+              "result": { "enum": ["pass", "fail", "not_run"] },
+              "independent": { "type": "boolean", "description": "False when the author ran this check, not a separate agent" },
+              "notes": { "type": "string" },
+              "occurrence": { "type": "string", "description": "For case normal: the recurrence source this test walks" },
+              "run_did": { "type": "string", "description": "For case normal: what that run changed, with counts" },
+              "draft_would": { "type": "string", "description": "For case normal: what the draft would have done or stopped" }
+            },
+            "allOf": [
+              { "if": { "properties": { "case": { "const": "normal" } } }, "then": { "required": ["occurrence", "run_did", "draft_would"] } }
+            ]
+          }
+        },
+        "install": {
+          "type": "object",
+          "required": ["target", "done"],
+          "properties": {
+            "target": { "type": "string" },
+            "approved": { "type": "boolean" },
+            "done": { "type": "boolean" }
+          }
+        }
+      },
+      "allOf": [
+        { "if": { "properties": { "decision": { "const": "build" } } }, "then": { "required": ["draft_path", "description", "scope"] } },
+        { "if": { "properties": { "decision": { "const": "extend" } } }, "then": { "required": ["extends"] } },
+        { "if": { "properties": { "decision": { "const": "route" } } }, "then": { "required": ["route_to"] } }
+      ]
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

@@ -1,0 +1,191 @@
+{
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/pr-review/schemas/output.schema.json",
+  "title": "pr-review output",
+  "$defs": {
+    "refutation": {
+      "type": "object",
+      "description": "Reply of the independent refute agent for one finding",
+      "required": ["id", "verdict", "evidence", "reason"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^PR-[0-9]{3,}$" },
+        "verdict": { "enum": ["confirmed", "plausible", "refuted"] },
+        "evidence": { "type": "array", "items": { "type": "string", "description": "file:line at the head SHA" } },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "type": "object",
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "pr-review" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "required": ["target", "intent", "verdict", "findings", "checks", "related_prs", "doc_claims", "not_reviewed"],
+      "properties": {
+        "target": {
+          "type": "object",
+          "required": ["kind", "ref", "base_sha", "head_sha"],
+          "properties": {
+            "kind": { "enum": ["pr", "branch", "local"] },
+            "ref": { "type": "string", "minLength": 1, "description": "PR number, branch name, or 'working tree'" },
+            "base_ref": { "type": "string" },
+            "base_sha": { "type": ["string", "null"], "description": "null only when blocked before a target was fixed" },
+            "head_sha": { "type": ["string", "null"] },
+            "files_reviewed": { "type": "array", "items": { "type": "string" } },
+            "lines_changed": { "type": "integer", "minimum": 0, "description": "added plus deleted" },
+            "lines_changed_ignoring_whitespace": { "type": "integer", "minimum": 0 },
+            "group": { "type": "string", "description": "file group id when this is one worker's slice" }
+          }
+        },
+        "intent": {
+          "type": "object",
+          "required": ["statement", "source"],
+          "properties": {
+            "statement": { "type": "string", "minLength": 1 },
+            "source": { "enum": ["pr-body", "issue", "spec", "commits", "inferred"] },
+            "acceptance_criteria": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "verdict": { "enum": ["approve", "comment", "request-changes", "none"], "description": "none for a worker's slice or a blocked review" },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "severity", "category", "confidence", "file", "line", "summary", "scenario", "suggested_fix"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^PR-[0-9]{3,}$" },
+              "severity": { "enum": ["blocking", "should-fix", "nit", "question"] },
+              "category": { "enum": ["correctness", "contract", "tests", "project-rule", "maintainability", "security", "dependency", "docs", "merge-condition"] },
+              "confidence": { "enum": ["confirmed", "plausible", "unverified"], "description": "confirmed or plausible only after the refute pass; unverified before it" },
+              "file": { "type": "string", "minLength": 1 },
+              "line": { "type": "integer", "minimum": 0 },
+              "summary": { "type": "string", "minLength": 1 },
+              "scenario": { "type": "string", "minLength": 1, "description": "the input or state that triggers it and the wrong outcome" },
+              "suggested_fix": { "type": "string" },
+              "rule": { "type": "string", "description": "the project rule broken or merge condition unmet, quoted with its source (file, or PR number)" },
+              "handoff": { "type": "string", "description": "skill that should take it, e.g. /security-architect-review" }
+            }
+          }
+        },
+        "related_prs": {
+          "type": "array",
+          "description": "one entry per other open PR from the step 2 loop; [] when none are open, or for a file-group worker",
+          "items": {
+            "type": "object",
+            "required": ["number", "title", "head_sha", "is_ancestor", "named_in_commits", "merge_condition"],
+            "properties": {
+              "number": { "type": "integer" },
+              "title": { "type": "string" },
+              "head_sha": { "type": "string" },
+              "is_ancestor": { "type": "boolean", "description": "its head is an ancestor of this head" },
+              "named_in_commits": { "type": "boolean", "description": "a commit subject names its branch" },
+              "merge_condition": { "type": ["string", "null"], "description": "quoted condition from its title or body; null when none, or when the PR was not a hit" }
+            }
+          }
+        },
+        "doc_claims": {
+          "type": "array",
+          "description": "every behaviour, routing, rollback or timing statement in a changed doc or comment that the code can settle; [] when there are none",
+          "items": {
+            "type": "object",
+            "required": ["file", "line", "claim", "implemented_at", "holds"],
+            "properties": {
+              "file": { "type": "string" },
+              "line": { "type": "integer", "minimum": 0 },
+              "claim": { "type": "string" },
+              "implemented_at": { "type": ["string", "null"], "description": "file:line of the code that implements it, null if none found" },
+              "holds": { "type": "boolean" },
+              "finding_id": { "type": "string", "description": "required when holds is false" }
+            }
+          }
+        },
+        "refuted": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "reason"],
+            "properties": {
+              "id": { "type": "string" },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "checks": {
+          "type": "object",
+          "required": ["result", "observed"],
+          "properties": {
+            "result": { "enum": ["pass", "fail", "error", "not_run"] },
+            "observed": { "type": "boolean", "description": "true only if this agent saw the exit codes; false if read from CI or another agent" },
+            "commands": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["command", "exit_code"],
+                "properties": {
+                  "command": { "type": "string" },
+                  "exit_code": { "type": ["integer", "null"] },
+                  "failing": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            },
+            "source": { "type": "string", "description": "local run, or gh pr checks <n>" },
+            "ci": {
+              "type": "object",
+              "description": "CI rows counted from gh pr checks; the five buckets sum to total",
+              "required": ["pass", "fail", "skipping", "pending", "cancel", "total"],
+              "properties": {
+                "pass": { "type": "integer", "minimum": 0 },
+                "fail": { "type": "integer", "minimum": 0 },
+                "skipping": { "type": "integer", "minimum": 0 },
+                "pending": { "type": "integer", "minimum": 0 },
+                "cancel": { "type": "integer", "minimum": 0 },
+                "total": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "note": { "type": "string" }
+          }
+        },
+        "not_reviewed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["path", "reason"],
+            "properties": {
+              "path": { "type": "string" },
+              "reason": { "enum": ["generated", "vendored", "lockfile", "binary", "whitespace-only", "too-large", "out-of-scope"] }
+            }
+          }
+        },
+        "split_recommended": { "type": "boolean" },
+        "split_reason": { "type": "string", "description": "why, or why not, given the groups can or cannot merge independently" }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

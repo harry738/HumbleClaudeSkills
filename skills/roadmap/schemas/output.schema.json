@@ -1,0 +1,397 @@
+{
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/roadmap/schemas/output.schema.json",
+  "title": "roadmap skill output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "skill",
+    "status",
+    "summary",
+    "result",
+    "evidence",
+    "unverified",
+    "needs_lead",
+    "artifacts"
+  ],
+  "properties": {
+    "skill": {
+      "const": "roadmap"
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "partial",
+        "blocked",
+        "failed"
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "items",
+        "unlisted_work",
+        "counts",
+        "proposed_edits"
+      ],
+      "properties": {
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "location",
+            "ref",
+            "commit",
+            "read_at",
+            "unlisted_since"
+          ],
+          "properties": {
+            "location": {
+              "type": "string",
+              "description": "Roadmap path, board or milestone set"
+            },
+            "ref": {
+              "type": "string",
+              "description": "Ref the roadmap and code were read at, e.g. origin/main"
+            },
+            "commit": {
+              "type": "string",
+              "description": "SHA of ref at read time"
+            },
+            "read_at": {
+              "type": "string",
+              "description": "System clock time the snapshot was taken, ISO 8601 UTC"
+            },
+            "roadmap_last_changed": {
+              "type": "string",
+              "description": "Commit date of the last change to the roadmap file, ISO 8601"
+            },
+            "unlisted_since": {
+              "type": "string",
+              "description": "ISO 8601 cut-off for id-less merged PRs: earliest commit date among the commit entries of the in-scope items' evidence_refs; roadmap_last_changed if none"
+            },
+            "scope": {
+              "type": "string",
+              "description": "User-given scope, e.g. an id range; counts and unlisted work follow it"
+            }
+          }
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "title",
+              "claimed_status",
+              "verdict",
+              "evidence_strength",
+              "evidence_refs",
+              "gap"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "claimed_status": {
+                "type": "string",
+                "description": "Status exactly as the roadmap writes it"
+              },
+              "target": {
+                "type": "string"
+              },
+              "verdict": {
+                "enum": [
+                  "delivered",
+                  "partial",
+                  "not_started",
+                  "overclaimed",
+                  "underclaimed",
+                  "stale",
+                  "closed",
+                  "unverifiable"
+                ]
+              },
+              "evidence_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Backing the verdict, each prefixed by kind: commit:, pr:, file:<path>:<line>, test:, diff:<sha>:<path> (required for change_checked)"
+              },
+              "gap": {
+                "type": "string",
+                "description": "What is missing between claim and code; empty when they agree"
+              },
+              "behind_switch": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "live_value"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "live_value": {
+                    "type": "string",
+                    "description": "The value read in this run, or 'unread' if it could not be read"
+                  },
+                  "source": {
+                    "type": "string",
+                    "description": "Where the live value is read from"
+                  },
+                  "default": {
+                    "type": "string"
+                  }
+                }
+              },
+              "verified": {
+                "type": "boolean",
+                "description": "True once an independent verify pass reproduced the verdict"
+              },
+              "evidence_strength": {
+                "enum": [
+                  "change_checked",
+                  "files_checked",
+                  "commit_only",
+                  "row_only"
+                ],
+                "description": "change_checked: diff hunk or current code opened, cited as a diff: entry in evidence_refs; files_checked: commit resolves, touches the named files, caller or test grepped; commit_only: only a subject or PR number matched; row_only: nothing beyond the row (normal for not_started)"
+              },
+              "closing_condition": {
+                "type": "string",
+                "description": "Set when the item closes only on a live reading or an outside step"
+              }
+            }
+          }
+        },
+        "unlisted_work": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ref",
+              "title"
+            ],
+            "properties": {
+              "ref": {
+                "type": "string",
+                "description": "PR number or commit SHA"
+              },
+              "title": {
+                "type": "string"
+              },
+              "merged_at": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "total",
+            "delivered",
+            "partial",
+            "not_started",
+            "overclaimed",
+            "underclaimed",
+            "stale",
+            "closed",
+            "unverifiable",
+            "by_strength"
+          ],
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "delivered": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "partial": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "not_started": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "overclaimed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "underclaimed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "stale": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unverifiable": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "closed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "by_strength": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "change_checked",
+                "files_checked",
+                "commit_only",
+                "row_only"
+              ],
+              "description": "Items per evidence_strength; must add up to total",
+              "properties": {
+                "change_checked": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "files_checked": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "commit_only": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "row_only": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "proposed_edits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "item_id",
+              "change",
+              "reason"
+            ],
+            "properties": {
+              "item_id": {
+                "type": "string",
+                "description": "Item id, or 'new' for unlisted work"
+              },
+              "change": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "already_proposed_in": {
+                "type": "string",
+                "description": "Inbox path of a pending proposal for this item, if any"
+              }
+            }
+          }
+        },
+        "unlisted_not_itemised": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "count",
+            "command",
+            "filters"
+          ],
+          "description": "Set when more than 30 unlisted commits remain after filtering",
+          "properties": {
+            "count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "command": {
+              "type": "string",
+              "description": "Command that lists the candidates before the filters"
+            },
+            "filters": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Each filter applied after the command; count is of the filtered set"
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "claim",
+          "source",
+          "observed"
+        ],
+        "properties": {
+          "claim": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "observed": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "unverified": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "reason"
+        ],
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

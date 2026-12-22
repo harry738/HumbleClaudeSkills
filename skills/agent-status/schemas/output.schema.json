@@ -1,0 +1,129 @@
+{
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/agent-status/schemas/output.schema.json",
+  "title": "agent-status output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "agent-status" },
+    "status": { "type": "string", "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["as_of", "scope", "stale_threshold", "registry_sources", "agents", "counts", "unreachable"],
+      "properties": {
+        "as_of": { "type": "string", "description": "System clock time the probes ran (ISO 8601)" },
+        "scope": { "type": "string", "description": "Repository, worktree set or CI view this run covered" },
+        "stale_threshold": { "type": "string", "description": "Threshold used and where it came from, e.g. '2h (default)'" },
+        "registry_sources": {
+          "type": "array",
+          "description": "Where registered entries were found",
+          "items": { "type": "string" }
+        },
+        "agents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "kind", "registered", "state", "last_activity", "evidence_source"],
+            "properties": {
+              "id": { "type": "string", "description": "Work item id, branch, job id or worktree path" },
+              "kind": {
+                "type": "string",
+                "enum": ["task_packet", "worktree", "branch", "remote_branch", "pull_request", "ci_run", "subagent", "session", "background_task", "scheduled_job", "other"]
+              },
+              "work_item": { "type": "string" },
+              "location": { "type": "string", "description": "Path, branch, PR number or URL" },
+              "registered": { "type": "boolean", "description": "Named by a packet, plan or sprint log; independent of state" },
+              "state": {
+                "type": "string",
+                "enum": ["running", "needs_review", "blocked", "failed", "stale", "dormant", "abandoned", "done", "unknown"]
+              },
+              "last_activity": { "type": ["string", "null"], "description": "ISO 8601 time of the last observed activity, null if none observed" },
+              "evidence_source": { "type": "array", "items": { "type": "string" }, "description": "Commands or files the state was derived from" },
+              "uncommitted_changes": { "type": ["boolean", "null"] },
+              "ahead_behind": { "type": ["string", "null"], "description": "e.g. '3 ahead, 1 behind main'" },
+              "pr": {
+                "type": ["object", "null"],
+                "additionalProperties": false,
+                "required": ["number", "state"],
+                "properties": {
+                  "number": { "type": "integer" },
+                  "state": { "type": "string" },
+                  "is_draft": { "type": "boolean" },
+                  "mergeable": { "type": "string" },
+                  "review_decision": { "type": "string" }
+                }
+              },
+              "ci": { "type": "string", "enum": ["passing", "failing", "pending", "none", "unknown"] },
+              "blockers": { "type": "array", "items": { "type": "string" } },
+              "contradictions": {
+                "type": "array",
+                "description": "A claim in a log or handover that the observed state does not support",
+                "items": { "type": "string" }
+              },
+              "next_skill": { "type": "string", "description": "Suggested hand-off, e.g. /agent-review" }
+            }
+          }
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["running", "needs_review", "blocked", "failed", "stale", "dormant", "abandoned", "done", "unknown", "unregistered"],
+          "properties": {
+            "running": { "type": "integer", "minimum": 0 },
+            "needs_review": { "type": "integer", "minimum": 0 },
+            "blocked": { "type": "integer", "minimum": 0 },
+            "failed": { "type": "integer", "minimum": 0 },
+            "stale": { "type": "integer", "minimum": 0 },
+            "dormant": { "type": "integer", "minimum": 0 },
+            "abandoned": { "type": "integer", "minimum": 0 },
+            "done": { "type": "integer", "minimum": 0 },
+            "unknown": { "type": "integer", "minimum": 0 },
+            "unregistered": { "type": "integer", "minimum": 0, "description": "Entries with registered false; a flag count, not a state, so the other counts sum to the entries" }
+          }
+        },
+        "unreachable": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "reason"],
+            "properties": {
+              "source": { "type": "string" },
+              "reason": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

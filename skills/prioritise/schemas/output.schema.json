@@ -1,0 +1,116 @@
+{
+  "title": "prioritise output",
+  "type": "object",
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "prioritise" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string" },
+    "result": {
+      "type": "object",
+      "required": ["scope", "as_of", "sources", "capacity", "ranked", "overrides_applied"],
+      "properties": {
+        "scope": { "type": "string", "description": "Project, repo, milestone or list that was ranked" },
+        "as_of": { "type": "string", "description": "System date/time the ranking was made" },
+        "sources": { "type": "array", "items": { "type": "string" } },
+        "capacity": { "type": "integer", "minimum": 0, "description": "How many items fit in Now" },
+        "ranked": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "title", "project", "source", "scores", "score", "bucket", "reason"],
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "project": { "type": "string" },
+              "source": { "type": "string", "description": "Where it came from; join several with '; '" },
+              "existing_priority": { "type": ["string", "null"], "description": "The project's own value as written (label, or formula with its inputs); null if none" },
+              "scores": {
+                "type": "object",
+                "required": ["urgency", "value", "risk", "unblocks"],
+                "properties": {
+                  "urgency": { "type": "integer", "minimum": 0, "maximum": 3 },
+                  "value": { "type": "integer", "minimum": 0, "maximum": 3 },
+                  "risk": { "type": "integer", "minimum": 0, "maximum": 3 },
+                  "unblocks": { "type": "integer", "minimum": 0, "maximum": 3 }
+                }
+              },
+              "score": { "type": "integer", "minimum": 0, "maximum": 18 },
+              "effort": { "enum": ["S", "M", "L", "unknown"] },
+              "bucket": { "enum": ["now", "next", "later", "blocked", "park"] },
+              "reason": { "type": "string" },
+              "acceptance": { "type": ["string", "null"], "description": "Testable acceptance line copied from the source issue, roadmap row or spec; null if none (/parallel-plan defers such items)" },
+              "needs_spec": { "type": "boolean", "description": "True when acceptance is null: /parallel-plan will defer it until specified" },
+              "deadline": { "type": ["string", "null"] },
+              "blocked_by": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["item"],
+                  "properties": {
+                    "item": { "type": "string", "description": "Blocking task or decision" },
+                    "owner": { "type": ["string", "null"] }
+                  }
+                }
+              },
+              "unblocks_ids": { "type": "array", "items": { "type": "string" } },
+              "needs_user": { "type": "boolean", "description": "Needs a hard-stop action or a decision only the user (or needs_user_from) may take" },
+              "needs_user_from": { "type": ["string", "null"], "description": "Who decides, if not the user (owner, council); null if unknown" }
+            }
+          }
+        },
+        "overrides_applied": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "override", "reason"],
+            "properties": {
+              "id": { "type": "string" },
+              "override": { "enum": ["blocked", "project-ruling", "existing-p0", "hard-stop", "user-order", "dependency-order", "already-done", "rejected"] },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "disagreements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "existing_priority", "suggested", "reason"],
+            "properties": {
+              "id": { "type": "string" },
+              "existing_priority": { "type": "string" },
+              "suggested": { "type": "string" },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "dependency_cycles": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" }, "description": "Paths written, repo-relative" }
+  }
+}

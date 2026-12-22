@@ -1,0 +1,353 @@
+{
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/build-plan/schemas/output.schema.json",
+  "title": "build-plan output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "skill",
+    "status",
+    "summary",
+    "result",
+    "evidence",
+    "unverified",
+    "needs_lead",
+    "artifacts"
+  ],
+  "properties": {
+    "skill": {
+      "const": "build-plan"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "partial",
+        "blocked",
+        "failed"
+      ]
+    },
+    "summary": {
+      "type": "string"
+    },
+    "result": {
+      "type": "object",
+      "required": [
+        "item_id",
+        "goal",
+        "base",
+        "acceptance",
+        "out_of_scope",
+        "baseline",
+        "steps",
+        "traceability",
+        "gaps",
+        "risks",
+        "needs_approval",
+        "final_check"
+      ],
+      "properties": {
+        "item_id": {
+          "type": "string"
+        },
+        "goal": {
+          "type": "string"
+        },
+        "base": {
+          "type": "object",
+          "required": [
+            "branch",
+            "sha"
+          ],
+          "properties": {
+            "branch": {
+              "type": "string"
+            },
+            "sha": {
+              "type": "string"
+            }
+          }
+        },
+        "acceptance": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "text"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "out_of_scope": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "baseline": {
+          "type": "object",
+          "required": [
+            "ran",
+            "command"
+          ],
+          "properties": {
+            "ran": {
+              "type": "boolean"
+            },
+            "command": {
+              "type": "string"
+            },
+            "exit_code": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "change",
+              "files",
+              "test_first",
+              "verify",
+              "covers",
+              "depends_on"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "change": {
+                "type": "string"
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "path",
+                    "action"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "create",
+                        "modify",
+                        "delete"
+                      ]
+                    }
+                  }
+                }
+              },
+              "test_first": {
+                "type": "string"
+              },
+              "verify": {
+                "type": "array",
+                "description": "One entry per check; one command each, never chained.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "criterion",
+                    "kind",
+                    "command",
+                    "expected",
+                    "proof_line"
+                  ],
+                  "properties": {
+                    "criterion": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "automated",
+                        "manual"
+                      ]
+                    },
+                    "command": {
+                      "type": "string"
+                    },
+                    "expected": {
+                      "type": "string"
+                    },
+                    "proof_line": {
+                      "type": "string",
+                      "description": "Output line that would be missing if the target did not exist, normally the test's own name, not a count; 'exit code alone' only if the command was seen to fail with a wrong name; 'manual' for a manual check."
+                    }
+                  }
+                }
+              },
+              "covers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "depends_on": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "rollback": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "traceability": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "ac",
+              "steps"
+            ],
+            "properties": {
+              "ac": {
+                "type": "string"
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Open spec questions the plan assumed an answer to (the recommended one); each has a matching line in gaps."
+        },
+        "risks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "needs_approval": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "action",
+              "decider"
+            ],
+            "properties": {
+              "action": {
+                "type": "string"
+              },
+              "decider": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "final_check": {
+          "type": "object",
+          "required": [
+            "suite_command",
+            "end_to_end"
+          ],
+          "properties": {
+            "suite_command": {
+              "type": "string"
+            },
+            "end_to_end": {
+              "type": "string"
+            },
+            "also_run": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Other runners (typecheck, lint) when suite_command is one command."
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "claim",
+          "source",
+          "observed"
+        ],
+        "properties": {
+          "claim": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "observed": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "unverified": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "action",
+          "reason"
+        ],
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

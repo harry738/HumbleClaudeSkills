@@ -1,0 +1,146 @@
+{
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/release-readiness/schemas/output.schema.json",
+  "title": "release-readiness output",
+  "type": "object",
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "release-readiness" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "required": ["candidate", "verdict", "criteria", "changes", "conditions", "rollback", "handoffs"],
+      "properties": {
+        "candidate": {
+          "type": "object",
+          "required": ["ref", "sha", "previous_release", "commit_count"],
+          "properties": {
+            "ref": { "type": "string", "minLength": 1 },
+            "sha": { "type": "string", "minLength": 1 },
+            "intended_version": { "type": ["string", "null"] },
+            "previous_release": {
+              "type": "object",
+              "required": ["tag", "sha"],
+              "properties": {
+                "tag": { "type": ["string", "null"], "description": "null when no previous release exists" },
+                "sha": { "type": ["string", "null"] }
+              }
+            },
+            "commit_count": { "type": ["integer", "null"], "minimum": 0, "description": "commits in previous release..sha" },
+            "delta_commit_count": { "type": ["integer", "null"], "minimum": 0, "description": "commits in release branch..sha; 0 if already on it" }
+          }
+        },
+        "verdict": {
+          "enum": ["go", "go_with_conditions", "no_go", "unknown", "not_assessed"],
+          "description": "not_assessed when a worker checked only some criteria; the lead issues the verdict"
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "blocking", "verdict", "observed", "source", "detail"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^RR-[0-9]{2,}$" },
+              "name": { "type": "string", "minLength": 1 },
+              "blocking": { "type": "boolean" },
+              "verdict": { "enum": ["pass", "fail", "unknown", "waived", "n/a"] },
+              "observed": { "type": "boolean", "description": "true only if this agent saw the result itself at the pinned SHA" },
+              "source": { "type": "string", "description": "command, file:line or URL" },
+              "detail": { "type": "string", "minLength": 1 },
+              "waiver": { "type": "string", "description": "exact wording and who gave it; required in practice when verdict is waived" },
+              "next_skill": { "type": "string", "description": "hand-off such as /ci-triage or /verify" }
+            }
+          }
+        },
+        "changes": {
+          "type": "object",
+          "required": ["breaking_candidates", "migrations", "config_keys", "dependency_changes"],
+          "properties": {
+            "breaking_candidates": {
+              "type": "array",
+              "description": "each item: object with change and in_delta (true when its file is in the candidate delta)",
+              "items": {
+                "type": "object",
+                "required": ["change", "in_delta"],
+                "properties": {
+                  "change": { "type": "string", "minLength": 1 },
+                  "in_delta": { "type": "boolean" }
+                }
+              }
+            },
+            "migrations": { "type": "array", "items": { "type": "string" } },
+            "config_keys": { "type": "array", "items": { "type": "string" } },
+            "dependency_changes": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["action", "criterion", "owner"],
+            "properties": {
+              "action": { "type": "string", "minLength": 1 },
+              "criterion": { "type": "string" },
+              "owner": { "type": "string" }
+            }
+          }
+        },
+        "rollback": {
+          "type": "object",
+          "required": ["reversible", "plan"],
+          "properties": {
+            "target": { "type": ["string", "null"], "description": "release to roll back to" },
+            "reversible": { "enum": ["yes", "no", "unknown"] },
+            "plan": { "type": "string", "description": "where the rollback steps are written, or why none exist" }
+          }
+        },
+        "open_prs": {
+          "type": "object",
+          "required": ["count", "numbers"],
+          "description": "open PRs targeting the release branch (RR-08 context); count equals numbers.length",
+          "properties": {
+            "count": { "type": "integer", "minimum": 0 },
+            "numbers": { "type": "array", "items": { "type": "integer" } }
+          }
+        },
+        "if_merged": { "type": "string", "description": "criteria still failing or unknown once RR-01 and RR-02 clear; omit when RR-01 passed" },
+        "handoffs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["skill", "reason"],
+            "properties": {
+              "skill": { "type": "string", "pattern": "^/" },
+              "reason": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

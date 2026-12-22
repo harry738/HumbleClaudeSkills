@@ -1,0 +1,152 @@
+{
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/checkpoint/schemas/output.schema.json",
+  "title": "Checkpoint output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "checkpoint" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "checkpoint_path",
+        "captured_at",
+        "task_id",
+        "goal",
+        "repo_root",
+        "branch",
+        "head",
+        "dirty_files",
+        "done",
+        "in_progress",
+        "next_steps",
+        "decisions",
+        "open_questions",
+        "verify_commands",
+        "context_gaps"
+      ],
+      "properties": {
+        "checkpoint_path": { "type": ["string", "null"], "description": "File written, relative to repo_root (absolute when repo_root is null), or null when no file was written" },
+        "captured_at": { "type": "string", "description": "System clock reading with numeric UTC offset, e.g. 2026-01-05 09:30 +0000" },
+        "task_id": { "type": "string", "description": "Project task id, or the slug used in the file name" },
+        "goal": { "type": "string" },
+        "acceptance": { "type": ["string", "null"] },
+        "repo_root": { "type": ["string", "null"] },
+        "branch": { "type": ["string", "null"] },
+        "head": { "type": ["string", "null"], "description": "Short SHA from git rev-parse" },
+        "upstream": { "type": ["string", "null"], "description": "Ahead/behind line from git status --branch" },
+        "pr": { "type": ["string", "null"], "description": "PR URL, or null if none or gh unavailable" },
+        "dirty_files": {
+          "type": "array",
+          "description": "Files git reports as changed, read before the checkpoint was written; never the checkpoint file itself",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "state"],
+            "properties": {
+              "path": { "type": "string" },
+              "state": { "enum": ["staged", "unstaged", "untracked", "conflicted"] }
+            }
+          }
+        },
+        "stashes": { "type": "array", "items": { "type": "string" } },
+        "worktrees": { "type": "array", "items": { "type": "string" } },
+        "processes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["what", "how_to_find"],
+            "properties": {
+              "what": { "type": "string" },
+              "how_to_find": { "type": "string" }
+            }
+          }
+        },
+        "last_test": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["command", "exit_code"],
+          "properties": {
+            "command": { "type": "string" },
+            "exit_code": { "type": "integer" },
+            "note": { "type": "string" }
+          }
+        },
+        "done": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["item", "evidence"],
+            "properties": {
+              "item": { "type": "string" },
+              "evidence": { "type": "string" }
+            }
+          }
+        },
+        "in_progress": { "type": ["string", "null"] },
+        "next_steps": { "type": "array", "items": { "type": "string" }, "description": "Ordered; the first is one concrete action" },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["decision", "why"],
+            "properties": {
+              "decision": { "type": "string" },
+              "why": { "type": "string" },
+              "rejected": { "type": "string" }
+            }
+          }
+        },
+        "dead_ends": { "type": "array", "items": { "type": "string" } },
+        "open_questions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["question", "owner"],
+            "properties": {
+              "question": { "type": "string" },
+              "owner": { "type": "string" },
+              "blocks": { "type": "string" }
+            }
+          }
+        },
+        "verify_commands": { "type": "array", "items": { "type": "string" } },
+        "context_gaps": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

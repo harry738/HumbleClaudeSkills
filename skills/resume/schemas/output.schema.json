@@ -1,0 +1,108 @@
+{
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/resume/schemas/output.schema.json",
+  "title": "resume output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "resume" },
+    "status": { "type": "string", "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["task", "source", "live_state", "claims", "next_step", "open_questions"],
+      "properties": {
+        "task": { "type": "string", "description": "Task name or slug as the saved context states it; 'unknown' if no context was found" },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "path", "written_at"],
+          "properties": {
+            "kind": { "type": "string", "enum": ["checkpoint", "handover", "worklog", "git", "pull_request", "user", "none"] },
+            "path": { "type": ["string", "null"], "description": "File path, ref, or PR URL the context was read from" },
+            "written_at": { "type": ["string", "null"], "description": "ISO 8601 time the context was written; if it gives no usable zone, copy its text as written and do not guess one" },
+            "competing": { "type": "array", "items": { "type": "string" }, "description": "Other contexts found for the same task and not used" }
+          }
+        },
+        "live_state": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["branch", "head", "worktree", "uncommitted_files", "ahead", "behind"],
+          "properties": {
+            "branch": { "type": ["string", "null"] },
+            "head": { "type": ["string", "null"], "description": "Full or short commit sha of HEAD" },
+            "worktree": { "type": ["string", "null"] },
+            "uncommitted_files": { "type": "array", "items": { "type": "string" } },
+            "ahead": { "type": ["integer", "null"], "minimum": 0, "description": "Commits on HEAD not on its upstream; null if the branch has no upstream" },
+            "behind": { "type": ["integer", "null"], "minimum": 0, "description": "Commits on the upstream not on HEAD; null if the branch has no upstream" },
+            "commits_since_context": { "type": "array", "items": { "type": "string" }, "description": "One-line commits after the saved sha" },
+            "pull_request": {
+              "type": ["object", "null"],
+              "additionalProperties": false,
+              "required": ["number", "state"],
+              "properties": {
+                "number": { "type": "integer" },
+                "state": { "type": "string", "enum": ["OPEN", "MERGED", "CLOSED", "DRAFT", "unknown"], "description": "gh pr view state; DRAFT when state is OPEN and isDraft is true" },
+                "head_sha": { "type": ["string", "null"] },
+                "checks": { "type": "string", "enum": ["passing", "failing", "pending", "none", "unknown"] }
+              }
+            }
+          }
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["claim", "verdict", "detail"],
+            "properties": {
+              "claim": { "type": "string", "description": "What the saved context asserted" },
+              "verdict": { "type": "string", "enum": ["holds", "drifted", "unverifiable"] },
+              "detail": { "type": "string", "description": "What is true now, or why it could not be checked" }
+            }
+          }
+        },
+        "next_step": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["action", "derived_from"],
+          "properties": {
+            "action": { "type": "string", "minLength": 1, "description": "One concrete action that can be started in a minute" },
+            "derived_from": { "type": "string", "enum": ["context", "live_state", "none"] },
+            "blocked_by": { "type": ["string", "null"] }
+          }
+        },
+        "open_questions": { "type": "array", "items": { "type": "string" }, "description": "Carried forward verbatim from the saved context" },
+        "decisions": { "type": "array", "items": { "type": "string" }, "description": "Decisions the context recorded, carried forward verbatim" }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}
