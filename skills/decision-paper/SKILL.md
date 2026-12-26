@@ -1,6 +1,6 @@
 ---
 name: decision-paper
-description: Use when building a decision paper, Board or ExCo paper, strategy paper, funding request or options paper that asks a senior reader to decide something: frames the decision, red-teams it, traces every number and drafts it answer-first.
+description: "Use when building a decision paper, Board or ExCo paper, strategy paper, funding request or options paper that asks a senior reader to decide something: frames the decision, red-teams it, traces every number and drafts it answer-first."
 ---
 
 # Decision paper
