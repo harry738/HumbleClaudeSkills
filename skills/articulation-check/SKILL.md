@@ -1,6 +1,6 @@
 ---
 name: articulation-check
-description: Use when drafting or checking a strategy paper, Board paper, deck, exec email, Architecture Brief, briefing, LinkedIn post or talk: applies PAS, Pyramid, cross-domain synthesis and storytelling.
+description: "Use when drafting or checking a strategy paper, Board paper, deck, exec email, Architecture Brief, briefing, LinkedIn post or talk: applies PAS, Pyramid, cross-domain synthesis and storytelling."
 ---
 
 # Articulation check
