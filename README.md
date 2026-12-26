@@ -6,7 +6,7 @@ A community-driven collection of reusable Claude Code skills for running multipl
 
 Built around practical workflows rather than one-off prompts. Start with a daily brief, preserve context when switching projects, delegate safely, verify results and improve the way you work.
 
-![Skills](https://img.shields.io/badge/skills-39%20available-blue)
+![Skills](https://img.shields.io/badge/skills-40%20available-blue)
 ![Format](https://img.shields.io/badge/format-Agent%20Skills-blue)
 ![Platform](https://img.shields.io/badge/platform-Claude%20Code-orange)
 
@@ -385,6 +385,7 @@ Keep project instructions, worklogs, decisions and credentials separate. Portfol
 | [Delegate](skills/delegate/SKILL.md) | Create scoped task packets for another agent | Available |
 | [Weekend Sprint](skills/weekend-sprint/SKILL.md) | Run a bounded autonomous development sprint with plans, tests, reviews and a judgement log | Available |
 | [Parallel Plan](skills/parallel-plan/SKILL.md) | Decompose work into independent execution streams | Available |
+| [Spike](skills/spike/SKILL.md) | Turn a short window of plentiful tokens into tested parallel branches, unmerged | Available |
 | [Agent Status](skills/agent-status/SKILL.md) | Report status from accessible registered agents and jobs | Available |
 | [Worktree Manager](skills/worktree-manager/SKILL.md) | Manage isolated Git worktrees with explicit approval | Available |
 | [Integration Review](skills/integration-review/SKILL.md) | Detect conflicts between concurrent workstreams | Available |

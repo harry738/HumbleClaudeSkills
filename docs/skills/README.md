@@ -34,6 +34,7 @@ These 32 skills follow the [multi-agent contract](../multi-agent-contract.md): r
 | Weekly Review | `/weekly-review` | Summarise progress and next-week priorities | [Guide](weekly-review.md) |
 | Delegate | `/delegate` | Create scoped task packets for another agent | [Guide](delegate.md) |
 | Parallel Plan | `/parallel-plan` | Decompose work into independent execution streams | [Guide](parallel-plan.md) |
+| Spike | `/spike` | Turn a short window of plentiful tokens into tested parallel branches, unmerged | [Guide](spike.md) |
 | Agent Status | `/agent-status` | Report status from accessible registered agents and jobs | [Guide](agent-status.md) |
 | Worktree Manager | `/worktree-manager` | Manage isolated Git worktrees with explicit approval | [Guide](worktree-manager.md) |
 | Integration Review | `/integration-review` | Detect conflicts between concurrent workstreams | [Guide](integration-review.md) |
