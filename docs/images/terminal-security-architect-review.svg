@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="432" viewBox="0 0 1000 432" role="img" aria-label="claude · /security-architect-review · executive summary">
+<title>claude · /security-architect-review · executive summary</title>
+<rect x="0" y="0" width="1000" height="432" rx="14" fill="#0f172a" stroke="none" stroke-width="2" />
+<path d="M0 14 a14 14 0 0 1 14 -14 h972 a14 14 0 0 1 14 14 v26 h-1000 z" fill="#1e293b"/>
+<circle cx="24" cy="20" r="7" fill="#f87171"/>
+<circle cx="46" cy="20" r="7" fill="#fbbf24"/>
+<circle cx="68" cy="20" r="7" fill="#4ade80"/>
+<text x="500.0" y="26" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="500" fill="#94a3b8" text-anchor="middle" >claude · /security-architect-review · executive summary</text>
+<text x="28" y="72" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#94a3b8">&gt; </tspan><tspan fill="#ffffff" font-weight="700">/security-architect-review focus API and tenant isolation</tspan></text>
+<text x="28" y="98" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#94a3b8">Scope: repo @ 3f2a91c (clean) · static only · no live services</tspan></text>
+<text x="28" y="124" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#e2e8f0"></tspan></text>
+<text x="28" y="150" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#ffffff" font-weight="700">Top risks</tspan></text>
+<text x="28" y="176" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#f87171">  SAR-001 High    </tspan><tspan fill="#4ade80">confirmed  </tspan><tspan fill="#e2e8f0">Tenant ID taken from request body</tspan></text>
+<text x="28" y="202" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#fbbf24">  SAR-002 Medium  </tspan><tspan fill="#fbbf24">probable   </tspan><tspan fill="#e2e8f0">No rate limit on /auth/token</tspan></text>
+<text x="28" y="228" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#60a5fa">  SAR-003 Low     </tspan><tspan fill="#4ade80">confirmed  </tspan><tspan fill="#e2e8f0">Verbose stack traces in prod config</tspan></text>
+<text x="28" y="254" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#e2e8f0"></tspan></text>
+<text x="28" y="280" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#ffffff" font-weight="700">Coverage       </tspan><tspan fill="#e2e8f0">ASVS V4 access control 14/19 assessed · 5 not assessed</tspan></text>
+<text x="28" y="306" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#ffffff" font-weight="700">Independence   </tspan><tspan fill="#e2e8f0">separate reviewer lanes used</tspan></text>
+<text x="28" y="332" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#ffffff" font-weight="700">Limits         </tspan><tspan fill="#94a3b8">no runtime evidence · IaC not in repo</tspan></text>
+<text x="28" y="358" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#e2e8f0"></tspan></text>
+<text x="28" y="384" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" xml:space="preserve"><tspan fill="#2dd4bf">Next </tspan><tspan fill="#e2e8f0">Fix SAR-001 first; retest with /security-architect-review retest SAR-001</tspan></text>
+</svg>
