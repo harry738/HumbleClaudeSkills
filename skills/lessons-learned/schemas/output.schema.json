@@ -1,0 +1,104 @@
+{
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/lessons-learned/schemas/output.schema.json",
+  "title": "lessons-learned output",
+  "type": "object",
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "lessons-learned" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "required": ["scope", "lessons", "rejected"],
+      "properties": {
+        "scope": {
+          "type": "object",
+          "required": ["episode", "from", "to", "sources_read", "sources_unreachable"],
+          "properties": {
+            "episode": { "type": "string", "minLength": 1, "description": "Sprint, PR list, release, incident or run the lessons come from" },
+            "slice": { "type": "string", "description": "Worker role: the slice id this output covers" },
+            "from": { "type": "string", "description": "Start date or base ref" },
+            "to": { "type": "string", "description": "End date and time used for head_sha, or head ref" },
+            "head_sha": { "type": "string", "description": "Last commit inside the episode bounds" },
+            "repo_head_sha": { "type": "string", "description": "Current HEAD, only if it differs from head_sha" },
+            "intended_outcome": { "type": ["string", "null"], "description": "Goal the episode was meant to reach, and where it was found; null if none was found" },
+            "defaulted": { "type": "boolean", "description": "true if the bounds were a default, not given" },
+            "sources_read": { "type": "array", "items": { "type": "string" } },
+            "sources_unreachable": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "lessons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "kind", "trigger", "practice", "why", "evidence_refs", "confidence", "recurrence", "destination"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "description": "Worker: <slice>-NN; the lead renumbers on merge" },
+              "store_id": { "type": "string", "description": "Lead: the id of the appended store row (LL-NNNN in a new store); set when destination is lessons-store" },
+              "title": { "type": "string" },
+              "kind": { "enum": ["start", "stop", "keep", "change"] },
+              "trigger": { "type": "string", "minLength": 1, "description": "The situation, specific enough to recognise next time" },
+              "practice": { "type": "string", "minLength": 1, "description": "The action an agent takes when the trigger appears" },
+              "why": { "type": "string", "minLength": 1, "description": "What happened, with its cost or benefit" },
+              "evidence_refs": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string", "description": "SHA, PR#comment, CI run id, file:line actually read" }
+              },
+              "confidence": { "enum": ["high", "medium", "low"] },
+              "recurrence": {
+                "type": "object",
+                "required": ["seen_before"],
+                "properties": {
+                  "seen_before": { "type": "boolean", "description": "false = not found in the store, instructions or memory searched; list an unsearched one in unverified" },
+                  "existing_ref": { "type": "string", "description": "Store entry or instruction line that already holds it; set when seen_before is true" },
+                  "checked_level": { "enum": ["file", "index_only"], "description": "index_only = seen as a memory index line, file not opened" },
+                  "count": { "type": "integer", "minimum": 1, "description": "Every dated instance found, earlier logs and retros and this episode included" }
+                }
+              },
+              "destination": { "enum": ["lessons-store", "project-instructions", "kaizen", "skill-builder", "decision-log", "remember", "already-recorded"], "description": "project-instructions means handed to /remember (kind rule, store instruction-file); lessons-learned does not edit the file itself. already-recorded means no write: the rule exists and was followed; existing_ref is set" },
+              "applied_ref": { "type": "string", "description": "kind keep: the line showing the practice was applied before the result; without one, confidence is low" },
+              "proposed_text": { "type": "string", "description": "Row or instruction wording the lead would append or propose" }
+            }
+          }
+        },
+        "rejected": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["text", "reason"],
+            "properties": {
+              "text": { "type": "string" },
+              "reason": { "enum": ["no-trigger", "no-action", "no-evidence", "blames-person", "duplicate", "single-guess", "out-of-scope"] }
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}
