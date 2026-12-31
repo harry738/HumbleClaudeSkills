@@ -19,7 +19,9 @@ export type DashFacts = {
 }
 
 export const MIN_FONT = 12
-const VERSION = '2.0'
+// Keep equal to plugin.json: a hooks module can import code files only, never JSON.
+// ci/check-version.mjs fails the build when they differ.
+export const VERSION = '2.0.2'
 const LINE = '#2c4a31'
 const EMPTY = '#1d2b1d'
 const TEXT = '#d7e4d7'
