@@ -6,7 +6,7 @@ A community-driven collection of reusable Claude Code skills for running multipl
 
 Built around practical workflows rather than one-off prompts. Start with a daily brief, preserve context when switching projects, delegate safely, verify results and improve the way you work.
 
-![Skills](https://img.shields.io/badge/skills-40%20available-blue)
+![Skills](https://img.shields.io/badge/skills-41%20available-blue)
 ![Format](https://img.shields.io/badge/format-Agent%20Skills-blue)
 ![Platform](https://img.shields.io/badge/platform-Claude%20Code-orange)
 
@@ -217,6 +217,35 @@ Copy-Item skills/security-architect-review/* $target -Recurse -Force
 ```
 
 Back up any customised copy before installing. **Manual trigger only:** `disable-model-invocation: true` prevents automatic model invocation. Invoke `/security-architect-review` manually in Claude Code, or use `/security-architect-review diff against main` for change-focused review. Reports default to chat; file output requires explicit authorisation.
+
+### Open Source Assurance
+
+A gated readiness review for anyone publishing a repository or software as open source, or starting a new open-source project. It covers ownership and employer IP, licence choice, a licence inventory of dependencies, assets and AI models, a secret and confidentiality scan of all branches, PR heads and history, the clean-snapshot or publish-history decision, governance files, security CI, supply chain and release. It ends with a go / not yet / no-go verdict and a filled-in launch checklist.
+
+Includes templates for SECURITY, CONTRIBUTING, CODE_OF_CONDUCT, PRIVACY, RESPONSIBLE_USE and THIRD_PARTY_NOTICES, GitHub workflow templates, and a snapshot builder script that exports an include list into a new single-commit repository and refuses to commit if it finds private strings or gitleaks reports a secret. Not legal advice.
+
+**Hard rule:** the skill asks before every irreversible or outward-facing step, such as changing visibility, creating or pushing to a public repository, rewriting history or publishing a release. It never pushes from the snapshot builder.
+
+[Read the skill](skills/open-source-assurance/SKILL.md) · [Gate checks](skills/open-source-assurance/references/gates.md) · [Launch checklist](skills/open-source-assurance/references/launch-checklist.md) · [Templates](skills/open-source-assurance/templates/)
+
+Install the entire directory, including references, templates and scripts.
+
+macOS, Linux or WSL:
+
+```sh
+mkdir -p ~/.claude/skills/open-source-assurance
+cp -R skills/open-source-assurance/. ~/.claude/skills/open-source-assurance/
+```
+
+Windows PowerShell:
+
+```powershell
+$target = Join-Path $HOME '.claude/skills/open-source-assurance'
+New-Item -ItemType Directory -Force -Path $target | Out-Null
+Copy-Item skills/open-source-assurance/* $target -Recurse -Force
+```
+
+Back up any customised copy before installing. Run `/open-source-assurance` in Claude Code, or ask Claude to get a repository ready to go public. The snapshot builder needs Python 3.10+ and Git; it runs gitleaks if installed, and warns if it is not. Review the script before running it. Its tests run with `python -m unittest discover -s skills/open-source-assurance/tests`.
 
 ### Decision Paper
 
@@ -434,6 +463,7 @@ Keep project instructions, worklogs, decisions and credentials separate. Portfol
 | Skill | Purpose | Status |
 | --- | --- | --- |
 | [Security Architect Review](skills/security-architect-review/SKILL.md) | Whole-solution security architecture, vulnerability, threat and control assessment | Available |
+| [Open Source Assurance](skills/open-source-assurance/SKILL.md) | Gated readiness review and launch plan for publishing a repository as open source | Available |
 | [Architecture Review](skills/architecture-review/SKILL.md) | Assess design decisions and trade-offs | Available |
 | [Drift Check](skills/drift-check/SKILL.md) | Compare specifications with implementation | Available |
 | [Quality Gate](skills/quality-gate/SKILL.md) | Assess acceptance criteria and evidence | Available |
@@ -486,6 +516,12 @@ HumbleClaudeSkills/
       SKILL.md
       references/
       schemas/
+    open-source-assurance/
+      SKILL.md
+      references/
+      templates/
+      scripts/
+      tests/
     decision-paper/
       SKILL.md
     articulation-check/

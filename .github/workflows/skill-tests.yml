@@ -1,0 +1,33 @@
+name: Skill tests
+
+on:
+  pull_request:
+    paths:
+      - 'skills/open-source-assurance/**'
+      - '.github/workflows/skill-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'skills/open-source-assurance/**'
+      - '.github/workflows/skill-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  open-source-assurance:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.10', '3.13']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run tests
+        run: python -m unittest discover -v -s skills/open-source-assurance/tests

@@ -1,0 +1,32 @@
+# Paths copied into the clean public snapshot by build_public_snapshot.py.
+# One path per line; a trailing slash means a whole directory. Anything not listed stays private.
+# Paths are relative to the repository root, with no leading slash.
+# Lines starting with "!" leave a path out and may use wildcards. The builder stops if one matches
+# nothing, so delete the example below or change it to a real path.
+
+# Licence and community files
+LICENSE
+NOTICE
+README.md
+SECURITY.md
+CONTRIBUTING.md
+CODE_OF_CONDUCT.md
+PRIVACY.md
+RESPONSIBLE_USE.md
+THIRD_PARTY_NOTICES.md
+.gitignore
+.github/
+
+# Code and tests
+src/
+tests/
+pyproject.toml
+!src/local-overrides.yml
+
+# Product docs only
+docs/README.md
+docs/INSTALL.md
+
+# Deliberately NOT included (stay private):
+#   docs/research/, docs/reviews/, plans, roadmaps, meeting notes, customer material,
+#   scraped third-party text, internal assurance reports, this export tooling
