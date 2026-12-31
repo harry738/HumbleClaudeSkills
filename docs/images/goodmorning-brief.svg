@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="530" viewBox="0 0 1000 530" role="img" aria-label="Sections of the GoodMorning brief">
+<title>Sections of the GoodMorning brief</title>
+<rect x="0" y="0" width="1000" height="530" rx="20" fill="#ffffff" stroke="#e2e8f0" stroke-width="2" />
+<text x="40" y="56" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" font-weight="800" fill="#0f172a" text-anchor="start" >Anatomy of a GoodMorning brief</text>
+<text x="40" y="84" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#475569" text-anchor="start" >Always the same six blocks, in this order. Reads in under a minute.</text>
+<rect x="40" y="105" width="920" height="56" rx="12" fill="#fff1d6" stroke="#d97706" stroke-width="1.5" />
+<circle cx="74" cy="133" r="16" fill="#d97706"/>
+<text x="74" y="139" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#fff" text-anchor="middle" >1</text>
+<text x="104" y="139" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="800" fill="#78350f" text-anchor="start" >TL;DR</text>
+<text x="330" y="139" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#78350f" text-anchor="start" >1 to 2 sentences: what shipped, the one thing to know</text>
+<rect x="40" y="175" width="920" height="56" rx="12" fill="#fff1d6" stroke="#d97706" stroke-width="1.5" />
+<circle cx="74" cy="203" r="16" fill="#d97706"/>
+<text x="74" y="209" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#fff" text-anchor="middle" >2</text>
+<text x="104" y="209" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="800" fill="#78350f" text-anchor="start" >Last session</text>
+<text x="330" y="209" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#78350f" text-anchor="start" >Headline items from the worklog or git log</text>
+<rect x="40" y="245" width="920" height="56" rx="12" fill="#fff1d6" stroke="#d97706" stroke-width="1.5" />
+<circle cx="74" cy="273" r="16" fill="#d97706"/>
+<text x="74" y="279" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#fff" text-anchor="middle" >3</text>
+<text x="104" y="279" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="800" fill="#78350f" text-anchor="start" >Current state</text>
+<text x="330" y="279" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#78350f" text-anchor="start" >Running system · repo branch and sync · replies overnight</text>
+<rect x="40" y="315" width="920" height="56" rx="12" fill="#fff1d6" stroke="#d97706" stroke-width="1.5" />
+<circle cx="74" cy="343" r="16" fill="#d97706"/>
+<text x="74" y="349" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#fff" text-anchor="middle" >4</text>
+<text x="104" y="349" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="800" fill="#78350f" text-anchor="start" >Blockers (ranked)</text>
+<text x="330" y="349" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#78350f" text-anchor="start" >1 time-gated  →  2 needs you  →  3 standing</text>
+<rect x="40" y="385" width="920" height="56" rx="12" fill="#fff1d6" stroke="#d97706" stroke-width="1.5" />
+<circle cx="74" cy="413" r="16" fill="#d97706"/>
+<text x="74" y="419" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#fff" text-anchor="middle" >5</text>
+<text x="104" y="419" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="800" fill="#78350f" text-anchor="start" >Today&#x27;s priorities</text>
+<text x="330" y="419" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#78350f" text-anchor="start" >A suggestion, not a plan. Light day? It says so.</text>
+<rect x="40" y="455" width="920" height="56" rx="12" fill="#d97706" stroke="#d97706" stroke-width="1.5" />
+<circle cx="74" cy="483" r="16" fill="#fff"/>
+<text x="74" y="489" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#d97706" text-anchor="middle" >6</text>
+<text x="104" y="489" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="800" fill="#fff" text-anchor="start" >Your turn</text>
+<text x="330" y="489" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#fff" text-anchor="start" >“Anything you want to add to today&#x27;s priorities?”</text>
+</svg>

@@ -1,0 +1,631 @@
+{
+  "$id": "https://github.com/harry738/HumbleClaudeSkills/skills/cost-review/schemas/output.schema.json",
+  "title": "cost-review output",
+  "type": "object",
+  "required": [
+    "skill",
+    "status",
+    "summary",
+    "result",
+    "evidence",
+    "unverified",
+    "needs_lead",
+    "artifacts"
+  ],
+  "properties": {
+    "skill": {
+      "const": "cost-review"
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "partial",
+        "blocked",
+        "failed"
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "result": {
+      "type": "object",
+      "required": [
+        "as_of",
+        "period",
+        "comparison_period",
+        "sources",
+        "line_items",
+        "totals",
+        "budgets",
+        "anomalies",
+        "opportunities"
+      ],
+      "properties": {
+        "as_of": {
+          "type": "string",
+          "description": "System clock reading in UTC, ISO 8601 with Z (date -u +%FT%TZ)"
+        },
+        "period": {
+          "type": "object",
+          "required": [
+            "start",
+            "end"
+          ],
+          "properties": {
+            "start": {
+              "type": "string",
+              "description": "ISO 8601 date"
+            },
+            "end": {
+              "type": "string",
+              "description": "ISO 8601 date"
+            }
+          }
+        },
+        "comparison_period": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "start",
+            "end"
+          ],
+          "properties": {
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          }
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "kind",
+              "location",
+              "state",
+              "coverage_start",
+              "coverage_end",
+              "granularity",
+              "currency"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "description": "No \"/\" or whitespace; line item ids start with it"
+              },
+              "kind": {
+                "enum": [
+                  "project-record",
+                  "provider-export",
+                  "ci-host",
+                  "cloud-billing",
+                  "user-supplied",
+                  "other"
+                ]
+              },
+              "location": {
+                "type": "string",
+                "description": "Path, table, command or URL read"
+              },
+              "state": {
+                "enum": [
+                  "reachable",
+                  "needs-approval",
+                  "excluded",
+                  "unreachable",
+                  "absent"
+                ]
+              },
+              "coverage_start": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "coverage_end": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "granularity": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "per-call, hour, day, month"
+              },
+              "currency": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "ISO 4217 code, or null for quantity-only sources"
+              }
+            }
+          }
+        },
+        "line_items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "source",
+              "category",
+              "service",
+              "project",
+              "period_start",
+              "period_end",
+              "amount",
+              "currency",
+              "quantity",
+              "unit",
+              "confidence",
+              "evidence_refs"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[^/\\s]+/L[0-9]+$",
+                "description": "<source name>/L<n>, unique across workers"
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "category": {
+                "enum": [
+                  "ai",
+                  "ci",
+                  "infra",
+                  "saas",
+                  "other"
+                ]
+              },
+              "service": {
+                "type": "string",
+                "description": "Model, runner, instance type or product"
+              },
+              "project": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "period_start": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Null when the source states no period"
+              },
+              "period_end": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Null when the source states no period"
+              },
+              "amount": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Null when only a quantity is known"
+              },
+              "currency": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "quantity": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "unit": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "tokens, minutes, GB-hours, requests"
+              },
+              "confidence": {
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ]
+              },
+              "price_basis": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "For derived amounts: the price used, its source and date"
+              },
+              "evidence_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "stated_on": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Date the source states or implies for this figure (file date for prose)"
+              }
+            }
+          }
+        },
+        "totals": {
+          "type": "array",
+          "description": "Reconciled totals; empty in per-source worker output",
+          "items": {
+            "type": "object",
+            "required": [
+              "category",
+              "currency",
+              "amount",
+              "previous_amount",
+              "line_items"
+            ],
+            "properties": {
+              "category": {
+                "enum": [
+                  "ai",
+                  "ci",
+                  "infra",
+                  "saas",
+                  "other",
+                  "all"
+                ]
+              },
+              "currency": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "amount": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Null for a quantity-only total"
+              },
+              "previous_amount": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Same category in the comparison period"
+              },
+              "line_items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "quantity": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "unit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "previous_quantity": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Same unit in the comparison period"
+              }
+            }
+          }
+        },
+        "budgets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "limit",
+              "currency",
+              "period",
+              "spent",
+              "spent_as_of",
+              "percent_used",
+              "projection",
+              "projection_basis",
+              "source"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "limit": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Null when only a remaining balance is stated; give that balance in reason"
+              },
+              "currency": {
+                "type": "string"
+              },
+              "period": {
+                "type": "string"
+              },
+              "spent": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "percent_used": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "projection": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Period-end projection; a projection, not a measurement"
+              },
+              "projection_basis": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Formula used, e.g. spent / days_elapsed * days_in_period"
+              },
+              "source": {
+                "type": "string",
+                "description": "Where the cap is stated (file:line, setting)"
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Why limit, spent, percent_used or projection is null, the old figure with its date, and any superseded statements"
+              },
+              "spent_as_of": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Date the spent figure was stated; null when spent is null"
+              },
+              "burn_rate": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "A stated rate, e.g. 3.09 per day; never a line item",
+                "required": [
+                  "amount",
+                  "currency",
+                  "per",
+                  "stated_on"
+                ],
+                "properties": {
+                  "amount": {
+                    "type": "number"
+                  },
+                  "currency": {
+                    "type": "string"
+                  },
+                  "per": {
+                    "type": "string",
+                    "description": "day, week, month"
+                  },
+                  "stated_on": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "anomalies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "kind",
+              "description",
+              "amount",
+              "currency",
+              "line_item_refs"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^A[0-9]+$"
+              },
+              "kind": {
+                "enum": [
+                  "spike",
+                  "new-service",
+                  "idle-resource",
+                  "budget-breach",
+                  "untracked-spend",
+                  "double-count",
+                  "billed-failure",
+                  "coverage-gap",
+                  "budget-conflict"
+                ]
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              },
+              "amount": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "currency": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "line_item_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "opportunities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "action",
+              "estimated_saving",
+              "currency",
+              "per",
+              "arithmetic",
+              "risk",
+              "confidence",
+              "hand_off"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^S[0-9]+$"
+              },
+              "action": {
+                "type": "string",
+                "minLength": 1
+              },
+              "estimated_saving": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "currency": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "per": {
+                "type": "string",
+                "description": "month, run, year"
+              },
+              "arithmetic": {
+                "type": "string",
+                "description": "The calculation, with each price and its source"
+              },
+              "risk": {
+                "type": "string"
+              },
+              "confidence": {
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ]
+              },
+              "hand_off": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Skill that takes it next, e.g. /prioritise"
+              }
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "claim",
+          "source",
+          "observed"
+        ],
+        "properties": {
+          "claim": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "observed": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "unverified": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "action",
+          "reason"
+        ],
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "title": "worktree-manager output",
+  "type": "object",
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "additionalProperties": false,
+  "properties": {
+    "skill": { "const": "worktree-manager" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "required": ["mode", "repository", "base_branch", "worktrees", "planned_commands", "executed"],
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "enum": ["inventory", "create", "cleanup", "audit"] },
+        "repository": { "type": "string", "description": "Primary checkout path or remote URL" },
+        "base_branch": { "type": "string", "description": "Branch the base is named after; if worktrees were cut from a pinned commit, the branch it was compared with" },
+        "base_commit": { "type": ["string", "null"], "description": "Pinned commit new worktrees were cut from; null when they were cut from the base branch tip. If items pin different commits, null here and each commit in that worktree's notes" },
+        "worktrees": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["path", "branch", "head", "state", "dirty_files", "ahead", "behind", "merge_evidence", "last_commit_at", "recommendation"],
+            "additionalProperties": false,
+            "properties": {
+              "path": { "type": "string" },
+              "branch": { "type": ["string", "null"], "description": "null when HEAD is detached" },
+              "head": { "type": "string" },
+              "state": { "enum": ["main", "dirty", "unpushed", "active", "merged", "stale", "prunable", "locked", "detached"] },
+              "dirty_files": { "type": "integer", "minimum": 0 },
+              "ahead": { "type": ["integer", "null"], "minimum": 0, "description": "null when there is no upstream (e.g. a new branch) or fetch failed" },
+              "behind": { "type": ["integer", "null"], "minimum": 0 },
+              "merge_evidence": { "type": ["string", "null"], "description": "e.g. 'merge-base --is-ancestor exit 0' or 'PR #41 MERGED'; null = unknown" },
+              "last_commit_at": { "type": ["string", "null"] },
+              "owner": { "type": ["string", "null"], "description": "work item, agent or session that owns it, if known" },
+              "lock_reason": { "type": ["string", "null"] },
+              "recommendation": { "enum": ["keep", "remove", "prune", "ask", "investigate"] },
+              "notes": { "type": "string", "description": "Baseline result ('baseline: exit 0' or 'baseline: not run (<reason>)'), pinned base, anything else worth knowing" }
+            }
+          }
+        },
+        "planned_commands": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["command", "purpose", "destructive", "approved"],
+            "additionalProperties": false,
+            "properties": {
+              "command": { "type": "string" },
+              "purpose": { "type": "string", "description": "Why; for a creation approved by the task message, quote its words here" },
+              "destructive": { "type": "boolean" },
+              "approved": { "type": "boolean" }
+            }
+          }
+        },
+        "executed": {
+          "type": "array",
+          "description": "Always empty in worker role",
+          "items": {
+            "type": "object",
+            "required": ["command", "exit_code", "observed"],
+            "additionalProperties": false,
+            "properties": {
+              "command": { "type": "string" },
+              "exit_code": { "type": "integer" },
+              "observed": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source", "observed"],
+        "additionalProperties": false,
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}

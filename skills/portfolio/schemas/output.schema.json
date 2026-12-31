@@ -1,0 +1,95 @@
+{
+  "title": "portfolio output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["skill", "status", "summary", "result", "evidence", "unverified", "needs_lead", "artifacts"],
+  "properties": {
+    "skill": { "const": "portfolio" },
+    "status": { "enum": ["ok", "partial", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["as_of", "registry", "fetched", "projects", "needs_attention"],
+      "properties": {
+        "as_of": { "type": "string", "description": "System clock time the run read, ISO 8601" },
+        "registry": { "type": ["string", "null"], "description": "Registry path read, or null if none was found or the worker was given entries only" },
+        "fetched": { "type": "boolean", "description": "Whether git fetch ran before reading ahead/behind" },
+        "projects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "path", "reachable", "health", "health_reason"],
+            "properties": {
+              "name": { "type": "string" },
+              "path": { "type": "string" },
+              "reachable": { "type": "boolean" },
+              "health": { "enum": ["green", "amber", "red", "unknown"] },
+              "health_reason": { "type": "string" },
+              "branch": { "type": ["string", "null"] },
+              "default_branch": { "type": ["string", "null"] },
+              "head": { "type": ["string", "null"], "description": "Short SHA of HEAD" },
+              "last_commit_at": { "type": ["string", "null"] },
+              "dirty_files": { "type": ["integer", "null"], "minimum": 0 },
+              "ahead": { "type": ["integer", "null"], "minimum": 0 },
+              "behind": { "type": ["integer", "null"], "minimum": 0 },
+              "last_fetch_at": { "type": ["string", "null"], "description": "mtime of FETCH_HEAD, ISO 8601; null if never fetched or unreadable. Ahead/behind are as of this time" },
+              "worktrees": { "type": ["integer", "null"], "minimum": 0, "description": "Linked worktrees, not counting the main one" },
+              "stashes": { "type": ["integer", "null"], "minimum": 0 },
+              "remote_checked": { "type": "boolean" },
+              "open_prs": { "type": ["integer", "null"], "minimum": 0 },
+              "failing_prs": { "type": ["integer", "null"], "minimum": 0 },
+              "stale_prs": { "type": ["integer", "null"], "minimum": 0, "description": "Open PRs not updated in 7+ days, drafts and bots included" },
+              "default_ci": { "enum": ["success", "failure", "in_progress", "queued", "cancelled", "none", "unknown"] },
+              "worklog_date": { "type": ["string", "null"] },
+              "next": { "type": "array", "items": { "type": "string" }, "maxItems": 3 },
+              "blockers": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "needs_attention": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["project", "issue", "next_action"],
+            "properties": {
+              "project": { "type": "string" },
+              "issue": { "type": "string" },
+              "next_action": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claim", "source", "observed"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source": { "type": "string" },
+          "observed": { "type": "string" }
+        }
+      }
+    },
+    "unverified": { "type": "array", "items": { "type": "string" } },
+    "needs_lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action", "reason"],
+        "properties": {
+          "action": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  }
+}
