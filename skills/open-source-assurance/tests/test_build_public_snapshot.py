@@ -4,6 +4,7 @@ All names, addresses and tokens are made up. Private-looking strings are joined 
 time so that secret scanners do not flag this file.
 """
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -61,7 +62,10 @@ class SnapshotTest(unittest.TestCase):
         if forbid is not None:
             (self.dir / 'forbid.txt').write_bytes(forbid)
             command += ['--forbid', str(self.dir / 'forbid.txt')]
-        path = self.gitleaks(leaks) + os.pathsep + os.environ['PATH']
+        if leaks is None:
+            path = str(Path(shutil.which('git')).parent)
+        else:
+            path = self.gitleaks(leaks) + os.pathsep + os.environ['PATH']
         result = subprocess.run(command, check=False, capture_output=True,
                                 env={**os.environ, 'PATH': path, **(env or {})})
         self.output = (result.stdout + result.stderr).decode('utf-8', 'replace')
@@ -154,6 +158,17 @@ class SnapshotTest(unittest.TestCase):
         self.assertEqual(self.committed(), {'a.py'})
         self.assertIn('symlink not copied', self.output)
 
+    def test_symlink_inside_the_snapshot_is_copied_or_reported(self):
+        self.commit({'docs/a.md': 'hi'})
+        oid = self.git('hash-object', '-w', '--stdin', data=b'docs/a.md').strip()
+        self.git('update-index', '--add', '--cacheinfo', f'120000,{oid},link.md')
+        self.save()
+        self.assertEqual(self.run_script('docs/\nlink.md\n'), 0, self.output)
+        if 'this system does not allow it: link.md' in self.output:
+            self.assertEqual(self.committed(), {'docs/a.md'})
+        else:
+            self.assertEqual(self.git('ls-tree', '-r', 'HEAD', cwd=self.out), self.git('ls-tree', '-r', 'HEAD'))
+
     # ---------- private strings ----------
 
     def test_every_file_type_is_scanned(self):
@@ -223,6 +238,12 @@ class SnapshotTest(unittest.TestCase):
     def test_accept_gitleaks_is_a_separate_choice(self):
         self.commit({'a.md': 'ok'})
         self.assertEqual(self.run_script('a.md\n', '--accept-gitleaks', leaks=1), 0, self.output)
+
+    @unittest.skipIf(shutil.which('gitleaks', path=str(Path(shutil.which('git')).parent)), 'gitleaks sits beside git')
+    def test_missing_gitleaks_is_not_reported_as_clean(self):
+        self.commit({'a.md': 'ok'})
+        self.assertEqual(self.run_script('a.md\n', leaks=None), 0, self.output)
+        self.assertIn('NOT scanned for secrets', self.output)
 
     # ---------- Markdown links ----------
 
