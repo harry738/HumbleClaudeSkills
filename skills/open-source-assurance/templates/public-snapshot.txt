@@ -1,6 +1,8 @@
 # Paths copied into the clean public snapshot by build_public_snapshot.py.
 # One path per line; a trailing slash means a whole directory. Anything not listed stays private.
-# Lines starting with "!" remove a path that an earlier line included.
+# Paths are relative to the repository root, with no leading slash.
+# Lines starting with "!" leave a path out and may use wildcards. The builder stops if one matches
+# nothing, so delete the example below or change it to a real path.
 
 # Licence and community files
 LICENSE

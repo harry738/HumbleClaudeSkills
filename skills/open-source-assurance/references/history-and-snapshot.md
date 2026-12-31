@@ -13,11 +13,11 @@ Default recommendation: **A**, unless the user needs the history and the scan is
 ## Clean snapshot procedure
 
 1. Keep the existing repository private. Optionally rename it (for example `<name>-internal`) so the public repository can take the original name. Renaming is **ASK FIRST**.
-2. Write an include list (`templates/public-snapshot.txt`): only paths that should be public. Anything not listed stays private. Use `!path` to drop something inside an included directory.
-3. Run the builder from an up-to-date clone of the default branch:
+2. Write an include list (`templates/public-snapshot.txt`): only paths that should be public. Anything not listed stays private. Use `!path` to leave out something inside an included directory; `!` lines may use wildcards (`!src/*.internal.md`). Paths are relative to the repository root, with no leading slash.
+3. Run the builder from an up-to-date clone of the default branch. The script lives in this skill's folder, not in the project (adjust the path if the skill is installed elsewhere):
 
    ```sh
-   python scripts/build_public_snapshot.py \
+   python ~/.claude/skills/open-source-assurance/scripts/build_public_snapshot.py \
      --list public-snapshot.txt \
      --out ../<name>-public \
      --author-name "<public name>" \
@@ -26,8 +26,14 @@ Default recommendation: **A**, unless the user needs the history and the scan is
      --forbid forbidden.txt
    ```
 
-   The script exports only listed paths from a git ref, removes table rows and list items in Markdown that link only to files left out, reports other dead links, scans text files for forbidden patterns, runs gitleaks if installed, and makes one commit. It refuses to write into an existing folder, refuses to commit if the scan has hits (unless `--force` after review), and never pushes. After a failed run, fix the source or the lists, delete the output folder and run again.
-4. `forbidden.txt` holds one case-insensitive regex per line for this project: the maintainer's personal email, real name if it should not appear, employer and client names, private chat or ticket links, local paths, internal hostnames. The script has generic defaults (personal mail domains, private IP ranges, private keys, home-directory paths).
+   The script exports only listed paths from a git ref and makes one commit. It never pushes. Before committing it:
+
+   - removes Markdown table rows, and list items that start with a link, when they link only to files left out. It reports each removal and any other dead link.
+   - scans every file, file name, the commit message and the author for forbidden patterns, then runs gitleaks if installed.
+   - warns about binary files, symlinks, submodules and Git LFS pointers. Check those by hand: text inside compressed files such as PDF, Office and most images is not readable to the scan.
+
+   It stops if the output folder exists, if a `!` line matches nothing (usually a typo), if `forbidden.txt` has no active patterns, or if the scan or gitleaks finds something. After a person has reviewed the hits, `--force` accepts private-string hits only; gitleaks findings need `--accept-gitleaks`. If gitleaks is missing, the snapshot has not been scanned for secrets. After a failed run, fix the source or the lists, delete the output folder and run again.
+4. `forbidden.txt` holds one case-insensitive regex per line for this project: the maintainer's personal email, real name if it should not appear, employer and client names, private chat or ticket links, local paths, internal hostnames. The script has generic defaults (personal mail domains, private IP ranges, private keys, home-directory paths). These are a safety net, not a full check.
 5. Review: `git -C ../<name>-public show --stat`, read the README and governance files as an outsider, open a few files at random.
 6. Create the new repository **private** first, push, let CI run. **ASK FIRST** for create and push.
 7. Apply settings (branch protection, security features), then flip to public. **ASK FIRST**.

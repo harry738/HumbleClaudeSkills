@@ -73,8 +73,12 @@ Scan **everything that will become public**: every branch, tag, PR head, and all
 # fetch every ref, including PR heads (GitHub)
 git fetch origin '+refs/heads/*:refs/remotes/origin/*' '+refs/tags/*:refs/tags/*' '+refs/pull/*/head:refs/pull/*/head'
 gitleaks git --redact --log-opts="--all" .
-trufflehog git file://. --only-verified=false --no-update
+# trufflehog prints the raw secret, so keep only its location (needs jq)
+trufflehog git file://. --no-verification --no-update --json |
+  jq -c '{detector: .DetectorName} + (.SourceMetadata.Data.Git | {commit, file, line})'
 ```
+
+`--no-verification` matters: by default trufflehog tests each secret it finds against the provider's live service. Ask before turning that on.
 
 Then search for project-specific leaks that secret scanners miss:
 
@@ -82,7 +86,9 @@ Then search for project-specific leaks that secret scanners miss:
 |---|---|
 | Personal email in commits | `git log --all --format='%ae %ce' \| sort \| uniq -c` |
 | Private links in commit messages and PR bodies | `git log --all --format=%B \| grep -Ei 'https?://[^ ]*(internal\|corp\|private\|chat\|session)'` |
-| Personal names, client names, employer names | `git grep -i -e '<name>' $(git for-each-ref --format='%(refname)')` |
+| Personal names, client names, employer names, in every version of every file | `git log --all -m -i -G'<name>' --format='%h' --name-only` (text files only) |
+| The same names in commit messages and authors | `git log --all --format='%h %an %cn %s %b' \| grep -i '<name>'` |
+| The same names in file names | `git log --all -m --format= --name-only \| sort -u \| grep -i '<name>'` |
 | Local paths and hosts | `C:\Users\<name>`, `/home/<name>`, private IP ranges, internal hostnames |
 | Internal documents | plans, reviews, roadmaps, research, customer notes, meeting notes |
 | Third-party text | scraped pages, copied documentation, competitor material |

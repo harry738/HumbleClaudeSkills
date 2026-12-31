@@ -222,7 +222,7 @@ Back up any customised copy before installing. **Manual trigger only:** `disable
 
 A gated readiness review for anyone publishing a repository or software as open source, or starting a new open-source project. It covers ownership and employer IP, licence choice, a licence inventory of dependencies, assets and AI models, a secret and confidentiality scan of all branches, PR heads and history, the clean-snapshot or publish-history decision, governance files, security CI, supply chain and release. It ends with a go / not yet / no-go verdict and a filled-in launch checklist.
 
-Includes templates for SECURITY, CONTRIBUTING, CODE_OF_CONDUCT, PRIVACY, RESPONSIBLE_USE and THIRD_PARTY_NOTICES, GitHub workflow templates, and a snapshot builder script that exports an include list into a new single-commit repository and refuses to commit if it finds private strings. Not legal advice.
+Includes templates for SECURITY, CONTRIBUTING, CODE_OF_CONDUCT, PRIVACY, RESPONSIBLE_USE and THIRD_PARTY_NOTICES, GitHub workflow templates, and a snapshot builder script that exports an include list into a new single-commit repository and refuses to commit if it finds private strings or gitleaks reports a secret. Not legal advice.
 
 **Hard rule:** the skill asks before every irreversible or outward-facing step, such as changing visibility, creating or pushing to a public repository, rewriting history or publishing a release. It never pushes from the snapshot builder.
 
@@ -245,7 +245,7 @@ New-Item -ItemType Directory -Force -Path $target | Out-Null
 Copy-Item skills/open-source-assurance/* $target -Recurse -Force
 ```
 
-Back up any customised copy before installing. Run `/open-source-assurance` in Claude Code, or ask Claude to get a repository ready to go public. The snapshot builder needs Python 3.10+ and Git; it runs gitleaks if installed. Review the script before running it.
+Back up any customised copy before installing. Run `/open-source-assurance` in Claude Code, or ask Claude to get a repository ready to go public. The snapshot builder needs Python 3.10+ and Git; it runs gitleaks if installed, and warns if it is not. Review the script before running it. Its tests run with `python -m unittest discover -s skills/open-source-assurance/tests`.
 
 ### Decision Paper
 
@@ -521,6 +521,7 @@ HumbleClaudeSkills/
       references/
       templates/
       scripts/
+      tests/
     decision-paper/
       SKILL.md
     articulation-check/
