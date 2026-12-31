@@ -87,7 +87,7 @@ Plugins install through this repo's marketplace, not by copying files.
 
 | Plugin | Version | What it does |
 | --- | --- | --- |
-| [ControlDash](plugins/control-dash/README.md) | 2.0.1 | Band above the prompt: 7D and 5H usage gauges, live subagent counts, smart model routing, prompt cache state. |
+| [ControlDash](plugins/control-dash/README.md) | 2.0.2 | Band above the prompt: 7D and 5H usage gauges, live subagent counts, smart model routing, prompt cache state. |
 | [usage-meter](plugins/usage-meter/README.md) | 0.1.0 | One-line band: context used, plan limits used and left, next reset. |
 
 ### Install ControlDash

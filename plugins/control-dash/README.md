@@ -2,7 +2,7 @@
 
 A band above the Claude Code prompt, by harry738. Built on the ribbon mod's layout and prompt-cache card (MIT, robonuggets/ribbon).
 
-Current version: **2.0.1**
+Current version: **2.0.2**
 
 ## What it shows
 
@@ -54,6 +54,7 @@ claude plugin test plugins/control-dash
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| 2.0.2 | 2026-12-31 | Shows the full version number. Layout regression tests and a version check in CI. |
 | 2.0.1 | 2026-12-16 | Card fills the full width of the band. |
 | 2.0.0 | 2026-12-16 | Terminal-style card: block gauges for 7D and 5H, cache gauge runs hot to cold. |
 | 1.0.9 | 2026-12-16 | Card shown at 70% size. Route button above the card removed (`/route` and the card's pill stay). Saving line shortened to "saves ~$X vs Sonnet". |
