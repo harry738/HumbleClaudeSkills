@@ -1,12 +1,11 @@
 import { expect, mock, test } from 'claude-code/testing'
 import { VERSION, dashSvg } from '../hooks/dash-art'
-import manifest from '../.claude-plugin/plugin.json'
 
 // Regression tests for layout bugs that have come back before:
 //   0.3.1  the footer was drawn over the header when the card was folded
 //   1.0.9  the card was too large (a fixed size)
 //   2.0.1  empty space on the right (the card did not take the full width)
-//   2.0.2  the header showed a hard-coded version, not the one in plugin.json
+//   2.0.2  the header showed a stale version (ci/check-version.mjs compares it with plugin.json)
 
 const facts = {
   width: 640,
@@ -91,6 +90,7 @@ test('the three panels share the full width, with no gap on the right', () => {
 
 test('the Svg the band hands the host has no fixed width or height, and gets wider with the band', async ($, on) => {
   mock.store(on)
+  mock.clock(on, { now: Date.parse('2098-12-31T22:00:00Z') })
   on('session.start', ($, e) => ({ cwd: e.cwd }))
   on('command.register', () => ({ value: { command: 'route' } }))
   on('session.model', () => ({ value: 'claude-opus-5-5' }))
@@ -112,10 +112,9 @@ test('the Svg the band hands the host has no fixed width or height, and gets wid
   expect(await drawnWidth(200)).toBeGreaterThan(await drawnWidth(100))
 })
 
-// ---------- version: from plugin.json ----------
+// ---------- version ----------
 
-test('the header version is the one in plugin.json', () => {
+test('the footer shows VERSION in full', () => {
   const { source } = dashSvg({ ...facts, expanded: true } as any)
-  expect(VERSION).toBe(manifest.version)
-  expect(source.includes(`&gt;_ controldash v${manifest.version}<`)).toBe(true)
+  expect(source.includes(`&gt;_ controldash v${VERSION}<`)).toBe(true)
 })

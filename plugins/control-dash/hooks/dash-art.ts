@@ -3,7 +3,6 @@
 // every label is at least 12px. Folded: one strip.
 import { BG, HUE, MODELS, TTL_MIN, costOf, mineModel, svgDoc, tok, usd } from './cache-art'
 import type { CacheView } from './cache-art'
-import manifest from '../.claude-plugin/plugin.json'
 
 export type DashWindow = { name: string; used: number; reset: string }
 export type DashFacts = {
@@ -20,8 +19,9 @@ export type DashFacts = {
 }
 
 export const MIN_FONT = 12
-// The header shows the version plugin.json declares, so a release never shows a stale number.
-export const VERSION: string = manifest.version
+// Keep equal to plugin.json: a hooks module can import code files only, never JSON.
+// ci/check-version.mjs fails the build when they differ.
+export const VERSION = '2.0.2'
 const LINE = '#2c4a31'
 const EMPTY = '#1d2b1d'
 const TEXT = '#d7e4d7'

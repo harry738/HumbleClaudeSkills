@@ -5,12 +5,16 @@ on:
     paths:
       - 'plugins/control-dash/**'
       - 'ci/**'
+      - 'README.md'
+      - '.claude-plugin/marketplace.json'
       - '.github/workflows/plugin-tests.yml'
   push:
     branches: [main]
     paths:
       - 'plugins/control-dash/**'
       - 'ci/**'
+      - 'README.md'
+      - '.claude-plugin/marketplace.json'
       - '.github/workflows/plugin-tests.yml'
 
 permissions:
@@ -24,6 +28,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+      - name: Check the version matches everywhere
+        run: node ci/check-version.mjs
       # Resolve `claude-code/testing` to the CI stand-in. Engine tests are skipped;
       # run `claude plugin test plugins/control-dash` locally for those.
       - name: Link test shim
